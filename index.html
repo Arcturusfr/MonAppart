@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f3ed">
+  <meta name="description" content="MonAppart — le site de présentation du logement. Informations à venir.">
+  <title>MonAppart — Bienvenue chez vous</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #20302b;
+      --muted: #65736d;
+      --paper: #f6f3ed;
+      --card: #fffefa;
+      --green: #496b58;
+      --line: #e4e6de;
+      font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--paper); }
+    a { color: inherit; }
+    .wrap { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 26px 0; }
+    .brand { font-size: 1.15rem; font-weight: 750; letter-spacing: -.04em; text-decoration: none; }
+    .brand span { color: var(--green); }
+    .nav-note { color: var(--muted); font-size: .9rem; }
+    .hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: center; padding: 64px 0 76px; }
+    .eyebrow { color: var(--green); font-size: .76rem; font-weight: 750; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { max-width: 650px; margin: 17px 0; font-family: Georgia, serif; font-size: clamp(3rem, 7vw, 5.7rem); font-weight: 400; letter-spacing: -.065em; line-height: .98; }
+    .intro { max-width: 470px; color: var(--muted); font-size: 1.08rem; line-height: 1.75; }
+    .status { display: inline-flex; gap: 9px; align-items: center; margin-top: 20px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--muted); font-size: .85rem; }
+    .status::before { width: 8px; height: 8px; border-radius: 50%; background: #d3a75c; content: ""; }
+    .visual { position: relative; min-height: 390px; overflow: hidden; border-radius: 180px 180px 18px 18px; background: linear-gradient(155deg, #dce5da 3%, #c1d0c0 52%, #8da78f 100%); }
+    .sun { position: absolute; top: 50px; right: 48px; width: 76px; height: 76px; border-radius: 50%; background: #f4dfb7; }
+    .window { position: absolute; top: 100px; left: 50%; width: 46%; height: 57%; transform: translateX(-50%); border: 9px solid rgba(255,255,255,.75); border-bottom-width: 13px; background: linear-gradient(160deg, rgba(247,238,211,.9), rgba(160,187,158,.75)); box-shadow: 0 14px 40px rgba(38,63,45,.12); }
+    .window::before, .window::after { position: absolute; background: rgba(255,255,255,.75); content: ""; }
+    .window::before { top: 0; bottom: 0; left: 50%; width: 7px; transform: translateX(-50%); }
+    .window::after { top: 50%; right: 0; left: 0; height: 7px; transform: translateY(-50%); }
+    .plant { position: absolute; right: 13%; bottom: -3px; width: 85px; height: 125px; border-bottom: 15px solid #9a6f52; }
+    .plant::before, .plant::after { position: absolute; bottom: 38px; width: 22px; height: 92px; border-radius: 100% 0 100% 0; background: #557a5f; content: ""; }
+    .plant::before { left: 22px; transform: rotate(-35deg); }
+    .plant::after { left: 48px; transform: rotate(25deg) scale(.8); }
+    .section { padding: 54px 0 76px; border-top: 1px solid var(--line); }
+    .section-heading { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 25px; }
+    h2 { margin: 0; font-family: Georgia, serif; font-size: clamp(2rem, 4vw, 3rem); font-weight: 400; letter-spacing: -.045em; }
+    .section-heading p { max-width: 360px; margin: 0; color: var(--muted); line-height: 1.6; }
+    .details { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .detail { min-height: 150px; padding: 23px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+    .detail small { color: var(--green); font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+    .detail p { margin: 25px 0 0; color: var(--muted); }
+    .contact { display: flex; align-items: center; justify-content: space-between; gap: 30px; padding: 32px; border-radius: 16px; background: #e8ede5; }
+    .contact p { margin: 10px 0 0; color: var(--muted); line-height: 1.6; }
+    .contact-mark { color: var(--green); font-size: 2rem; }
+    footer { display: flex; justify-content: space-between; gap: 20px; padding: 25px 0 35px; color: var(--muted); font-size: .82rem; }
+    @media (max-width: 700px) {
+      .wrap { width: min(100% - 32px, 520px); }
+      .nav-note { display: none; }
+      .hero { grid-template-columns: 1fr; gap: 34px; padding: 42px 0 54px; }
+      .visual { min-height: 320px; }
+      .section-heading, .contact { align-items: flex-start; flex-direction: column; }
+      .details { grid-template-columns: 1fr; }
+      .detail { min-height: 120px; }
+      .detail p { margin-top: 16px; }
+      footer { flex-direction: column; gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="wrap">
+    <a class="brand" href="#accueil" aria-label="MonAppart, accueil">Mon<span>Appart</span></a>
+    <span class="nav-note">Un lieu à découvrir</span>
+  </header>
+  <main>
+    <section class="hero wrap" id="accueil" aria-labelledby="hero-title">
+      <div>
+        <p class="eyebrow">Bienvenue chez vous</p>
+        <h1 id="hero-title">Un lieu pour se sentir bien.</h1>
+        <p class="intro">Bienvenue sur MonAppart. La présentation du logement est en préparation ; ses photos et informations pratiques seront bientôt disponibles ici.</p>
+        <span class="status">Site en préparation</span>
+      </div>
+      <div class="visual" role="img" aria-label="Illustration abstraite d'un intérieur lumineux">
+        <span class="sun"></span><span class="window"></span><span class="plant"></span>
+      </div>
+    </section>
+    <section class="section" aria-labelledby="infos-title">
+      <div class="wrap">
+        <div class="section-heading">
+          <h2 id="infos-title">À propos du logement</h2>
+          <p>Les détails seront ajoutés dès qu'ils seront prêts. Revenez bientôt pour en savoir plus.</p>
+        </div>
+        <div class="details">
+          <article class="detail"><small>Le logement</small><p>Surface et configuration à renseigner.</p></article>
+          <article class="detail"><small>Le quartier</small><p>Localisation et environs à renseigner.</p></article>
+          <article class="detail"><small>Les équipements</small><p>Équipements et services à renseigner.</p></article>
+        </div>
+      </div>
+    </section>
+    <section class="wrap" id="contact" aria-labelledby="contact-title" style="padding-bottom: 70px">
+      <div class="contact">
+        <div><h2 id="contact-title">Une question ?</h2><p>Les coordonnées de contact seront ajoutées ici prochainement.</p></div>
+        <span class="contact-mark" aria-hidden="true">↗</span>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap"><span>© <span id="year"></span> MonAppart</span><span>Un site en cours de préparation</span></footer>
+  <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+</body>
+</html>
