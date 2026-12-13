@@ -1,8 +1,8 @@
 /*
-  js/ui/views/settings.js — Application « Rangement »
-  Version : V008
-  Horodatage : 2026-10-25 00:52 (heure de Paris)
-  Résumé : section « Application hors ligne » : mise à jour sur accord, recherche de mise à jour, vider le cache, installer (jalon 6).
+  js/ui/views/settings.js — Application « MonAppart »
+  Version : V026
+  Horodatage : 2026-12-12 23:25 (heure de Paris)
+  Résumé : V026 : section « À propos » affiche le nom de l'application.
 */
 (function () {
   'use strict';
@@ -217,6 +217,7 @@
     nodes.push(pwaSection());
 
     nodes.push(section('À propos', [
+      el('p', null, ['Application : ' + R.config.appName]),
       el('p', null, ['Version de l\u2019application : ' + R.config.version]),
       el('p', null, ['Format des données : ' + R.config.schemaVersion]),
       el('p', null, [R.storage.isPersistent()
