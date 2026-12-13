@@ -1,0 +1,134 @@
+/*
+  css/layout.css — Application « Rangement »
+  Version : V022
+  Horodatage : 2026-11-25 22:05 (heure de Paris)
+  Résumé : V022 : survol des boutons de l'en-tête seulement à la souris, pas de focus au toucher ; marge sous le plan (barre des tâches).
+*/
+html, body { height: 100%; }
+
+body {
+  display: flex;
+  flex-direction: column;
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: calc(var(--space-3) + env(safe-area-inset-top, 0px)) var(--space-4) var(--space-3);
+  background: var(--brand);
+  color: #FFFFFF;
+}
+
+.app-name { font-size: 1.25rem; font-weight: 650; letter-spacing: 0.01em; }
+
+.app-header-end { display: flex; align-items: center; gap: var(--space-3); }
+
+.app-header-start, .app-header-end { display: flex; align-items: center; gap: var(--space-2); }
+
+/* Boutons-pictogrammes de l'en-tête : ronds, 44 px, clairs sur fond bleu ; « enfoncé » = actif */
+.hdr-btn {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #FFFFFF;
+  box-shadow: inset 0 0 0 2px #FFFFFF;
+  cursor: pointer;
+  text-decoration: none;
+}
+@media (hover: hover) { .hdr-btn:hover { background: rgba(255, 255, 255, 0.18); } }
+.hdr-btn:focus:not(:focus-visible) { outline: none; }
+.hdr-btn:focus-visible { outline-color: #FFFFFF; }
+.hdr-btn[disabled] { opacity: 0.45; cursor: not-allowed; filter: none; }
+/* « Enfoncé » (loupe, Réglages ouverts) : couleurs inversées, pictogramme bleu sur disque blanc */
+.hdr-btn[aria-pressed="true"], .hdr-btn[aria-expanded="true"], .hdr-btn[aria-current="page"] { background: #FFFFFF; color: var(--brand); box-shadow: inset 0 0 0 2px #FFFFFF; }
+
+.app-version {
+  font-size: 0.85rem;
+  padding: 2px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 999px;
+}
+
+.status-bar {
+  padding: var(--space-3) var(--space-4);
+  background: var(--danger-bg);
+  color: var(--danger-ink);
+  font-size: 0.95rem;
+}
+
+.app-main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+.pane {
+  --pane-pad: var(--space-4);
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--pane-pad);
+  padding-bottom: calc(var(--space-5) + var(--bottom-extra) + env(safe-area-inset-bottom, 0px));   /* V022 : marge en plus pour la barre des tâches du téléphone */
+}
+
+/* Écran déplié / grand écran : arborescence (volet réduit de 10 % en V021) + détail côte à côte */
+[data-panes="2"] .app-main { grid-template-columns: minmax(216px, 288px) 1fr; transition: grid-template-columns 0.18s ease; }
+/* Arborescence réduite à un rail (écran déplié) */
+[data-panes="2"][data-tree="mini"] .app-main { grid-template-columns: 76px 1fr; }
+
+[data-panes="2"] .pane-tree {
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+}
+
+[data-panes="2"] .pane-detail { --pane-pad: var(--space-5); padding: var(--pane-pad); padding-bottom: calc(var(--pane-pad) + var(--bottom-extra) + env(safe-area-inset-bottom, 0px)); }
+
+/* Volet de l'arborescence : la première ligne (« Logement ») reste visible au défilement */
+.pane-tree { padding-top: 0; }
+[data-tree="mini"] .pane-tree { padding-left: var(--space-1); padding-right: var(--space-1); }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-panes="2"] .app-main { transition: none; }
+}
+
+/* Arborescence masquée (écran déplié) : le détail prend toute la largeur */
+[data-panes="2"][data-tree="hidden"] .app-main { grid-template-columns: 1fr; }
+[data-tree="hidden"] .pane-tree { display: none; }
+
+/* Écran replié : un seul volet ; l'arborescence est un volet qui recouvre partiellement l'écran (bouton de l'en-tête du détail), toujours avec libellés */
+.app-main { position: relative; }
+[data-panes="1"] .pane-tree { display: none; }
+[data-panes="1"][data-tree-open="true"] .pane-tree {
+  display: block; position: absolute; top: 0; bottom: 0; left: 0; z-index: 30;
+  width: min(320px, 85vw); background: var(--surface); box-shadow: 4px 0 24px rgba(22, 34, 42, 0.35);
+}
+[data-panes="1"][data-tree-open="true"] .tree-scrim { display: block; position: absolute; inset: 0; z-index: 29; background: rgba(22, 34, 42, 0.35); }
+[data-panes="1"] .tree-shrink { display: none; }
+
+/* V019 : en-tête et recherche regroupés. Écran replié : deux bandeaux superposés comme avant ;
+   écran déplié : une seule ligne (nom, Retour + recherche, Arborescence, Réglages, version) pour rendre de la hauteur au plan. */
+.app-top { flex: none; display: flex; flex-direction: column; }
+[data-panes="2"] .app-top {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-4);
+  padding: calc(var(--space-2) + env(safe-area-inset-top, 0px)) var(--space-4) var(--space-2);
+  background: var(--brand);
+  color: #FFFFFF;
+}
+[data-panes="2"] .app-header { display: contents; }
+[data-panes="2"] .searchbar { order: 1; flex: 1; min-width: 0; padding: 0; background: none; border: 0; }
+[data-panes="2"] .app-header-start { order: 0; }
+[data-panes="2"] .app-header-end { order: 2; margin-left: auto; }

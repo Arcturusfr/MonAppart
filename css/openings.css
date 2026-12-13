@@ -1,0 +1,38 @@
+/*
+  css/openings.css — Application « Rangement »
+  Version : V025
+  Horodatage : 2026-11-29 12:00 (heure de Paris)
+  Résumé : V025 : panneau compact (liste des types, boutons resserrés), traits en surbrillance pendant le déplacement d'une ouverture.
+*/
+
+/* Le cadre d'un plan sert de repère à la couche des ouvertures */
+.furn-body[data-plan] { position: relative; }
+.opn-layer { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 3; }
+
+/* Coupure du contour (fond blanc par-dessus le trait des cases et du cadre) */
+.opn-break { fill: var(--surface); stroke: none; }
+.opn-jamb { stroke: var(--level-color, var(--ink)); stroke-width: 2; stroke-linecap: round; }
+.opn-leaf { stroke: var(--level-color, var(--ink)); stroke-width: 2.5; stroke-linecap: round; fill: none; }
+.opn-arc { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.opn-glass { stroke: var(--level-color, var(--ink)); stroke-width: 1.5; stroke-linecap: round; }
+.opn-sel { fill: none; stroke: var(--accent); stroke-width: 3; stroke-dasharray: 6 3; }
+
+/* Mode « Ouvertures » : traits repérables et zones tactiles de 30 px */
+.opn-guide { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 3 4; opacity: 0.55; stroke-linecap: round; }
+.opn-hit { fill: transparent; pointer-events: all; cursor: pointer; outline: none; }
+.opn-hit.is-open { fill: rgba(11, 107, 99, 0.08); }
+@media (hover: hover) { .opn-hit:hover { fill: rgba(11, 107, 99, 0.22); } }
+.opn-hit:focus-visible { fill: rgba(11, 107, 99, 0.3); }
+
+/* Déplacement d'une ouverture : les traits où la poser sont mis en évidence */
+.furn-view[data-moving="true"] .opn-guide { opacity: 1; stroke: var(--accent); stroke-width: 2; }
+
+/* Panneau de réglage (fixé en bas, comme les pavés de flèches) : compact, trois rangées au plus */
+.opn-panel { flex-direction: column; align-items: stretch; justify-content: flex-start; flex-wrap: nowrap; gap: var(--space-1); padding-top: var(--space-1); padding-bottom: var(--space-1); }
+.opn-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.opn-grow { flex: 1 1 6rem; min-width: 0; }
+.opn-panel .furn-sel-text { line-height: 1.25; }
+.opn-panel .button { padding: 0 6px; white-space: nowrap; }
+.opn-panel .button[aria-pressed="true"] { background: var(--accent); color: #FFFFFF; box-shadow: none; }
+.opn-select { min-height: var(--tap); padding: 0 var(--space-2); border: 1px solid var(--muted); border-radius: var(--radius); background: #FFFFFF; color: var(--ink); font: inherit; }
+.opn-len { min-width: 3.4rem; padding: 0 2px; text-align: center; font-weight: 600; white-space: nowrap; }

@@ -1,0 +1,132 @@
+/*
+  css/furniture.css — Application « Rangement »
+  Version : V023b
+  Horodatage : 2026-11-27 01:20 (heure de Paris)
+  Résumé : V023b : corps de meuble aplati (.furn-flat) pour tenir à l'écran.
+*/
+
+/* Nombre d'objets (total, sous-emplacements compris) à droite de chaque libellé de l'arborescence */
+.tree-count { flex: none; min-width: 24px; padding: 0 var(--space-1); text-align: center; color: var(--muted); font-size: 0.85rem; }
+
+/* Commutateur Liste / Vue graphique */
+.view-switch { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
+/* Dans l'en-tête figé : 32 px de haut (zone d'appui étendue par ::after) pour ne pas allonger le bandeau */
+.view-switch--bar { margin-top: 0; gap: var(--space-1); }
+.view-switch--bar .button { position: relative; min-height: 32px; padding: 0 var(--space-3); font-size: 0.9rem; }
+.view-switch--bar .button::after { content: ""; position: absolute; inset: -6px -2px; }
+.view-switch-btn[aria-pressed="true"] { background: var(--ink); color: #FFFFFF; box-shadow: none; }
+
+/* Vue graphique d'un meuble */
+.furn-view { margin-top: var(--space-2); max-width: 40rem; padding-bottom: var(--space-4); }
+.furn-bar { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
+.furn-bar .button[aria-pressed="true"] { background: var(--chip-bg); }
+.furn-msg { margin-bottom: var(--space-3); }
+.furn-sel { position: sticky; bottom: 0; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 -4px 14px rgba(22, 34, 42, 0.25); }
+.furn-sel-head { flex: 1 1 100%; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.furn-sel-text { flex: 1; min-width: 0; font-size: 0.85rem; font-weight: 600; overflow-wrap: anywhere; }
+.furn-sel-btns { flex: none; display: flex; gap: var(--space-2); }
+.furn-sel-btns .button { padding: 0 var(--space-3); }
+.furn-pad { display: grid; grid-template-columns: repeat(3, var(--tap)); grid-template-rows: repeat(3, var(--tap)); }
+.furn-pad-btn { display: flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); font: inherit; font-size: 1.1rem; font-weight: 700; cursor: pointer; }
+.furn-pad-btn:hover { background: var(--chip-bg); }
+.furn-pad-up { grid-area: 1 / 2; }
+.furn-pad-left { grid-area: 2 / 1; }
+.furn-pad-right { grid-area: 2 / 3; }
+.furn-pad-down { grid-area: 3 / 2; }
+.furn-pad-mid { grid-area: 2 / 2; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+
+.furn-frame { width: 100%; }
+.furn-frame--plan { overflow-x: auto; padding-bottom: var(--space-1); }
+.furn-frame--plan .furn-body { margin: 0 auto; flex: none; }
+/* Tuiles compactes (cases petites) : nom tronqué, nombre d'objets seul, pas de niveau */
+.furn-compact .furn-open { padding: 2px var(--space-1); }
+.furn-compact .furn-name { font-size: 0.8rem; }
+.furn-compact .furn-count { font-size: 0.75rem; }
+.furn-compact .furn-count-word, .furn-compact .furn-kind { display: none; }
+.furn-compact .furn-more { display: none; }
+.furn-body { display: flex; padding: var(--space-2); border: 4px solid var(--level-color, var(--ink)); border-radius: 8px; background: var(--surface); }
+/* V019 : le cadre d'un meuble ne dépasse jamais la largeur disponible (beaucoup de lignes + proportions) */
+.furn-body:not([data-plan]) { width: 100%; min-width: 0; }
+.furn-grid { display: grid; flex: 1; min-width: 0; min-height: 0; gap: var(--space-2); }
+.furn-band { margin: var(--space-2) 0; }
+.furn-band-label { margin-bottom: var(--space-1); color: var(--muted); font-size: 0.85rem; }
+.furn-band .furn-grid { padding: var(--space-2); border: 2px dashed var(--line); border-radius: var(--radius); }
+
+.furn-cell { container-type: inline-size; position: relative; display: flex; min-width: 0; min-height: 0; overflow: hidden; border: 2px solid var(--level-color, var(--ink)); border-radius: var(--radius); background: #FFFFFF; }
+.furn-cell.is-selected { box-shadow: 0 0 0 3px var(--accent); background: #E3F1EF; }
+.furn-open { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; min-height: 0; padding: var(--space-1) var(--space-2); overflow: hidden; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.furn-open:hover { background: #F3F6F7; }
+.furn-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; color: var(--level-color, var(--ink)); }
+.furn-name--wrap { white-space: normal; overflow-wrap: anywhere; }
+.furn-count { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; }
+.furn-kind { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; color: var(--muted); }
+.furn-empty { align-self: center; padding: var(--space-3); color: var(--muted); }
+
+/* Case libre : invisible en consultation (un appui long dans le plan choisit la plus proche et ouvre le menu : créer un emplacement, régler la grille) ; en mode « Modifier le plan », dessinée en pointillés et un appui y place l'emplacement sélectionné */
+.furn-slot { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; min-width: 0; min-height: 0; border: 2px dashed transparent; border-radius: var(--radius); background: transparent; cursor: default; }
+.furn-view[data-editing="true"] .furn-slot { border-color: var(--line); cursor: pointer; }
+.furn-view[data-editing="true"] .furn-body { outline: 3px dashed var(--accent); outline-offset: 3px; }
+.furn-empty-hint { margin-top: var(--space-3); }
+.furn-view[data-editing="true"] .furn-slot:hover { background: var(--chip-bg); }
+
+/* Icône « contient d'autres niveaux » : deux carrés emboîtés + nombre de sous-emplacements */
+.furn-more { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: var(--tap); min-height: 0; border: 0; border-left: 1px solid var(--line); background: var(--chip-bg); color: var(--ink); font: inherit; font-weight: 600; }
+.furn-nest { position: relative; width: 20px; height: 16px; border: 2px solid var(--level-color, var(--ink)); border-radius: 3px; }
+.furn-nest::after { content: ""; position: absolute; inset: 3px; border: 2px solid var(--level-color, var(--ink)); border-radius: 2px; }
+
+.furn-feet { display: flex; justify-content: space-between; padding: 0 10%; }
+.furn-foot { width: 16px; height: 24px; border-radius: 0 0 4px 4px; background: var(--level-color, var(--ink)); }
+/* V023 / V023a : grands pieds (hauteur = cadre) et très grands pieds (3 × le cadre), min-height posée par fitLegs ; la bande « Dessous » se place entre eux */
+.furn-legs { display: flex; align-items: stretch; justify-content: space-between; gap: var(--space-2); padding: 0 6%; }
+.furn-legs-mid { flex: 1; min-width: 0; }
+.furn-foot--tall { flex: none; width: 20px; height: auto; }
+
+/* V023b : corps de meuble aplati (lignes < 60 px) : nom et nombre d'objets sur une seule ligne */
+.furn-flat .furn-open { flex-direction: row; align-items: center; gap: var(--space-2); }
+.furn-flat .furn-name { flex: 1 1 auto; }
+.furn-flat .furn-count { flex: none; }
+.furn-flat .furn-kind { display: none; }
+
+/* Case étroite (< 85 px) : le bandeau de niveau disparaît, toute la case ouvre le menu (« Ouvrir » en tête) */
+@container (max-width: 84px) { .furn-more { display: none; } }
+
+.has-menu { box-shadow: 0 0 0 3px var(--accent); }
+
+/* Menu contextuel (près de l'élément touché) */
+.ctx-backdrop { position: fixed; inset: 0; z-index: 40; background: transparent; }
+.ctx-menu {
+  position: fixed;
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: min(320px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  padding: var(--space-3);
+  border-left: 5px solid var(--level-color, var(--ink));
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--surface);
+  box-shadow: 0 6px 24px rgba(22, 34, 42, 0.35);
+}
+.ctx-path { color: var(--muted); font-size: 0.85rem; overflow-wrap: anywhere; }
+.ctx-name { font-weight: 650; color: var(--level-color, var(--ink)); overflow-wrap: anywhere; }
+.ctx-primary { flex: none; width: 100%; min-height: 56px; font-size: 1.2rem; font-weight: 800; }
+.ctx-list { display: flex; flex-direction: column; }
+.ctx-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ctx-item svg { flex: none; }
+.ctx-item:hover { background: var(--chip-bg); }
+.ctx-item--danger { color: #B3261E; }
