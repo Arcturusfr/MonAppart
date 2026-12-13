@@ -1,7 +1,7 @@
 {
-  "name": "Rangement",
-  "short_name": "Rangement",
-  "description": "Où sont rangées mes affaires : emplacements, objets, recherche et sauvegarde.",
+  "name": "MonAppart",
+  "short_name": "MonAppart",
+  "description": "Plans synoptiques de mon logement : pièces, meubles, rangement des objets, recherche et sauvegarde.",
   "lang": "fr",
   "start_url": "./index.html",
   "scope": "./",

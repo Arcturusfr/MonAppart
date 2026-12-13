@@ -1,12 +1,12 @@
 /*
-  sw.js — Application « Rangement »
-  Version : V025c
-  Horodatage : 2026-12-01 10:00 (heure de Paris)
-  Résumé : version V025c.
+  sw.js — Application « MonAppart »
+  Version : V026
+  Horodatage : 2026-12-12 23:25 (heure de Paris)
+  Résumé : version V026 (renommage ; préfixe de cache « rangement- » conservé pour purger les anciens caches).
 */
 'use strict';
 
-var VERSION = 'V025c';                       // doit être identique à js/config.js (vérifié par les tests)
+var VERSION = 'V026';                       // doit être identique à js/config.js (vérifié par les tests)
 var CACHE_PREFIX = 'rangement-';
 var CACHE = CACHE_PREFIX + VERSION;
 
