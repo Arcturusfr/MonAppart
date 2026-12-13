@@ -1,8 +1,8 @@
 /*
   css/layers.css — Application « MonAppart »
-  Version : V027a
-  Horodatage : 2026-12-13 18:49 (heure de Paris)
-  Résumé : V027a : écran déplié, la recherche ouverte passe sur sa propre ligne en pleine largeur ; sinon barre des couches inchangée.
+  Version : V029
+  Horodatage : 2026-12-13 22:56 (heure de Paris)
+  Résumé : V029 : bouton « Vue d'ensemble » aligné à droite (retour à la ligne si l'espace manque) ; V027a : recherche sur sa propre ligne.
 */
 
 /* Écran replié : bandeau sous l'en-tête, même fond que lui (donc de la couleur de la couche) */
@@ -13,7 +13,8 @@
   color: #FFFFFF;
 }
 
-.layer-group { display: flex; align-items: center; gap: var(--space-2); }
+.layer-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.layer-btn--overview { margin-left: auto; }
 
 /* Boutons ronds de 44 px, même langage que .hdr-btn : contour blanc ; couche active = disque blanc avec son nom */
 .layer-btn {

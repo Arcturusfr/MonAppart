@@ -1,0 +1,127 @@
+/*
+  css/overview.css — Application « MonAppart »
+  Version : V029
+  Horodatage : 2026-12-13 22:56 (heure de Paris)
+  Résumé : création — surcouche plein écran de la vue d'ensemble 3D des couches (plaques en perspective, légende).
+*/
+
+.overview {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--surface);
+  color: var(--ink);
+}
+.overview[open] { display: flex; flex-direction: column; }
+
+/* En-tête : même fond que celui de l'application (couleur de la couche active) */
+.overview-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  padding-top: calc(var(--space-3) + env(safe-area-inset-top, 0px));
+  background: var(--brand);
+  color: #FFFFFF;
+}
+.overview-title { font-size: 1.15rem; line-height: 1.25; }
+.overview-close {
+  flex: none;
+  min-height: var(--tap);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #FFFFFF;
+  box-shadow: inset 0 0 0 2px #FFFFFF;
+  font: inherit;
+  cursor: pointer;
+}
+.overview-close:focus-visible { outline-color: #FFFFFF; }
+
+.overview-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  padding-bottom: calc(var(--space-4) + var(--bottom-extra, 16px) + env(safe-area-inset-bottom, 0px));
+}
+.overview-hint { color: var(--muted); text-align: center; }
+
+/* Scène 3D : les plaques sont des SVG statiques posés sur des <div> ; seule la pile est inclinée */
+.overview-stage {
+  flex: none;
+  width: 100%;
+  height: clamp(300px, 50dvh, 470px);
+  display: grid;
+  place-items: center;
+  perspective: 1100px;
+  perspective-origin: 50% 40%;
+  margin-bottom: var(--space-4);
+}
+.overview-stack {
+  position: relative;
+  width: var(--pw);
+  transform-style: preserve-3d;
+  transform: rotateX(62deg) rotateZ(-38deg) translateZ(var(--mid));
+}
+.overview-plate {
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--c);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.72);
+  cursor: pointer;
+  transform: translateZ(0);
+}
+.overview.is-open .overview-plate {
+  transform: translateZ(calc(var(--i) * var(--gap)));
+  transition: transform 0.45s ease;
+}
+.overview-plate[data-active="true"] { border-width: 6px; box-shadow: 0 0 18px var(--c); }
+.overview-plate[data-state="off"] { opacity: 0.55; cursor: default; border-style: dashed; }
+.overview-svg { display: block; width: 100%; height: 100%; }
+
+.ov-room { fill: var(--c); fill-opacity: 0.16; stroke: var(--c); stroke-width: 3; }
+.overview-plate[data-state="off"] .ov-room { fill-opacity: 0.05; stroke-dasharray: 8 6; }
+.ov-name { fill: var(--ink); font-size: 24px; font-weight: 600; text-anchor: middle; dominant-baseline: central; }
+.ov-badge { fill: var(--c); }
+.ov-badge-text { fill: #FFFFFF; font-size: 28px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+
+/* Légende : une ligne par couche, du dessus vers le dessous */
+.overview-legend { width: 100%; max-width: 32rem; display: flex; flex-direction: column; gap: var(--space-2); }
+.overview-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.overview-item[aria-current="true"] { box-shadow: inset 0 0 0 3px var(--c, var(--brand)); font-weight: 650; }
+.overview-item[disabled] { opacity: 0.5; cursor: not-allowed; }
+.overview-swatch { flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--c); }
+.overview-item-text { display: flex; flex-direction: column; min-width: 0; }
+.overview-item-text small { color: var(--muted); font-size: 0.85rem; font-weight: 400; }
+@media (hover: hover) { .overview-item:hover:not([disabled]) { background: var(--chip-bg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .overview.is-open .overview-plate { transition: none; }
+}

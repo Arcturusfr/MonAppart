@@ -1,8 +1,8 @@
 /*
   js/main.js — Application « MonAppart »
-  Version : V027
-  Horodatage : 2026-12-13 18:10 (heure de Paris)
-  Résumé : V027 : registre des couches initialisé et barre des couches montée.
+  Version : V029
+  Horodatage : 2026-12-13 22:56 (heure de Paris)
+  Résumé : V029 : module overview.js contrôlé au démarrage.
 */
 (function () {
   'use strict';
@@ -47,6 +47,7 @@
     ['ui.views.settings', 'js/ui/views/settings.js'],
     ['ui.views.openings', 'js/ui/views/openings.js'],
     ['ui.views.furniture', 'js/ui/views/furniture.js'],
+    ['ui.views.overview', 'js/ui/views/overview.js'],
     ['ui.views.location', 'js/ui/views/location.js'],
     ['pwa', 'js/pwa.js']
   ];

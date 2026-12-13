@@ -1,8 +1,8 @@
 /*
   js/ui/components/layerbar.js — Application « MonAppart »
-  Version : V027
-  Horodatage : 2026-12-13 18:10 (heure de Paris)
-  Résumé : création — barre de sélection des couches (Plan, Objets, Électricité, Eau) sous l'en-tête ; la couche active affiche son nom.
+  Version : V029
+  Horodatage : 2026-12-13 22:56 (heure de Paris)
+  Résumé : V029 : bouton « Vue d'ensemble » (ouvre la vue 3D des couches) ; V027 : barre de sélection des couches.
 */
 (function () {
   'use strict';
@@ -16,7 +16,8 @@
     plan: ['M4 4h16v16H4z', 'M10 4v7H4', 'M14 20v-6h6'],
     objets: ['M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z', 'M3 7.5l9 4.5 9-4.5', 'M12 12v9'],
     electricite: ['M13 2 4 14h7l-1 8 9-12h-7z'],
-    eau: ['M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z']
+    eau: ['M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z'],
+    vue: ['M12 2 3 6.5 12 11l9-4.5z', 'M3 11l9 4.5 9-4.5', 'M3 15.5l9 4.5 9-4.5']
   };
 
   function icon(id) {
@@ -67,6 +68,12 @@
       parts[layer.id] = { btn: btn, text: text };
       group.appendChild(btn);
     });
+    var more = el('button', {
+      class: 'layer-btn layer-btn--overview', type: 'button', 'aria-haspopup': 'dialog',
+      'aria-label': 'Vue d\u2019ensemble des couches', title: 'Vue d\u2019ensemble des couches (3D)'
+    }, [icon('vue')]);
+    more.addEventListener('click', function () { R.ui.views.overview.open(more); });
+    group.appendChild(more);
     node.appendChild(group);
     sync();
     R.events.on('layer:changed', sync);

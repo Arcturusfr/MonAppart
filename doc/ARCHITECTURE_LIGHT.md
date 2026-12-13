@@ -1,12 +1,12 @@
 <!--
   ARCHITECTURE_LIGHT.md — Application « MonAppart » (ex-Rangement)
-  Version : V028
-  Horodatage : 2026-12-13 20:45 (heure de Paris)
-  Résumé : V028 : vue graphique filtrée par couche. V027a : recherche sur sa propre ligne en écran déplié. V027 : sélecteur de couches. Cartographie synthétique pour le pilotage multi-couches avec économie de tokens.
+  Version : V029
+  Horodatage : 2026-12-13 22:56 (heure de Paris)
+  Résumé : V029 : vue d'ensemble 3D des couches. V028 : vue graphique filtrée par couche. V027a : recherche sur sa propre ligne en écran déplié. V027 : sélecteur de couches. Cartographie synthétique pour le pilotage multi-couches avec économie de tokens.
   §1 « Espace de noms » : storageKey (rangement.data) et CACHE_PREFIX (rangement-) restent inchangés volontairement pour conserver les données et purger les anciens caches.
 -->
 
-# ARCHITECTURE LÉGÈRE — MonAppart `V028`
+# ARCHITECTURE LÉGÈRE — MonAppart `V029`
 
 ## 1. Nature et contraintes
 - **Application** : PWA statique HTML/CSS/JS vanilla (`index.html` racine, `manifest.webmanifest`, `sw.js`), sans build ni serveur, hébergée sur GitHub Pages.
@@ -44,7 +44,7 @@
 - `js/ui/components/detailbar.js` : en-tête figé du volet détail (fil d'Ariane, titre, `ℹ️`, libellé tronquable + chevron, flèches ▲/▼, menu `Actions`, boutons d'affichage).
 - `js/ui/components/bubble.js` : info-bulle contextuelle fermée par Échap / clic extérieur / navigation.
 - `js/ui/components/longpress.js` : détection appui simple vs appui long (~450 ms, clic droit, touche Menu).
-- `js/ui/components/layerbar.js` : barre de sélection des couches (boutons ronds 44 px, nom affiché pour la couche active seule, couches indisponibles grisées), sous l'en-tête (1 volet) ou sur sa ligne (2 volets).
+- `js/ui/components/layerbar.js` : barre de sélection des couches (boutons ronds 44 px, nom affiché pour la couche active seule, couches indisponibles grisées, bouton « Vue d'ensemble »), sous l'en-tête (1 volet) ou sur sa ligne (2 volets).
 - `js/ui/components/contextmenu.js` : menu contextuel positionné près de la cible avec icônes de commandes.
 - `js/ui/views/treerail.js` : rail d'arborescence compact + bulle de confirmation `Ok` / `Annuler`.
 - `js/ui/views/browse.js` : volet arborescence (repliable, rail/large, volet recouvrant sur écran replié).
@@ -54,6 +54,7 @@
 - `js/ui/views/item.js` : fiche détaillée d'un objet.
 - `js/ui/views/furniture.js` : rendu grille des plans et meubles (couche « Plan » : compteurs, liste et commandes d'ajout d'objets masqués), `fit()`, `fitLegs()`, `fitFurn()`, mode modification/placement.
 - `js/ui/views/openings.js` : calque SVG des ouvertures (`ResizeObserver`), mode « Ouvertures », panneau compact, aperçu de report.
+- `js/ui/views/overview.js` : vue d'ensemble 3D des couches (surcouche `<dialog>` plein écran, lecture seule) : plaques SVG simplifiées (pièces du logement ; noms sur « Plan », compteurs d'objets sur « Objets ») empilées par CSS 3D, légende en boutons ; un appui choisit la couche et ferme.
 - `js/ui/views/searchbar.js` & `js/ui/views/search.js` : barre de recherche repliable et écran de résultats.
 - `js/ui/views/settings.js` : écran Réglages (`#/r`) : sauvegarde, import/annulation, PWA, à propos.
 - `js/pwa.js` & `js/main.js` : cycle de vie Service Worker et démarrage + contrôle des modules `REQUIRED`.
@@ -64,6 +65,7 @@
 - `css/components.css` : boutons, formulaires, fil d'Ariane, modales, menus, bulles.
 - `css/furniture.css` : grilles plans/meubles, cases, pieds, bandes, placement.
 - `css/openings.css` : calque SVG ouvertures, traits tactiles, panneau ouvertures.
+- `css/overview.css` : surcouche de la vue d'ensemble 3D (perspective, plaques, légende, `prefers-reduced-motion`).
 - `css/layers.css` : barre des couches (la couleur d'en-tête `--brand` est posée par `layers.js`) ; en 2 volets, la recherche ouverte passe sur une ligne dédiée (`flex-wrap` sur `.app-top`).
 
 ## 3. Modèle de données (`schemaVersion: 1` actuel)
@@ -71,7 +73,7 @@
 - **Emplacement (`loc_…`)** : `{ id, parentId, name, kind, note, geometry, createdAt, updatedAt }`.
 - **Objet (`itm_…`)** : `{ id, locationId, name, quantity, tags[], note, createdAt, updatedAt }`.
 - **Ouverture (`opn_…`)** : `{ id, o: 'h'|'v', row, col, len, kind: 'porte'|'fenetre'|'coulissante', swing: null|'a'|'b', hinge: 'start'|'end' }`.
-- *Couches* : `plan` (pièces, meubles, ouvertures) est le socle toujours présent ; `objets`, `electricite`, `eau` se superposent. Livré : sélecteur + thèmes (V027), masquage des objets en vue liste et en vue graphique (V028). Prévu : vue d'ensemble 3D (aperçus simplifiés, jamais en édition), puis `schemaVersion: 2` avec `plan.layers.<id> = { nodes[], links[] }` sur la même grille (`cols`/`rows`) que les pièces.
+- *Couches* : `plan` (pièces, meubles, ouvertures) est le socle toujours présent ; `objets`, `electricite`, `eau` se superposent. Livré : sélecteur + thèmes (V027), masquage des objets en vue liste et en vue graphique (V028). Vue d'ensemble 3D livrée (V029 : aperçus simplifiés, jamais en édition). Prévu : `schemaVersion: 2` avec `plan.layers.<id> = { nodes[], links[] }` sur la même grille (`cols`/`rows`) que les pièces.
 
 ## 4. Points d'attention
 - Tout nouveau fichier doit être ajouté à `index.html` (ordre des dépendances), à `sw.js` (`FILES`) et à `REQUIRED` dans `main.js`.
