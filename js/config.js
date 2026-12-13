@@ -1,8 +1,8 @@
 /*
   js/config.js — Application « MonAppart »
-  Version : V027
-  Horodatage : 2026-12-13 18:10 (heure de Paris)
-  Résumé : V027 : version ; sinon inchangé (clés techniques window.Rangement et storageKey conservées).
+  Version : V027a
+  Horodatage : 2026-12-13 18:49 (heure de Paris)
+  Résumé : V027a : version ; sinon inchangé.
 */
 (function () {
   'use strict';
@@ -21,7 +21,7 @@
 
   R.config = Object.freeze({
     appName: 'MonAppart',
-    version: 'V027',
+    version: 'V027a',
     dwellingName: '',          // précision affichée après « Logement » (plusieurs logements, plus tard)
     schemaVersion: 1,
     storageKey: 'rangement.data',

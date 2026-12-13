@@ -1,12 +1,12 @@
 <!--
   ARCHITECTURE_LIGHT.md — Application « MonAppart » (ex-Rangement)
-  Version : V027
-  Horodatage : 2026-12-13 18:12 (heure de Paris)
-  Résumé : V027 : ajout du sélecteur de couches (layers.js, layerbar.js, layers.css). Cartographie synthétique pour le pilotage multi-couches avec économie de tokens.
+  Version : V027a
+  Horodatage : 2026-12-13 18:49 (heure de Paris)
+  Résumé : V027a : recherche sur sa propre ligne en écran déplié. V027 : sélecteur de couches. Cartographie synthétique pour le pilotage multi-couches avec économie de tokens.
   §1 « Espace de noms » : storageKey (rangement.data) et CACHE_PREFIX (rangement-) restent inchangés volontairement pour conserver les données et purger les anciens caches.
 -->
 
-# ARCHITECTURE LÉGÈRE — MonAppart `V027`
+# ARCHITECTURE LÉGÈRE — MonAppart `V027a`
 
 ## 1. Nature et contraintes
 - **Application** : PWA statique HTML/CSS/JS vanilla (`index.html` racine, `manifest.webmanifest`, `sw.js`), sans build ni serveur, hébergée sur GitHub Pages.
@@ -64,7 +64,7 @@
 - `css/components.css` : boutons, formulaires, fil d'Ariane, modales, menus, bulles.
 - `css/furniture.css` : grilles plans/meubles, cases, pieds, bandes, placement.
 - `css/openings.css` : calque SVG ouvertures, traits tactiles, panneau ouvertures.
-- `css/layers.css` : barre des couches (la couleur d'en-tête `--brand` est posée par `layers.js`).
+- `css/layers.css` : barre des couches (la couleur d'en-tête `--brand` est posée par `layers.js`) ; en 2 volets, la recherche ouverte passe sur une ligne dédiée (`flex-wrap` sur `.app-top`).
 
 ## 3. Modèle de données (`schemaVersion: 1` actuel)
 - **Enveloppe** : `{ schemaVersion, appVersion, locations[], items[], plan?: { cols, rows, openings? } }`.

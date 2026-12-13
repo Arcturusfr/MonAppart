@@ -1,12 +1,12 @@
 /*
   sw.js — Application « MonAppart »
-  Version : V027
-  Horodatage : 2026-12-13 18:10 (heure de Paris)
-  Résumé : V027 : sélecteur de couches ; fichiers layers.css, layers.js et layerbar.js pré-cachés.
+  Version : V027a
+  Horodatage : 2026-12-13 18:49 (heure de Paris)
+  Résumé : V027a : version (correctif de la largeur de la recherche en écran déplié).
 */
 'use strict';
 
-var VERSION = 'V027';                       // doit être identique à js/config.js (vérifié par les tests)
+var VERSION = 'V027a';                       // doit être identique à js/config.js (vérifié par les tests)
 var CACHE_PREFIX = 'rangement-';
 var CACHE = CACHE_PREFIX + VERSION;
 

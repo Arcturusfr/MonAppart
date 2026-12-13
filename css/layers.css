@@ -1,8 +1,8 @@
 /*
   css/layers.css — Application « MonAppart »
-  Version : V027
-  Horodatage : 2026-12-13 18:10 (heure de Paris)
-  Résumé : création — barre de sélection des couches ; la couleur d'en-tête (--brand) est posée par js/core/layers.js selon la couche active.
+  Version : V027a
+  Horodatage : 2026-12-13 18:49 (heure de Paris)
+  Résumé : V027a : écran déplié, la recherche ouverte passe sur sa propre ligne en pleine largeur ; sinon barre des couches inchangée.
 */
 
 /* Écran replié : bandeau sous l'en-tête, même fond que lui (donc de la couleur de la couche) */
@@ -44,3 +44,7 @@
 
 /* Écran déplié : la barre prend place sur la ligne unique de l'en-tête, juste après le nom (avant la recherche) */
 [data-panes="2"] .layer-bar { order: 1; padding: 0; background: none; }
+
+/* V027a : écran déplié, recherche ouverte → elle quitte la ligne d'en-tête et prend toute la largeur sur une ligne en dessous */
+[data-panes="2"] .app-top { flex-wrap: wrap; row-gap: var(--space-2); }
+[data-panes="2"] .app-top .searchbar:not([hidden]) { order: 3; flex: 1 1 100%; }
