@@ -1,8 +1,8 @@
 /*
-  js/ui/views/location.js — Application « Rangement »
-  Version : V024
-  Horodatage : 2026-11-28 10:30 (heure de Paris)
-  Résumé : V024 : bouton « Ouvertures » en modification d'un plan ; nombre d'ouvertures dans l'info-bulle.
+  js/ui/views/location.js — Application « MonAppart »
+  Version : V027
+  Horodatage : 2026-12-13 18:10 (heure de Paris)
+  Résumé : V027 : couche « Plan » = structure seule (objets masqués) ; couche « Objets » = comportement habituel.
 */
 (function () {
   'use strict';
@@ -12,12 +12,16 @@
   var plural = R.ui.dom.plural;
   var container = null;
 
+  // Couche « Objets » active : les objets rangés sont affichés ; sur « Plan », seule la structure (pièces, meubles, emplacements) l'est.
+  function objectsOn() { return R.layers.active() === 'objets'; }
+
   function countChips(id) {
     var n = R.store.countIn(id);
     var chips = [];
     if (n.locations) { chips.push(plural(n.locations, 'emplacement', 'emplacements')); }
-    if (n.items) { chips.push(plural(n.items, 'objet', 'objets')); }
-    return chips.length ? chips : ['Vide'];
+    if (n.items && objectsOn()) { chips.push(plural(n.items, 'objet', 'objets')); }
+    if (chips.length) { return chips; }
+    return [n.items && !objectsOn() ? 'Aucun emplacement' : 'Vide'];
   }
 
   function locationRows(parentId) {
@@ -71,10 +75,10 @@
       return root;
     }
     var grid = graphic ? [{ label: 'R\u00e9gler la grille\u2026', icon: 'grid', run: function () { V.openGrid(loc.id); } }] : [];
-    return [
-      { label: 'Ajouter un objet ici', icon: 'add-item', run: function () { R.ui.views.itemActions.openCreate(loc.id); } },
-      { label: 'Ajouter un emplacement ici', icon: 'add-place', run: function () { A.openCreate(loc.id); } }
-    ].concat(grid, [
+    var adds = [];
+    if (objectsOn()) { adds.push({ label: 'Ajouter un objet ici', icon: 'add-item', run: function () { R.ui.views.itemActions.openCreate(loc.id); } }); }
+    adds.push({ label: 'Ajouter un emplacement ici', icon: 'add-place', run: function () { A.openCreate(loc.id); } });
+    return adds.concat(grid, [
       { label: 'Modifier', icon: 'edit-text', run: function () { A.openEdit(loc.id); } },
       { label: 'D\u00e9placer', icon: 'move-to', run: function () { A.openMove(loc.id); } },
       { label: 'Dupliquer', icon: 'duplicate', run: function () { A.openDuplicate(loc.id); } },
@@ -112,7 +116,7 @@
   function renderStart() {
     var A = R.ui.views.locationActions;
     return el('div', { class: 'empty' }, [
-      el('h2', null, ['Bienvenue dans Rangement']),
+      el('h2', null, ['Bienvenue dans MonAppart']),
       el('p', null, ['Commencez par créer une pièce (par exemple \u00ab Séjour \u00bb), puis ajoutez-y des meubles, des tiroirs ou des boîtes.']),
       el('div', { class: 'toolbar' }, [
         btn('Créer ma première pièce', '', function () { A.openCreate(null); }, 'piece'),
@@ -206,7 +210,7 @@
     }
 
     var kids = locationRows(loc ? loc.id : null);
-    var items = loc ? itemRows(loc.id) : [];
+    var items = (loc && objectsOn()) ? itemRows(loc.id) : [];
 
     if (kids.length) {
       container.appendChild(section(loc ? 'Emplacements à l\u2019intérieur' : 'Pièces', R.ui.components.list.create(kids)));
@@ -215,7 +219,10 @@
       container.appendChild(section('Objets rangés ici', R.ui.components.list.create(items)));
     }
     if (!kids.length && !items.length) {
-      container.appendChild(el('p', { class: 'hint' }, ['Cet emplacement est vide.']));
+      var hiddenItems = loc && !objectsOn() && R.store.itemsIn(loc.id).length;
+      container.appendChild(el('p', { class: 'hint' }, [hiddenItems
+        ? 'Aucun emplacement à l\u2019intérieur. Les objets rangés ici sont visibles dans la couche \u00ab Objets \u00bb.'
+        : 'Cet emplacement est vide.']));
     }
   }
 
@@ -225,6 +232,7 @@
     R.events.on('store:changed', render);
     R.events.on('backup:changed', render);
     R.events.on('view:changed', render);
+    R.events.on('layer:changed', render);
     R.events.on('layout:changed', render);
     R.events.on('pwa:changed', function () { if (R.ui.router.current().settings) { render(); } });
     R.events.on('route:changed', function () { render(); container.scrollTop = 0; });

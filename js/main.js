@@ -1,8 +1,8 @@
 /*
-  js/main.js — Application « Rangement »
-  Version : V024
-  Horodatage : 2026-11-28 10:30 (heure de Paris)
-  Résumé : V024 : modules des ouvertures déclarés.
+  js/main.js — Application « MonAppart »
+  Version : V027
+  Horodatage : 2026-12-13 18:10 (heure de Paris)
+  Résumé : V027 : registre des couches initialisé et barre des couches montée.
 */
 (function () {
   'use strict';
@@ -15,6 +15,7 @@
     ['ids', 'js/core/ids.js'],
     ['models', 'js/core/models.js'],
     ['storage', 'js/core/storage.js'],
+    ['layers', 'js/core/layers.js'],
     ['store', 'js/core/store.js'],
     ['features.demo', 'js/features/demo.js'],
     ['features.locations', 'js/features/locations.js'],
@@ -34,6 +35,7 @@
     ['ui.components.contextmenu', 'js/ui/components/contextmenu.js'],
     ['ui.components.bubble', 'js/ui/components/bubble.js'],
     ['ui.components.longpress', 'js/ui/components/longpress.js'],
+    ['ui.components.layerbar', 'js/ui/components/layerbar.js'],
     ['ui.layout', 'js/ui/layout.js'],
     ['ui.views.treerail', 'js/ui/views/treerail.js'],
     ['ui.views.browse', 'js/ui/views/browse.js'],
@@ -85,9 +87,11 @@
 
     R.store.init();
     R.features.backup.init();
+    R.layers.init();
     R.ui.router.init();
     R.ui.layout.init();
 
+    R.ui.components.layerbar.mount(document.getElementById('layer-bar'));
     R.ui.views.searchbar.mount(document.getElementById('searchbar'));
     R.ui.views.browse.mount(document.getElementById('pane-tree'));
     R.ui.views.location.mount(document.getElementById('pane-detail'));

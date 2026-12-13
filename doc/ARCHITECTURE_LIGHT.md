@@ -1,55 +1,79 @@
-# ARCHITECTURE — Rangement (V025b)
+<!--
+  ARCHITECTURE_LIGHT.md — Application « MonAppart » (ex-Rangement)
+  Version : V027
+  Horodatage : 2026-12-13 18:12 (heure de Paris)
+  Résumé : V027 : ajout du sélecteur de couches (layers.js, layerbar.js, layers.css). Cartographie synthétique pour le pilotage multi-couches avec économie de tokens.
+  §1 « Espace de noms » : storageKey (rangement.data) et CACHE_PREFIX (rangement-) restent inchangés volontairement pour conserver les données et purger les anciens caches.
+-->
 
-## 1. Principes & Contraintes
-* **Stack** : HTML + CSS + JS « vanilla » (100 % statique, compatible GitHub Pages, sans build ni modules ES).
-* **Espace de noms unique** : Scripts classiques chargés par `<script>` dans l'ordre défini dans `index.html`, enveloppés en IIFE sous `window.Rangement`.
-* **Séparation stricte** : Données (`core`) ≠ Logique métier (`features`) ≠ Affichage (`ui`). L'UI n'écrit jamais directement dans le `localStorage`.
-* **Stockage & Sauvegarde** : 100 % `localStorage` (~5 Mo max) ; export/import JSON manuel ; aucune sync.
-* **Responsive & PWA** : Z Fold (2 volets déplié, 1 volet replié). Service worker (`sw.js`) en cache d'abord, versionné (`rangement-Vxxx`), liste `FILES` explicite à tenir à jour.
-* **Conventions** : Interface/commentaires en français, code/identifiants en anglais, texte toujours échappé dans le DOM (jamais d'injection HTML brute). Version `Vxxx` synchronisée entre `js/config.js` et `sw.js`.
+# ARCHITECTURE LÉGÈRE — MonAppart `V027`
 
-## 2. Arborescence & Ordre de chargement (`index.html`)
-/
-├── index.html, manifest.webmanifest, sw.js, icons/
-├── css/ : base.css, layout.css, components.css, openings.css, furniture.css
-└── js/ (Ordre de chargement strict) :
-1. config.js (init window.Rangement, version, constantes)
-2. core/ : events.js, ids.js, models.js, storage.js, store.js
-3. features/ : demo.js, locations.js, items.js, search.js, backup.js, furniture.js, openings.js
-4. ui/ : dom.js, icons.js, router.js
-5. ui/components/ : breadcrumb.js, list.js, form.js, dialog.js, detailbar.js, contextmenu.js, bubble.js, longpress.js
-6. ui/layout.js
-7. ui/views/ : treerail.js, browse.js, location-actions.js, item-actions.js, item.js, search.js, searchbar.js, settings.js, openings.js, furniture.js, location.js
-8. pwa.js
-9. main.js (démarrage + vérification du tableau REQUIRED des modules)
-*Flux* : `Action UI → ui/views → features/* → core/store → core/storage` puis `core/events → ui/views (re-rendu)` [0.1.1].
+## 1. Nature et contraintes
+- **Application** : PWA statique HTML/CSS/JS vanilla (`index.html` racine, `manifest.webmanifest`, `sw.js`), sans build ni serveur, hébergée sur GitHub Pages.
+- **Usage** : plans **synoptiques** multi-couches (proportions globales et repères visuels, pas un plan d'architecte métrique). Conçu pour **ZFold** (2 volets déplié, 1 volet replié), iPad Pro et PC.
+- **Persistance** : `localStorage` par origine (pas de synchro auto, export/import JSON manuel). `sw.js` = cache d'abord, pré-cache explicite (`FILES` et `VERSION` à mettre à jour à chaque livraison).
+- **Espace de noms** : scripts classiques (IIFE) dans `window.Rangement` (clé interne conservée pour éviter le bruit).
 
-## 3. Modèle de données (`schemaVersion: 1`)
-* **Enveloppe JSON** : `{ schemaVersion: 1, appVersion, locations: [], items: [], plan?: { cols, rows, openings?: [] } }` [0.1.1].
-* **Emplacement (`location`)** : `{ id, parentId (null = racine), name, kind ('piece'|'meuble'|'tiroir'|'etagere'|'boite'|'autre'), note, geometry?: { ratio?, feet? (false|'petits'|'grands'|'tres-grands'), cols?, rows?, top?, bottom?, zone? ('top'|'body'|'bottom'), col?, row?, w?, h?, openings?: [] }, createdAt, updatedAt }` [0.1.1].
-* **Objet (`item`)** : `{ id, locationId, name, quantity (entier >= 0, 0 = épuisé/grisé), tags: string[], note, createdAt, updatedAt }` [0.1.1].
-* **Ouverture (`opening`)** : `{ id ('opn_...'), o ('h'|'v'), row, col, len (entier >= 1), kind ('porte'|'fenetre'|'coulissante'), swing (null|'a'|'b'), hinge ('start'|'end') }` [0.1.1]. Stockée dans `plan.openings` (logement) ou `geometry.openings` (pièce) [0.1.1].
+## 2. Cartographie des responsabilités (1 ligne par module)
 
-## 4. Règles métier clés
-* **Unicité** : Noms obligatoires (rognés), comparés sans casse ni accents [0.1.1]. Pas de doublon d'emplacement sous un même parent ; pas de doublon d'objet dans un même emplacement [0.1.1].
-* **Suppression** : Emplacement non supprimable s'il contient des sous-emplacements ou objets [0.1.1].
-* **Plans & Meubles** :
-  * Vue graphique par défaut à tous les niveaux ayant un plan ou des sous-emplacements (`ROOT` = logement) [0.1.1].
-  * Plans (logement, pièces) : grille jusqu'à 20×20, cases carrées, pas de pieds/bandes [0.1.1].
-  * Meubles (et niveaux inférieurs avec enfants) : grille jusqu'à 6×8 + bandes `top` et `bottom` (0 à 3 lignes) + pieds (`grands` = 50 % hauteur totale, `tres-grands` = 75 % hauteur totale, bande `bottom` entre les pieds) [0.1.1].
-  * Interaction cases : Appui simple = ouvrir (`#/l/<id>`), appui long (450 ms) = menu contextuel [0.1.1]. Cases libres invisibles en consultation (appui long = case libre la plus proche) [0.1.1]. Mode « Modifier le plan » = sélection, déplacement/redimensionnement par pavés de flèches, échange de cases [0.1.1].
-* **Ouvertures** : Une seule par côté de case [0.1.1]. La création fige la grille (`furniture.pin`) [0.1.1]. Fenêtres/coulissantes : jamais d'arc, ne coupent jamais le cadre extérieur du plan, centrées dans la marge sur un plan de pièce (sans toucher les meubles) [0.1.1]. Report logement ↔ pièce manuel et proportionnel le long du mur [0.1.1].
-* **Navigation & UI** : Routes `#/` (racine), `#/l/<id>`, `#/o/<id>`, `#/s/<texte>`, `#/r` (réglages) [0.1.1]. Couleur niveau 0 et bandeau = `#043BB2` [0.1.1]. Arborescence en rail par défaut (déplié) ou volet recouvrant (replié) [0.1.1].
+### Cœur & données (`js/core/`, `js/features/`)
+- `js/config.js` : initialise `window.Rangement`, `ns()`, `config` (`dwellingName`…), version appli.
+- `js/core/events.js` : bus d'événements (`view:changed`, `store:changed`, `store:error`, `route:changed`, `layout:changed`, `backup:changed`, `pwa:changed`, `layer:changed`).
+- `js/core/ids.js` : génération d'IDs uniques (`loc_…`, `itm_…`, `opn_…`).
+- `js/core/models.js` : validation des données (`validateData`), normalisation texte (`normalizeText`), niveaux (`levelOf`, `rootLabel`), nettoyage `plan` et `cleanOpenings`.
+- `js/core/storage.js` : accès `localStorage` (avec repli mémoire si indisponible) et clés annexes (`getAux` / `setAux` / `removeAux` : `preimport`, `meta`, `view`, `planview`, `planzoom`, `ui`, `layer`).
+- `js/core/layers.js` : registre des couches (`plan` = socle ; `objets`, `electricite`, `eau` = couches ; `available`), couche active mémorisée (`layer`, défaut `objets`), `list`, `get`, `active`, `set`, applique `data-layer`, `--brand` et `theme-color` ; émet `layer:changed`.
+- `js/core/store.js` : état en mémoire, `init()`, `update(fn)` (copie + validation + sauvegarde), `replaceAll(data)`, lecteurs (`childLocations`, `itemsIn`, `pathOf`, `countIn`, `depthOf`, `getLocation`, `getItem`, `plan`).
+- `js/features/demo.js` : jeu de démonstration initial.
+- `js/features/locations.js` : CRUD, déplacement, duplication (`none` | `structure` | `all`) et suppression d'emplacements avec garde-fous.
+- `js/features/items.js` : CRUD, déplacement, duplication d'objets, quantités (entiers ≥ 0, 0 = grisé/épuisé) et mots-clés.
+- `js/features/search.js` : recherche multi-mots sans tolérance aux fautes (`items` puis `locations`, score nom > mots-clés > note > chemin).
+- `js/features/furniture.js` : grilles (`ROOT` = logement, pièces, meubles, niveaux inférieurs avec enfants), bandes `top`/`bottom`, pieds (`false` | `'petits'` | `'grands'` | `'tres-grands'`), `geometry`, `pin`, `move`, `resize`, `setGrid`, `hasGraphic`.
+- `js/features/openings.js` : ouvertures (`porte`/`passage`, `fenetre`, `coulissante`, `swing`, `hinge`), création/édition/déplacement/suppression, report proportionnel logement ↔ pièce (`reportPlan`, `report`, `reportAllPlan`, `reportAll`), `outside`.
+- `js/features/backup.js` : export/import JSON, copie de sécurité `preimport` annulable, suivi `meta` (`lastExportAt`, `dirty`, `needsBackup`).
 
-## 5. API principale (`window.Rangement`)
-* `store` : `init()`, `update(fn)`, `replaceAll(data)`, `childLocations(id)`, `itemsIn(id)`, `pathOf(id)`, `countIn(id)`, `getLocation(id)`, `getItem(id)`, `depthOf(id)`, `plan()` [0.1.1].
-* `storage` : `getAux(k)`, `setAux(k, v)`, `removeAux(k)` (clés : `preimport`, `meta`, `view`, `planview`, `planzoom`) [0.1.1].
-* `models` : `validateData(data)`, `normalizeText(str)`, `levelOf(depth)`, `rootLabel()`, `cleanPlan(p)`, `cleanOpenings(list)` [0.1.1].
-* `features.locations` : `create()`, `update()`, `move()`, `remove()`, `duplicate()`, `parentChoices(id)` [0.1.1].
-* `features.items` : `create()`, `update()`, `move()`, `remove()`, `duplicate()`, `locationChoices()`, `parseQuantity()`, `parseTags()`, `formatQuantity()`, `quantityError()` [0.1.1].
-* `features.furniture` : `ROOT`, `layout(id)`, `get(id)`, `set(id, cfg)`, `setGrid(id, cfg)`, `move(id, dc, dr)`, `resize(id, dw, dh)`, `pin(id)`, `isFurniture(id)`, `hasGraphic(id)` [0.1.1].
-* `features.openings` : `list(id)`, `find(id, opId)`, `at(id, o, track, cell)`, `create()`, `update()`, `remove()`, `move()`, `sides()`, `describe()`, `outside(id, C, L)`, `reportPlan()`, `report()`, `reportAllPlan()`, `reportAll()` [0.1.1].
-* `features.search` : `search(text)` [0.1.1].
-* `features.backup` : `init()`, `prepareExport()`, `markExported()`, `parse()`, `importData()`, `undoInfo()`, `undoImport()`, `status()`, `needsBackup()` [0.1.1].
-* `ui` : `router` (`current`, `navigate`, `search`, `back`, `closeSettings`), `icons.create(name, size)`, `components.dialog` (`form`, `confirm`, `alert`), `components.contextmenu`, `components.bubble`, `components.longpress` [0.1.1].
-* `events` : `view:changed`, `store:changed`, `store:error`, `route:changed`, `layout:changed`, `backup:changed`, `pwa:changed` [0.1.1].
+### Interface (`js/ui/`, `js/pwa.js`, `js/main.js`)
+- `js/ui/dom.js` : helpers DOM (texte toujours échappé).
+- `js/ui/icons.js` : icônes SVG filaires (`create(name, size)`, `has(name)`).
+- `js/ui/router.js` : routes hash (`#/`, `#/l/<id>`, `#/o/<id>`, `#/s/<texte>`, `#/r`), `navigate`, `search`, `back`, `canBack`, `closeSettings`, `current`.
+- `js/ui/layout.js` : bascule responsive 1 volet / 2 volets.
+- `js/ui/components/breadcrumb.js` : fil d'Ariane cliquable.
+- `js/ui/components/list.js` : liste générique.
+- `js/ui/components/form.js` : champs de formulaire et validation au flou/changement.
+- `js/ui/components/dialog.js` : modales `form`, `confirm`, `alert` avec gestion du focus.
+- `js/ui/components/detailbar.js` : en-tête figé du volet détail (fil d'Ariane, titre, `ℹ️`, libellé tronquable + chevron, flèches ▲/▼, menu `Actions`, boutons d'affichage).
+- `js/ui/components/bubble.js` : info-bulle contextuelle fermée par Échap / clic extérieur / navigation.
+- `js/ui/components/longpress.js` : détection appui simple vs appui long (~450 ms, clic droit, touche Menu).
+- `js/ui/components/layerbar.js` : barre de sélection des couches (boutons ronds 44 px, nom affiché pour la couche active seule, couches indisponibles grisées), sous l'en-tête (1 volet) ou sur sa ligne (2 volets).
+- `js/ui/components/contextmenu.js` : menu contextuel positionné près de la cible avec icônes de commandes.
+- `js/ui/views/treerail.js` : rail d'arborescence compact + bulle de confirmation `Ok` / `Annuler`.
+- `js/ui/views/browse.js` : volet arborescence (repliable, rail/large, volet recouvrant sur écran replié).
+- `js/ui/views/location-actions.js` : dialogues création/édition/déplacement/suppression d'emplacements.
+- `js/ui/views/item-actions.js` : dialogues création/édition/déplacement/suppression d'objets.
+- `js/ui/views/location.js` : vue d'un emplacement (liste ou plan/meuble) ou délégation fiche objet ; couche « Plan » = objets masqués en vue liste (la vue graphique n'est pas encore filtrée).
+- `js/ui/views/item.js` : fiche détaillée d'un objet.
+- `js/ui/views/furniture.js` : rendu grille des plans et meubles, `fit()`, `fitLegs()`, `fitFurn()`, mode modification/placement.
+- `js/ui/views/openings.js` : calque SVG des ouvertures (`ResizeObserver`), mode « Ouvertures », panneau compact, aperçu de report.
+- `js/ui/views/searchbar.js` & `js/ui/views/search.js` : barre de recherche repliable et écran de résultats.
+- `js/ui/views/settings.js` : écran Réglages (`#/r`) : sauvegarde, import/annulation, PWA, à propos.
+- `js/pwa.js` & `js/main.js` : cycle de vie Service Worker et démarrage + contrôle des modules `REQUIRED`.
+
+### Styles (`css/`)
+- `css/base.css` : variables (`--brand: #043BB2`, `--bottom-extra: 16px`), reset, typo.
+- `css/layout.css` : 1 volet / 2 volets, bandeaux, volet arborescence.
+- `css/components.css` : boutons, formulaires, fil d'Ariane, modales, menus, bulles.
+- `css/furniture.css` : grilles plans/meubles, cases, pieds, bandes, placement.
+- `css/openings.css` : calque SVG ouvertures, traits tactiles, panneau ouvertures.
+- `css/layers.css` : barre des couches (la couleur d'en-tête `--brand` est posée par `layers.js`).
+
+## 3. Modèle de données (`schemaVersion: 1` actuel)
+- **Enveloppe** : `{ schemaVersion, appVersion, locations[], items[], plan?: { cols, rows, openings? } }`.
+- **Emplacement (`loc_…`)** : `{ id, parentId, name, kind, note, geometry, createdAt, updatedAt }`.
+- **Objet (`itm_…`)** : `{ id, locationId, name, quantity, tags[], note, createdAt, updatedAt }`.
+- **Ouverture (`opn_…`)** : `{ id, o: 'h'|'v', row, col, len, kind: 'porte'|'fenetre'|'coulissante', swing: null|'a'|'b', hinge: 'start'|'end' }`.
+- *Couches* : `plan` (pièces, meubles, ouvertures) est le socle toujours présent ; `objets`, `electricite`, `eau` se superposent. Livré (V027) : sélecteur + thèmes + masquage des objets en vue liste. Prévu : filtrage de la vue graphique par couche, vue d'ensemble 3D (aperçus simplifiés, jamais en édition), puis `schemaVersion: 2` avec `plan.layers.<id> = { nodes[], links[] }` sur la même grille (`cols`/`rows`) que les pièces.
+
+## 4. Points d'attention
+- Tout nouveau fichier doit être ajouté à `index.html` (ordre des dépendances), à `sw.js` (`FILES`) et à `REQUIRED` dans `main.js`.
+- Une nouvelle couche = une entrée dans `layers.js` (`available: true` quand prête) + un module dédié ; ne pas surcharger `furniture.js` / `location.js`.
+- Les ~30 tests Python (`tests/test_jalon*.py`) restent hors de la base Contexte et ne sont lancés que sur demande/PC.

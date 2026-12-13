@@ -1,12 +1,12 @@
 /*
   sw.js — Application « MonAppart »
-  Version : V026
-  Horodatage : 2026-12-12 23:25 (heure de Paris)
-  Résumé : version V026 (renommage ; préfixe de cache « rangement- » conservé pour purger les anciens caches).
+  Version : V027
+  Horodatage : 2026-12-13 18:10 (heure de Paris)
+  Résumé : V027 : sélecteur de couches ; fichiers layers.css, layers.js et layerbar.js pré-cachés.
 */
 'use strict';
 
-var VERSION = 'V026';                       // doit être identique à js/config.js (vérifié par les tests)
+var VERSION = 'V027';                       // doit être identique à js/config.js (vérifié par les tests)
 var CACHE_PREFIX = 'rangement-';
 var CACHE = CACHE_PREFIX + VERSION;
 
@@ -20,11 +20,13 @@ var FILES = [
   'css/components.css',
   'css/furniture.css',
   'css/openings.css',
+  'css/layers.css',
   'js/config.js',
   'js/core/events.js',
   'js/core/ids.js',
   'js/core/models.js',
   'js/core/storage.js',
+  'js/core/layers.js',
   'js/core/store.js',
   'js/features/demo.js',
   'js/features/locations.js',
@@ -44,6 +46,7 @@ var FILES = [
   'js/ui/components/contextmenu.js',
   'js/ui/components/bubble.js',
   'js/ui/components/longpress.js',
+  'js/ui/components/layerbar.js',
   'js/ui/layout.js',
   'js/ui/views/treerail.js',
   'js/ui/views/browse.js',

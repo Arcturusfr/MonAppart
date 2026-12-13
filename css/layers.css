@@ -1,0 +1,46 @@
+/*
+  css/layers.css — Application « MonAppart »
+  Version : V027
+  Horodatage : 2026-12-13 18:10 (heure de Paris)
+  Résumé : création — barre de sélection des couches ; la couleur d'en-tête (--brand) est posée par js/core/layers.js selon la couche active.
+*/
+
+/* Écran replié : bandeau sous l'en-tête, même fond que lui (donc de la couleur de la couche) */
+.layer-bar {
+  flex: none;
+  padding: 0 var(--space-4) var(--space-3);
+  background: var(--brand);
+  color: #FFFFFF;
+}
+
+.layer-group { display: flex; align-items: center; gap: var(--space-2); }
+
+/* Boutons ronds de 44 px, même langage que .hdr-btn : contour blanc ; couche active = disque blanc avec son nom */
+.layer-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: var(--tap);
+  height: var(--tap);
+  padding: 0 11px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #FFFFFF;
+  box-shadow: inset 0 0 0 2px #FFFFFF;
+  font: inherit;
+  font-size: 0.95rem;
+  line-height: 1;
+  cursor: pointer;
+}
+@media (hover: hover) { .layer-btn:hover:not([disabled]):not(.layer-btn--on) { background: rgba(255, 255, 255, 0.18); } }
+.layer-btn:focus:not(:focus-visible) { outline: none; }
+.layer-btn:focus-visible { outline-color: #FFFFFF; }
+.layer-btn[disabled] { opacity: 0.45; cursor: not-allowed; }
+.layer-btn--on { background: #FFFFFF; color: var(--brand); font-weight: 650; padding-right: 14px; }
+.layer-btn-text { white-space: nowrap; }
+
+/* Écran déplié : la barre prend place sur la ligne unique de l'en-tête, juste après le nom (avant la recherche) */
+[data-panes="2"] .layer-bar { order: 1; padding: 0; background: none; }

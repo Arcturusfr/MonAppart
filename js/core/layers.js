@@ -1,0 +1,69 @@
+/*
+  js/core/layers.js — Application « MonAppart »
+  Version : V027
+  Horodatage : 2026-12-13 18:10 (heure de Paris)
+  Résumé : création — registre des couches (Plan = socle ; Objets, Électricité, Eau = couches), couche active mémorisée, couleur d'en-tête par couche.
+*/
+(function () {
+  'use strict';
+
+  var R = window.Rangement;
+  var AUX = 'layer';                 // clé annexe : « rangement.data.layer »
+  var DEFAULT = 'objets';            // comportement historique de l'application
+  var active = DEFAULT;
+
+  // `base` : socle toujours présent. `available: false` : affichée grisée, pas encore sélectionnable.
+  // `color` : couleur d'en-tête (texte blanc, contraste ≥ 4,5:1) ; Objets garde le bleu historique.
+  var LAYERS = Object.freeze([
+    Object.freeze({ id: 'plan', label: 'Plan', hint: 'Pièces, meubles et ouvertures', color: '#0369A1', base: true, available: true }),
+    Object.freeze({ id: 'objets', label: 'Objets', hint: 'Objets rangés', color: '#043BB2', base: false, available: true }),
+    Object.freeze({ id: 'electricite', label: 'Électricité', hint: 'Tableau, prises, circuits', color: '#B45309', base: false, available: false }),
+    Object.freeze({ id: 'eau', label: 'Eau', hint: 'Arrivées, évacuations, appareils', color: '#0F766E', base: false, available: false })
+  ]);
+
+  function list() { return LAYERS.slice(); }
+
+  function get(id) {
+    for (var i = 0; i < LAYERS.length; i++) { if (LAYERS[i].id === id) { return LAYERS[i]; } }
+    return null;
+  }
+
+  function isAvailable(id) { var l = get(id); return !!(l && l.available); }
+
+  function current() { return get(active); }
+
+  // Applique la couche active à la page : attribut `data-layer` (accroche CSS), couleur d'en-tête, couleur de la barre du navigateur.
+  function apply() {
+    var layer = current();
+    var root = document.documentElement;
+    root.setAttribute('data-layer', layer.id);
+    root.style.setProperty('--brand', layer.color);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) { meta.setAttribute('content', layer.color); }
+  }
+
+  function init() {
+    var saved = R.storage.getAux(AUX);
+    active = isAvailable(saved) ? saved : DEFAULT;
+    apply();
+  }
+
+  // Change de couche (ignore les couches inconnues ou indisponibles). Émet `layer:changed`.
+  function set(id) {
+    if (!isAvailable(id) || id === active) { return false; }
+    active = id;
+    R.storage.setAux(AUX, id);
+    apply();
+    R.events.emit('layer:changed', { layer: id });
+    return true;
+  }
+
+  R.layers = {
+    init: init,
+    list: list,
+    get: get,
+    isAvailable: isAvailable,
+    active: function () { return active; },
+    set: set
+  };
+})();

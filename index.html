@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <!--
   index.html — Application « MonAppart »
-  Version : V026
-  Horodatage : 2026-12-12 23:25 (heure de Paris)
-  Résumé : V026 : renommage de l'application en « MonAppart » (titre et en-tête).
+  Version : V027
+  Horodatage : 2026-12-13 18:10 (heure de Paris)
+  Résumé : V027 : sélecteur de couches (Plan, Objets, Électricité, Eau) sous l'en-tête.
 -->
 <html lang="fr" data-panes="1">
 <head>
@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/furniture.css">
   <link rel="stylesheet" href="css/openings.css">
+  <link rel="stylesheet" href="css/layers.css">
   <script>
     /* Diagnostic de démarrage : affiche à l'écran les fichiers introuvables et les erreurs JS.
        Volontairement en ligne : il doit fonctionner même si un fichier .js est absent. */
@@ -74,6 +75,7 @@
       <span class="app-version" id="app-version" aria-label="Version de l'application"></span>
     </div>
   </header>
+  <nav class="layer-bar" id="layer-bar" aria-label="Couches"></nav>
   <div class="searchbar" id="searchbar" hidden></div>
   </div>
   <div class="status-bar" id="boot-errors" role="alert" hidden></div>
@@ -93,6 +95,7 @@
   <script src="js/core/ids.js"></script>
   <script src="js/core/models.js"></script>
   <script src="js/core/storage.js"></script>
+  <script src="js/core/layers.js"></script>
   <script src="js/core/store.js"></script>
   <script src="js/features/demo.js"></script>
   <script src="js/features/locations.js"></script>
@@ -112,6 +115,7 @@
   <script src="js/ui/components/contextmenu.js"></script>
   <script src="js/ui/components/bubble.js"></script>
   <script src="js/ui/components/longpress.js"></script>
+  <script src="js/ui/components/layerbar.js"></script>
   <script src="js/ui/layout.js"></script>
   <script src="js/ui/views/treerail.js"></script>
   <script src="js/ui/views/browse.js"></script>
