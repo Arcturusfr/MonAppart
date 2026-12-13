@@ -1,12 +1,12 @@
 /*
   sw.js — Application « MonAppart »
-  Version : V027a
-  Horodatage : 2026-12-13 18:49 (heure de Paris)
-  Résumé : V027a : version (correctif de la largeur de la recherche en écran déplié).
+  Version : V028
+  Horodatage : 2026-12-13 20:45 (heure de Paris)
+  Résumé : V028 : version (vue graphique filtrée par couche).
 */
 'use strict';
 
-var VERSION = 'V027a';                       // doit être identique à js/config.js (vérifié par les tests)
+var VERSION = 'V028';                       // doit être identique à js/config.js (vérifié par les tests)
 var CACHE_PREFIX = 'rangement-';
 var CACHE = CACHE_PREFIX + VERSION;
 

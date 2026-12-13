@@ -1,12 +1,12 @@
 <!--
   ARCHITECTURE_LIGHT.md — Application « MonAppart » (ex-Rangement)
-  Version : V027a
-  Horodatage : 2026-12-13 18:49 (heure de Paris)
-  Résumé : V027a : recherche sur sa propre ligne en écran déplié. V027 : sélecteur de couches. Cartographie synthétique pour le pilotage multi-couches avec économie de tokens.
+  Version : V028
+  Horodatage : 2026-12-13 20:45 (heure de Paris)
+  Résumé : V028 : vue graphique filtrée par couche. V027a : recherche sur sa propre ligne en écran déplié. V027 : sélecteur de couches. Cartographie synthétique pour le pilotage multi-couches avec économie de tokens.
   §1 « Espace de noms » : storageKey (rangement.data) et CACHE_PREFIX (rangement-) restent inchangés volontairement pour conserver les données et purger les anciens caches.
 -->
 
-# ARCHITECTURE LÉGÈRE — MonAppart `V027a`
+# ARCHITECTURE LÉGÈRE — MonAppart `V028`
 
 ## 1. Nature et contraintes
 - **Application** : PWA statique HTML/CSS/JS vanilla (`index.html` racine, `manifest.webmanifest`, `sw.js`), sans build ni serveur, hébergée sur GitHub Pages.
@@ -50,9 +50,9 @@
 - `js/ui/views/browse.js` : volet arborescence (repliable, rail/large, volet recouvrant sur écran replié).
 - `js/ui/views/location-actions.js` : dialogues création/édition/déplacement/suppression d'emplacements.
 - `js/ui/views/item-actions.js` : dialogues création/édition/déplacement/suppression d'objets.
-- `js/ui/views/location.js` : vue d'un emplacement (liste ou plan/meuble) ou délégation fiche objet ; couche « Plan » = objets masqués en vue liste (la vue graphique n'est pas encore filtrée).
+- `js/ui/views/location.js` : vue d'un emplacement (liste ou plan/meuble) ou délégation fiche objet ; couche « Plan » = objets masqués en vue liste.
 - `js/ui/views/item.js` : fiche détaillée d'un objet.
-- `js/ui/views/furniture.js` : rendu grille des plans et meubles, `fit()`, `fitLegs()`, `fitFurn()`, mode modification/placement.
+- `js/ui/views/furniture.js` : rendu grille des plans et meubles (couche « Plan » : compteurs, liste et commandes d'ajout d'objets masqués), `fit()`, `fitLegs()`, `fitFurn()`, mode modification/placement.
 - `js/ui/views/openings.js` : calque SVG des ouvertures (`ResizeObserver`), mode « Ouvertures », panneau compact, aperçu de report.
 - `js/ui/views/searchbar.js` & `js/ui/views/search.js` : barre de recherche repliable et écran de résultats.
 - `js/ui/views/settings.js` : écran Réglages (`#/r`) : sauvegarde, import/annulation, PWA, à propos.
@@ -71,7 +71,7 @@
 - **Emplacement (`loc_…`)** : `{ id, parentId, name, kind, note, geometry, createdAt, updatedAt }`.
 - **Objet (`itm_…`)** : `{ id, locationId, name, quantity, tags[], note, createdAt, updatedAt }`.
 - **Ouverture (`opn_…`)** : `{ id, o: 'h'|'v', row, col, len, kind: 'porte'|'fenetre'|'coulissante', swing: null|'a'|'b', hinge: 'start'|'end' }`.
-- *Couches* : `plan` (pièces, meubles, ouvertures) est le socle toujours présent ; `objets`, `electricite`, `eau` se superposent. Livré (V027) : sélecteur + thèmes + masquage des objets en vue liste. Prévu : filtrage de la vue graphique par couche, vue d'ensemble 3D (aperçus simplifiés, jamais en édition), puis `schemaVersion: 2` avec `plan.layers.<id> = { nodes[], links[] }` sur la même grille (`cols`/`rows`) que les pièces.
+- *Couches* : `plan` (pièces, meubles, ouvertures) est le socle toujours présent ; `objets`, `electricite`, `eau` se superposent. Livré : sélecteur + thèmes (V027), masquage des objets en vue liste et en vue graphique (V028). Prévu : vue d'ensemble 3D (aperçus simplifiés, jamais en édition), puis `schemaVersion: 2` avec `plan.layers.<id> = { nodes[], links[] }` sur la même grille (`cols`/`rows`) que les pièces.
 
 ## 4. Points d'attention
 - Tout nouveau fichier doit être ajouté à `index.html` (ordre des dépendances), à `sw.js` (`FILES`) et à `REQUIRED` dans `main.js`.

@@ -1,8 +1,8 @@
 /*
-  js/ui/views/furniture.js — Application « Rangement »
-  Version : V025
-  Horodatage : 2026-11-29 12:00 (heure de Paris)
-  Résumé : V025 : déplacement d'une ouverture (état « moving »), panneau des ouvertures compact.
+  js/ui/views/furniture.js — Application « MonAppart »
+  Version : V028
+  Horodatage : 2026-12-13 20:45 (heure de Paris)
+  Résumé : V028 : vue graphique filtrée par couche — objets (compteurs, liste, commandes d'ajout) visibles seulement sur la couche « Objets ».
 */
 (function () {
   'use strict';
@@ -35,6 +35,9 @@
   ];
   var FLAT_ROW = 40;      // hauteur minimale d'une ligne quand le corps d'un meuble à grands pieds est aplati pour tenir à l'écran (px)
   var BOTTOM_EXTRA = 16;  // marge sous le plan (px), identique à --bottom-extra de base.css : la barre des tâches du téléphone masque le bas
+
+  // V028 : couche « Objets » active ; sur « Plan », seule la structure (pièces, meubles, emplacements) est montrée.
+  function objectsOn() { return R.layers.active() === 'objets'; }
 
   // Plan « taille réelle » (défilement) ou « ajusté à l'écran » (choix mémorisé sur l'appareil).
   function zoomReal() { return R.storage.getAux('planzoom') === 'real'; }
@@ -207,13 +210,13 @@
       items: [
         { label: 'Ouvrir', icon: 'open', run: function () { R.ui.router.navigate(k.id); } },
         { label: 'Placer et dimensionner', icon: 'move-cell', run: function () { editing = true; selected = k.id; message = null; R.events.emit('view:changed', {}); } },
-        { label: 'Ajouter un objet ici', icon: 'add-item', run: function () { R.ui.views.itemActions.openCreate(k.id); } },
+        objectsOn() ? { label: 'Ajouter un objet ici', icon: 'add-item', run: function () { R.ui.views.itemActions.openCreate(k.id); } } : null,
         { label: 'Ajouter un emplacement ici', icon: 'add-place', run: function () { A.openCreate(k.id); } },
         { label: 'Modifier', icon: 'edit-text', run: function () { A.openEdit(k.id); } },
         { label: 'D\u00e9placer', icon: 'move-to', run: function () { A.openMove(k.id); } },
         { label: 'Dupliquer', icon: 'duplicate', run: function () { A.openDuplicate(k.id); } },
         { label: 'Supprimer', icon: 'delete', danger: true, run: function () { A.askDelete(k.id); } }
-      ]
+      ].filter(Boolean)
     });
   }
 
@@ -226,9 +229,8 @@
     var items = atRoot
       ? [{ label: 'Ajouter une pi\u00e8ce ici', icon: 'add-place', run: function () { A.openCreate(null, spot); } }]
       : [
-          { label: 'Ajouter un emplacement ici', icon: 'add-place', run: function () { A.openCreate(shownId, spot); } },
-          { label: 'Ajouter un objet ici', icon: 'add-item', run: function () { R.ui.views.itemActions.openCreate(shownId); } }
-        ];
+          { label: 'Ajouter un emplacement ici', icon: 'add-place', run: function () { A.openCreate(shownId, spot); } }
+        ].concat(objectsOn() ? [{ label: 'Ajouter un objet ici', icon: 'add-item', run: function () { R.ui.views.itemActions.openCreate(shownId); } }] : []);
     items.push({ label: 'R\u00e9gler la grille\u2026', icon: 'grid', run: function () { openGrid(shownId); } });
     R.ui.components.contextmenu.open({
       anchor: anchor, focusTo: opener, title: 'Case libre',
@@ -288,9 +290,10 @@
     var n = R.store.countIn(k.id);
     var subs = R.store.childLocations(k.id).length;
     var isSel = editing && selected === k.id;
+    var withObjects = objectsOn();
     var inner = [
       el('span', { class: 'furn-name' + (c.h > 1 ? ' furn-name--wrap' : '') }, [k.name]),
-      el('span', { class: 'furn-count' }, [String(n.items), el('span', { class: 'furn-count-word' }, [n.items > 1 ? ' objets' : ' objet'])]),
+      withObjects ? el('span', { class: 'furn-count' }, [String(n.items), el('span', { class: 'furn-count-word' }, [n.items > 1 ? ' objets' : ' objet'])]) : null,
       c.w * c.h >= 2 ? el('span', { class: 'furn-kind' }, ['Niveau ' + (kidDepth + 1) + ', ' + R.models.kindLabel(k.kind).toLowerCase()]) : null
     ];
     var open = el('button', { class: 'furn-open', type: 'button', 'aria-pressed': editing ? (isSel ? 'true' : 'false') : null }, inner);
@@ -299,7 +302,7 @@
       parts.push(el('span', { class: 'furn-more', title: plural(subs, 'sous-emplacement', 'sous-emplacements') + ' (niveau ' + (kidDepth + 2) + ')' },
         [el('span', { class: 'furn-nest', 'aria-hidden': 'true' }), String(subs)]));
     }
-    var node = el('div', { class: 'furn-cell' + (isSel ? ' is-selected' : ''), 'data-level': R.models.levelOf(kidDepth), title: k.name + ' \u2014 ' + plural(n.items, 'objet', 'objets') }, parts);
+    var node = el('div', { class: 'furn-cell' + (isSel ? ' is-selected' : ''), 'data-level': R.models.levelOf(kidDepth), title: withObjects ? k.name + ' \u2014 ' + plural(n.items, 'objet', 'objets') : k.name }, parts);
     R.ui.components.longpress.attach(node, {
       onShort: function () { if (editing) { if (openMode) { return; } selected = k.id; redraw(); } else { R.ui.router.navigate(k.id); } },
       onLong: function () { openCellMenu(node, open, k); }
@@ -549,10 +552,10 @@
     if (sel) { wrap.appendChild(selectionPanel(sel, lay, redraw, planLike, shownId)); }
     if (opnOn) { wrap.appendChild(R.ui.views.openings.panel(opnCfg)); }
     if (!kidsCount && !editing) {
-      wrap.appendChild(el('p', { class: 'hint furn-empty-hint' }, [atRoot ? 'Aucune pièce : appui long dans le plan pour en créer une.' : 'Aucun sous-emplacement : appui long dans le plan pour en créer un ; les objets sont rangés directement ici.']));
+      wrap.appendChild(el('p', { class: 'hint furn-empty-hint' }, [atRoot ? 'Aucune pièce : appui long dans le plan pour en créer une.' : 'Aucun sous-emplacement : appui long dans le plan pour en créer un' + (objectsOn() ? ' ; les objets sont rangés directement ici.' : '.')]));
     }
 
-    var items = atRoot ? [] : R.store.itemsIn(shownId);
+    var items = (atRoot || !objectsOn()) ? [] : R.store.itemsIn(shownId);
     wrap._plan = planLike ? { C: lay.C, L: lay.L, real: zoomReal(), reserve: (editing ? 230 : 40) + BOTTOM_EXTRA } : null;
     wrap._furn = planLike ? null : { ratio: g.ratio, rows: lay.L, tall: g.feet === 'grands' || g.feet === 'tres-grands', reserve: (editing ? 230 : 40) + BOTTOM_EXTRA };
     if (items.length) {
