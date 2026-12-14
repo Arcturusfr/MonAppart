@@ -1,8 +1,8 @@
 /*
-  js/features/backup.js — Application « Rangement »
-  Version : V013
-  Horodatage : 2026-11-01 12:00 (heure de Paris)
-  Résumé : le plan du logement (colonnes, lignes) fait partie de la sauvegarde exportée, importée et annulable.
+  js/features/backup.js — Application « MonAppart »
+  Version : V030
+  Horodatage : 2026-12-14 01:30 (heure de Paris)
+  Résumé : V030 : import des sauvegardes v1 (migrées) et v2 (couches), annulation d'import compatible v1, couches comptées dans needsBackup ; messages « MonAppart ».
 */
 (function () {
   'use strict';
@@ -68,7 +68,8 @@
 
   // Vrai s'il y a des données qui ne figurent dans aucune sauvegarde exportée (jamais exportées, ou modifiées depuis).
   function needsBackup() {
-    var has = R.store.locations().length > 0 || R.store.items().length > 0;
+    var plan = R.store.plan();
+    var has = R.store.locations().length > 0 || R.store.items().length > 0 || !!(plan && plan.layers);
     return has && (meta.dirty || !meta.lastExportAt);
   }
 
@@ -140,15 +141,18 @@
       return fail('Ce fichier n\u2019est pas un fichier JSON valide.');
     }
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-      return fail('Ce fichier n\u2019est pas une sauvegarde de Rangement.');
+      return fail('Ce fichier n\u2019est pas une sauvegarde de MonAppart.');
     }
-    if (raw.schemaVersion !== R.config.schemaVersion) {
+    // Les sauvegardes d'un ancien format (v1) sont converties ; un format inconnu ou plus récent est refusé.
+    var migrated = R.models.migrate(raw);
+    if (!migrated) {
       return fail('Ce fichier utilise un format de données différent (version ' +
         (raw.schemaVersion === undefined ? 'inconnue' : String(raw.schemaVersion)) +
         ') : il ne peut pas être importé par cette version de l\u2019application.');
     }
+    raw = migrated;
     if (!Array.isArray(raw.locations) || !Array.isArray(raw.items)) {
-      return fail('Ce fichier n\u2019est pas une sauvegarde de Rangement (listes « locations » et « items » absentes).');
+      return fail('Ce fichier n\u2019est pas une sauvegarde de MonAppart (listes « locations » et « items » absentes).');
     }
 
     var data = {
@@ -196,7 +200,10 @@
     if (!raw) { return null; }
     try {
       var p = JSON.parse(raw);
-      return (p && p.data && R.models.validateData(p.data).ok) ? p : null;
+      if (!p || !p.data) { return null; }
+      // La copie peut dater d'avant un changement de format : on la convertit avant de la valider.
+      var d = R.models.migrate(p.data);
+      return (d && R.models.validateData(d).ok) ? { savedAt: p.savedAt, data: d } : null;
     } catch (err) { return null; }
   }
 

@@ -1,8 +1,8 @@
 /*
-  js/core/models.js — Application « Rangement »
-  Version : V024
-  Horodatage : 2026-11-28 10:30 (heure de Paris)
-  Résumé : V024 : cleanOpenings (ouvertures des plans) ; cleanPlan conserve les ouvertures.
+  js/core/models.js — Application « MonAppart »
+  Version : V030
+  Horodatage : 2026-12-14 01:30 (heure de Paris)
+  Résumé : V030 : modèle v2 (plan.layers : nœuds et liens des couches Électricité/Eau), migrate v1 → v2, cleanLayers, validation des couches, newNode/newLink ; V024 : cleanOpenings.
 */
 (function () {
   'use strict';
@@ -116,21 +116,237 @@
     return out;
   }
 
-  // Plan du logement : { cols, rows[, openings] } (entiers positifs) ou null. Tout le reste est ignoré.
-  // « openings » n'est présent que s'il y a au moins une ouverture.
+  // ---------- Couches techniques (schemaVersion 2) ----------
+  // plan.layers.<couche> = { nodes: [], links: [] }, posés sur la même grille (cols/rows) que les pièces.
+  //  - nœud : { id: 'nod_…', type, variant, row, col, label, note } : un élément placé dans la case (row, col).
+  //    Aucun rattachement explicite à une pièce : la pièce se déduit de la position dans le logement.
+  //    « variant » précise le type quand il en a (prise : 'classique' | 'cable') ; null sinon.
+  //  - lien : { id: 'lnk_…', from, to, circuit } entre deux nœuds de la même couche (circuit : nom facultatif).
+  // Une couche sans élément n'est pas enregistrée (comme « openings » sans ouverture).
+  var LAYER_NODE_TYPES = {
+    electricite: [
+      { id: 'tableau', label: 'Tableau \u00e9lectrique', variants: [] },
+      { id: 'prise', label: 'Prise', variants: [
+        { id: 'classique', label: 'Prise classique' },
+        { id: 'cable', label: 'Sortie de c\u00e2ble' }
+      ] },
+      { id: 'interrupteur', label: 'Interrupteur', variants: [] },
+      { id: 'luminaire', label: 'Point lumineux', variants: [] },
+      { id: 'derivation', label: 'Bo\u00eete de d\u00e9rivation', variants: [] }
+    ],
+    eau: [
+      { id: 'arrivee', label: 'Arriv\u00e9e d\u2019eau', variants: [] },
+      { id: 'vanne', label: 'Vanne', variants: [] },
+      { id: 'appareil', label: 'Appareil', variants: [] },
+      { id: 'evacuation', label: '\u00c9vacuation', variants: [] }
+    ]
+  };
+  var LAYER_MAX_COL = 39;   // plan.cols ≤ 40
+  var LAYER_MAX_ROW = 59;   // plan.rows ≤ 60
+  var NODES_MAX = 500;
+  var LINKS_MAX = 1000;
+
+  function hasOwn(obj, key) { return Object.prototype.hasOwnProperty.call(obj, key); }
+
+  function intIn(v, min, max) { return (typeof v === 'number' && v === Math.floor(v) && v >= min && v <= max) ? v : null; }
+
+  function shortText(value, max) { var t = text(value); return t.length > max ? t.slice(0, max) : t; }
+
+  function layerIds() { return Object.keys(LAYER_NODE_TYPES); }
+
+  // Types de nœuds d'une couche (copie) : [{ id, label, variants: [{ id, label }] }]. Liste vide si la couche n'en a pas.
+  function nodeTypes(layerId) {
+    return hasOwn(LAYER_NODE_TYPES, layerId) ? JSON.parse(JSON.stringify(LAYER_NODE_TYPES[layerId])) : [];
+  }
+
+  function findNodeType(layerId, typeId) {
+    var list = hasOwn(LAYER_NODE_TYPES, layerId) ? LAYER_NODE_TYPES[layerId] : [];
+    for (var i = 0; i < list.length; i++) { if (list[i].id === typeId) { return list[i]; } }
+    return null;
+  }
+
+  function variantOk(t, v) {
+    if (!t.variants.length) { return v === null; }
+    return t.variants.some(function (x) { return x.id === v; });
+  }
+
+  // Variante demandée si elle existe pour ce type, sinon la première ; null si le type n'a pas de variante.
+  function pickVariant(t, v) {
+    if (!t.variants.length) { return null; }
+    return t.variants.some(function (x) { return x.id === v; }) ? v : t.variants[0].id;
+  }
+
+  // Libellé d'un nœud : celui de sa variante si elle existe (« Sortie de câble »), sinon celui de son type.
+  function nodeLabel(layerId, type, variant) {
+    var t = findNodeType(layerId, type);
+    if (!t) { return type || ''; }
+    var v = t.variants.filter(function (x) { return x.id === variant; })[0];
+    return v ? v.label : t.label;
+  }
+
+  function newNode(layerId, fields) {
+    var f = fields || {};
+    var t = findNodeType(layerId, f.type);
+    if (!t) { return null; }
+    return {
+      id: R.ids.generate('nod'),
+      type: t.id,
+      variant: pickVariant(t, f.variant),
+      row: f.row,
+      col: f.col,
+      label: shortText(f.label, 60),
+      note: shortText(f.note, 500)
+    };
+  }
+
+  function newLink(fields) {
+    var f = fields || {};
+    return { id: R.ids.generate('lnk'), from: f.from, to: f.to, circuit: shortText(f.circuit, 60) };
+  }
+
+  function cleanNodes(layerId, list) {
+    var out = [];
+    var ids = Object.create(null);
+    if (!Array.isArray(list)) { return out; }
+    list.forEach(function (n) {
+      if (out.length >= NODES_MAX || !n || typeof n !== 'object') { return; }
+      var t = findNodeType(layerId, n.type);
+      var row = intIn(n.row, 0, LAYER_MAX_ROW);
+      var col = intIn(n.col, 0, LAYER_MAX_COL);
+      if (!t || row === null || col === null) { return; }
+      var id = (typeof n.id === 'string' && n.id && !ids[n.id]) ? n.id : R.ids.generate('nod');
+      ids[id] = true;
+      out.push({
+        id: id, type: t.id, variant: pickVariant(t, n.variant), row: row, col: col,
+        label: shortText(n.label, 60), note: shortText(n.note, 500)
+      });
+    });
+    return out;
+  }
+
+  // Liens entre nœuds existants de la même couche ; ni lien sur soi-même, ni doublon (sens indifférent).
+  function cleanLinks(list, nodes) {
+    var out = [];
+    var known = Object.create(null);
+    var pairs = Object.create(null);
+    var ids = Object.create(null);
+    nodes.forEach(function (n) { known[n.id] = true; });
+    if (!Array.isArray(list)) { return out; }
+    list.forEach(function (k) {
+      if (out.length >= LINKS_MAX || !k || typeof k !== 'object') { return; }
+      if (typeof k.from !== 'string' || typeof k.to !== 'string' || !known[k.from] || !known[k.to] || k.from === k.to) { return; }
+      var pair = [k.from, k.to].sort().join('|');
+      if (pairs[pair]) { return; }
+      pairs[pair] = true;
+      var id = (typeof k.id === 'string' && k.id && !ids[k.id]) ? k.id : R.ids.generate('lnk');
+      ids[id] = true;
+      out.push({ id: id, from: k.from, to: k.to, circuit: shortText(k.circuit, 60) });
+    });
+    return out;
+  }
+
+  // { electricite: { nodes, links }, … } ou null s'il n'y a aucun élément. Couches inconnues ignorées.
+  function cleanLayers(layers) {
+    if (!layers || typeof layers !== 'object' || Array.isArray(layers)) { return null; }
+    var out = {};
+    var any = false;
+    layerIds().forEach(function (id) {
+      var l = hasOwn(layers, id) ? layers[id] : null;
+      if (!l || typeof l !== 'object') { return; }
+      var nodes = cleanNodes(id, l.nodes);
+      var links = cleanLinks(l.links, nodes);
+      if (nodes.length || links.length) { out[id] = { nodes: nodes, links: links }; any = true; }
+    });
+    return any ? out : null;
+  }
+
+  // Plan du logement : { cols, rows[, openings][, layers] } (entiers positifs) ou null. Tout le reste est ignoré.
+  // « openings » n'est présent que s'il y a au moins une ouverture, « layers » que s'il y a au moins un élément de couche.
   function cleanPlan(plan) {
     if (!plan || typeof plan !== 'object' || Array.isArray(plan)) { return null; }
     function n(v, max) { return (typeof v === 'number' && v === Math.floor(v) && v >= 1 && v <= max) ? v : null; }
     var cols = n(plan.cols, 40), rows = n(plan.rows, 60);
     var ops = cleanOpenings(plan.openings);
-    if (!(cols || rows || ops.length)) { return null; }
+    var layers = cleanLayers(plan.layers);
+    if (!(cols || rows || ops.length || layers)) { return null; }
     var out = { cols: cols || 0, rows: rows || 0 };
     if (ops.length) { out.openings = ops; }
+    if (layers) { out.layers = layers; }
     return out;
+  }
+
+  // ---------- Migration des données ----------
+  // MIGRATIONS[n] convertit un jeu de données de version n en version n + 1, sans modifier l'original.
+  var MIGRATIONS = {
+    // v1 → v2 : ajout des couches techniques. plan.layers reste absent tant qu'aucun élément n'existe : données inchangées.
+    1: function (d) {
+      var o = {};
+      Object.keys(d).forEach(function (k) { o[k] = d[k]; });
+      return o;
+    }
+  };
+
+  // Renvoie les données au format courant (l'objet lui-même s'il l'est déjà, sinon une copie migrée),
+  // ou null si la version est inconnue ou plus récente que celle de l'application.
+  function migrate(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) { return null; }
+    var target = R.config.schemaVersion;
+    var v = data.schemaVersion;
+    if (typeof v !== 'number' || v !== Math.floor(v) || v < 1 || v > target) { return null; }
+    if (v === target) { return data; }
+    var cur = data;
+    while (v < target) {
+      var step = MIGRATIONS[v];
+      if (!step) { return null; }
+      cur = step(cur);
+      v += 1;
+      cur.schemaVersion = v;
+    }
+    cur.appVersion = R.config.version;
+    return cur;
   }
 
   function emptyData() {
     return { schemaVersion: R.config.schemaVersion, appVersion: R.config.version, locations: [], items: [] };
+  }
+
+  // Cohérence des couches techniques du plan (identifiants uniques, types connus, positions, liens valides).
+  function validateLayers(plan, errors) {
+    if (plan === undefined || plan === null) { return; }
+    if (typeof plan !== 'object' || Array.isArray(plan)) { errors.push('Le plan du logement est invalide.'); return; }
+    var layers = plan.layers;
+    if (layers === undefined || layers === null) { return; }
+    if (typeof layers !== 'object' || Array.isArray(layers)) { errors.push('Les couches du plan sont invalides.'); return; }
+    var nodeIds = Object.create(null);
+    var linkIds = Object.create(null);
+    Object.keys(layers).forEach(function (layerId) {
+      if (!hasOwn(LAYER_NODE_TYPES, layerId)) { errors.push('Couche inconnue : ' + layerId + '.'); return; }
+      var l = layers[layerId];
+      if (!l || typeof l !== 'object' || !Array.isArray(l.nodes) || !Array.isArray(l.links)) {
+        errors.push('Couche \u00ab ' + layerId + ' \u00bb : listes \u00ab nodes \u00bb et \u00ab links \u00bb obligatoires.');
+        return;
+      }
+      var own = Object.create(null);
+      l.nodes.forEach(function (n) {
+        if (!n || typeof n.id !== 'string' || !n.id) { errors.push('\u00c9l\u00e9ment de couche sans identifiant (' + layerId + ').'); return; }
+        if (nodeIds[n.id]) { errors.push('Identifiant d\u2019\u00e9l\u00e9ment de couche en double : ' + n.id + '.'); }
+        nodeIds[n.id] = true;
+        own[n.id] = true;
+        var t = findNodeType(layerId, n.type);
+        if (!t) { errors.push('Type d\u2019\u00e9l\u00e9ment inconnu : ' + n.id + '.'); }
+        else if (!variantOk(t, n.variant)) { errors.push('Variante invalide pour l\u2019\u00e9l\u00e9ment ' + n.id + '.'); }
+        if (intIn(n.row, 0, LAYER_MAX_ROW) === null || intIn(n.col, 0, LAYER_MAX_COL) === null) {
+          errors.push('Position invalide pour l\u2019\u00e9l\u00e9ment ' + n.id + '.');
+        }
+      });
+      l.links.forEach(function (k) {
+        if (!k || typeof k.id !== 'string' || !k.id) { errors.push('Lien sans identifiant (' + layerId + ').'); return; }
+        if (linkIds[k.id]) { errors.push('Identifiant de lien en double : ' + k.id + '.'); }
+        linkIds[k.id] = true;
+        if (!own[k.from] || !own[k.to]) { errors.push('Lien ' + k.id + ' : \u00e9l\u00e9ment introuvable dans la couche ' + layerId + '.'); }
+        else if (k.from === k.to) { errors.push('Lien ' + k.id + ' : relie un \u00e9l\u00e9ment \u00e0 lui-m\u00eame.'); }
+      });
+    });
   }
 
   // Vérifie la cohérence d'un jeu de données complet. Renvoie { ok, errors[] }.
@@ -186,6 +402,8 @@
       if (!Array.isArray(it.tags)) { errors.push('Mots-clés invalides pour l\u2019objet « ' + it.name + ' ».'); }
     });
 
+    validateLayers(data.plan, errors);
+
     return { ok: errors.length === 0, errors: errors };
   }
 
@@ -196,6 +414,13 @@
     cleanPlan: cleanPlan,
     cleanOpenings: cleanOpenings,
     openingKinds: OPENING_KINDS,
+    cleanLayers: cleanLayers,
+    layerIds: layerIds,
+    nodeTypes: nodeTypes,
+    nodeLabel: nodeLabel,
+    newNode: newNode,
+    newLink: newLink,
+    migrate: migrate,
     validateData: validateData,
     normalizeText: normalizeText,
     kindLabel: kindLabel,

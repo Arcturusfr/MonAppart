@@ -1,12 +1,12 @@
 /*
   sw.js — Application « MonAppart »
-  Version : V029
-  Horodatage : 2026-12-13 22:56 (heure de Paris)
-  Résumé : V029 : version ; overview.css et overview.js pré-cachés.
+  Version : V030
+  Horodatage : 2026-12-14 01:30 (heure de Paris)
+  Résumé : V030 : version ; aucun fichier ajouté (liste FILES inchangée).
 */
 'use strict';
 
-var VERSION = 'V029';                       // doit être identique à js/config.js (vérifié par les tests)
+var VERSION = 'V030';                       // doit être identique à js/config.js (vérifié par les tests)
 var CACHE_PREFIX = 'rangement-';
 var CACHE = CACHE_PREFIX + VERSION;
 

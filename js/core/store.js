@@ -1,8 +1,8 @@
 /*
-  js/core/store.js — Application « Rangement »
-  Version : V013
-  Horodatage : 2026-11-01 12:00 (heure de Paris)
-  Résumé : plan du logement (state.plan, plan()) conservé, sauvegardé et remplacé avec les données.
+  js/core/store.js — Application « MonAppart »
+  Version : V030
+  Horodatage : 2026-12-14 01:30 (heure de Paris)
+  Résumé : V030 : migration v1 → v2 au chargement (copie de l'ancien format conservée) et dans replaceAll ; layerData() ; V013 : plan du logement conservé avec les données.
 */
 (function () {
   'use strict';
@@ -14,6 +14,7 @@
   var itemsOf = {};       // locationId → objets triés
   var itemById = {};      // id → objet
   var notices = [];       // messages à afficher après le démarrage
+  var PREMIGRATION = 'premigration';   // copie brute des données d'avant la dernière migration de format
 
   function byName(a, b) {
     return a.name.localeCompare(b.name, 'fr', { sensitivity: 'base', numeric: true });
@@ -64,9 +65,11 @@
       R.storage.quarantine(res.raw);
       notices.push('Les données enregistrées étaient illisibles. Une copie a été mise de côté et l\u2019application démarre à vide.');
     } else if (res.data) {
-      var check = R.models.validateData(res.data);
+      var data = R.models.migrate(res.data);
+      var check = data ? R.models.validateData(data) : { ok: false };
       if (check.ok) {
-        state = { locations: res.data.locations, items: res.data.items, plan: R.models.cleanPlan(res.data.plan) };
+        state = { locations: data.locations, items: data.items, plan: R.models.cleanPlan(data.plan) };
+        if (data !== res.data) { upgraded(res.raw); }
       } else {
         R.storage.quarantine(res.raw);
         notices.push('Les données enregistrées sont incohérentes. Une copie a été mise de côté et l\u2019application démarre à vide.');
@@ -75,6 +78,14 @@
 
     reindex();
     R.events.emit('store:ready', {});
+  }
+
+  // Données converties depuis un ancien format : copie de l'original, puis enregistrement au format courant.
+  function upgraded(raw) {
+    var kept = typeof raw === 'string' && R.storage.setAux(PREMIGRATION, raw).ok;
+    persist();
+    notices.push('Vos donn\u00e9es ont \u00e9t\u00e9 converties au nouveau format (V' + R.config.schemaVersion + ').' +
+      (kept ? ' Une copie de l\u2019ancienne version est conserv\u00e9e.' : ''));
   }
 
   function persist() {
@@ -102,13 +113,15 @@
   }
 
   // Remplace tout le contenu (import, données de démonstration).
+  // Accepte aussi un jeu de données d'un ancien format (migré avant validation).
   function replaceAll(data) {
-    var check = R.models.validateData(data);
+    var up = R.models.migrate(data) || data;
+    var check = R.models.validateData(up);
     if (!check.ok) { return { ok: false, errors: check.errors }; }
     return update(function (d) {
-      d.locations = clone(data.locations);
-      d.items = clone(data.items);
-      d.plan = R.models.cleanPlan(data.plan);
+      d.locations = clone(up.locations);
+      d.items = clone(up.items);
+      d.plan = R.models.cleanPlan(up.plan);
     });
   }
 
@@ -117,8 +130,13 @@
   function getItem(id) { return itemById[id] || null; }
   function locations() { return state.locations; }
   function items() { return state.items; }
-  // Plan du logement : { cols, rows } ou null (0 = automatique).
+  // Plan du logement : { cols, rows[, openings][, layers] } ou null (0 = automatique).
   function plan() { return state.plan; }
+  // Éléments d'une couche technique : { nodes[], links[] } (listes vides tant que la couche n'a rien).
+  function layerData(layerId) {
+    var layers = state.plan && state.plan.layers;
+    return (layers && Object.prototype.hasOwnProperty.call(layers, layerId)) ? layers[layerId] : { nodes: [], links: [] };
+  }
   function childLocations(parentId) { return childrenOf[parentId || ''] || []; }
   function itemsIn(locationId) { return itemsOf[locationId] || []; }
 
@@ -156,6 +174,7 @@
     locations: locations,
     items: items,
     plan: plan,
+    layerData: layerData,
     getLocation: getLocation,
     getItem: getItem,
     childLocations: childLocations,
