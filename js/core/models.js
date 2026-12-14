@@ -1,8 +1,8 @@
 /*
   js/core/models.js — Application « MonAppart »
-  Version : V030
-  Horodatage : 2026-12-14 01:30 (heure de Paris)
-  Résumé : V030 : modèle v2 (plan.layers : nœuds et liens des couches Électricité/Eau), migrate v1 → v2, cleanLayers, validation des couches, newNode/newLink ; V024 : cleanOpenings.
+  Version : V031
+  Horodatage : 2026-12-14 13:06 (heure de Paris)
+  Résumé : V031 : nœud de couche — champ facultatif « side » (mur de la case), nodeVariant, layerLimits, nodeSides. V030 : modèle v2 (plan.layers : nœuds et liens des couches Électricité/Eau), migrate v1 → v2, cleanLayers, validation des couches, newNode/newLink ; V024 : cleanOpenings.
 */
 (function () {
   'use strict';
@@ -118,7 +118,8 @@
 
   // ---------- Couches techniques (schemaVersion 2) ----------
   // plan.layers.<couche> = { nodes: [], links: [] }, posés sur la même grille (cols/rows) que les pièces.
-  //  - nœud : { id: 'nod_…', type, variant, row, col, label, note } : un élément placé dans la case (row, col).
+  //  - nœud : { id: 'nod_…', type, variant, side, row, col, label, note } : un élément placé dans la case (row, col).
+  //    « side » : mur de la case contre lequel il est posé ('n' haut, 'e' droite, 's' bas, 'w' gauche) ; null = au centre de la case.
   //    Aucun rattachement explicite à une pièce : la pièce se déduit de la position dans le logement.
   //    « variant » précise le type quand il en a (prise : 'classique' | 'cable') ; null sinon.
   //  - lien : { id: 'lnk_…', from, to, circuit } entre deux nœuds de la même couche (circuit : nom facultatif).
@@ -143,6 +144,7 @@
   };
   var LAYER_MAX_COL = 39;   // plan.cols ≤ 40
   var LAYER_MAX_ROW = 59;   // plan.rows ≤ 60
+  var SIDES = ['n', 'e', 's', 'w'];
   var NODES_MAX = 500;
   var LINKS_MAX = 1000;
 
@@ -151,6 +153,8 @@
   function intIn(v, min, max) { return (typeof v === 'number' && v === Math.floor(v) && v >= min && v <= max) ? v : null; }
 
   function shortText(value, max) { var t = text(value); return t.length > max ? t.slice(0, max) : t; }
+
+  function sideOf(v) { return SIDES.indexOf(v) >= 0 ? v : null; }
 
   function layerIds() { return Object.keys(LAYER_NODE_TYPES); }
 
@@ -176,6 +180,12 @@
     return t.variants.some(function (x) { return x.id === v; }) ? v : t.variants[0].id;
   }
 
+  // Variante valide pour ce type (la demandée, sinon la première) ; null si le type n'en a pas ou n'existe pas.
+  function nodeVariant(layerId, typeId, variant) {
+    var t = findNodeType(layerId, typeId);
+    return t ? pickVariant(t, variant) : null;
+  }
+
   // Libellé d'un nœud : celui de sa variante si elle existe (« Sortie de câble »), sinon celui de son type.
   function nodeLabel(layerId, type, variant) {
     var t = findNodeType(layerId, type);
@@ -192,6 +202,7 @@
       id: R.ids.generate('nod'),
       type: t.id,
       variant: pickVariant(t, f.variant),
+      side: sideOf(f.side),
       row: f.row,
       col: f.col,
       label: shortText(f.label, 60),
@@ -217,7 +228,7 @@
       var id = (typeof n.id === 'string' && n.id && !ids[n.id]) ? n.id : R.ids.generate('nod');
       ids[id] = true;
       out.push({
-        id: id, type: t.id, variant: pickVariant(t, n.variant), row: row, col: col,
+        id: id, type: t.id, variant: pickVariant(t, n.variant), side: sideOf(n.side), row: row, col: col,
         label: shortText(n.label, 60), note: shortText(n.note, 500)
       });
     });
@@ -335,6 +346,7 @@
         var t = findNodeType(layerId, n.type);
         if (!t) { errors.push('Type d\u2019\u00e9l\u00e9ment inconnu : ' + n.id + '.'); }
         else if (!variantOk(t, n.variant)) { errors.push('Variante invalide pour l\u2019\u00e9l\u00e9ment ' + n.id + '.'); }
+        if (n.side !== undefined && n.side !== null && SIDES.indexOf(n.side) < 0) { errors.push('Mur invalide pour l\u2019\u00e9l\u00e9ment ' + n.id + '.'); }
         if (intIn(n.row, 0, LAYER_MAX_ROW) === null || intIn(n.col, 0, LAYER_MAX_COL) === null) {
           errors.push('Position invalide pour l\u2019\u00e9l\u00e9ment ' + n.id + '.');
         }
@@ -418,6 +430,9 @@
     layerIds: layerIds,
     nodeTypes: nodeTypes,
     nodeLabel: nodeLabel,
+    nodeVariant: nodeVariant,
+    nodeSides: SIDES,
+    layerLimits: { nodes: NODES_MAX, links: LINKS_MAX },
     newNode: newNode,
     newLink: newLink,
     migrate: migrate,

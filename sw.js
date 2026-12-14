@@ -1,12 +1,12 @@
 /*
   sw.js — Application « MonAppart »
-  Version : V030
-  Horodatage : 2026-12-14 01:30 (heure de Paris)
-  Résumé : V030 : version ; aucun fichier ajouté (liste FILES inchangée).
+  Version : V031
+  Horodatage : 2026-12-14 13:06 (heure de Paris)
+  Résumé : V031 : version ; network.css, features/network.js et ui/views/network.js pré-cachés.
 */
 'use strict';
 
-var VERSION = 'V030';                       // doit être identique à js/config.js (vérifié par les tests)
+var VERSION = 'V031';                       // doit être identique à js/config.js (vérifié par les tests)
 var CACHE_PREFIX = 'rangement-';
 var CACHE = CACHE_PREFIX + VERSION;
 
@@ -20,6 +20,7 @@ var FILES = [
   'css/components.css',
   'css/furniture.css',
   'css/openings.css',
+  'css/network.css',
   'css/layers.css',
   'css/overview.css',
   'js/config.js',
@@ -36,6 +37,7 @@ var FILES = [
   'js/features/backup.js',
   'js/features/furniture.js',
   'js/features/openings.js',
+  'js/features/network.js',
   'js/ui/dom.js',
   'js/ui/icons.js',
   'js/ui/router.js',
@@ -58,6 +60,7 @@ var FILES = [
   'js/ui/views/searchbar.js',
   'js/ui/views/settings.js',
   'js/ui/views/openings.js',
+  'js/ui/views/network.js',
   'js/ui/views/furniture.js',
   'js/ui/views/overview.js',
   'js/ui/views/location.js',

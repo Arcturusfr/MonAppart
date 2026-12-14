@@ -1,36 +1,37 @@
 <!--
   ARCHITECTURE_LIGHT.md — Application « MonAppart » (ex-Rangement)
-  Version : V029
-  Horodatage : 2026-12-13 22:56 (heure de Paris)
-  Résumé : V029 : vue d'ensemble 3D des couches. V028 : vue graphique filtrée par couche. V027a : recherche sur sa propre ligne en écran déplié. V027 : sélecteur de couches. Cartographie synthétique pour le pilotage multi-couches avec économie de tokens.
+  Version : V031
+  Horodatage : 2026-12-14 12:25 (heure de Paris)
+  Résumé : V031 : couche Électricité (module network, calque sur le plan du logement, éléments posés contre un mur). V030 : modèle de données v2 (couches : nœuds et liens, migration v1 → v2). V029 : vue d'ensemble 3D des couches. V028 : vue graphique filtrée par couche. V027a : recherche sur sa propre ligne en écran déplié. V027 : sélecteur de couches. Cartographie synthétique pour le pilotage multi-couches avec économie de tokens.
   §1 « Espace de noms » : storageKey (rangement.data) et CACHE_PREFIX (rangement-) restent inchangés volontairement pour conserver les données et purger les anciens caches.
 -->
 
-# ARCHITECTURE LÉGÈRE — MonAppart `V029`
+# ARCHITECTURE LÉGÈRE — MonAppart `V031`
 
 ## 1. Nature et contraintes
 - **Application** : PWA statique HTML/CSS/JS vanilla (`index.html` racine, `manifest.webmanifest`, `sw.js`), sans build ni serveur, hébergée sur GitHub Pages.
 - **Usage** : plans **synoptiques** multi-couches (proportions globales et repères visuels, pas un plan d'architecte métrique). Conçu pour **ZFold** (2 volets déplié, 1 volet replié), iPad Pro et PC.
-- **Persistance** : `localStorage` par origine (pas de synchro auto, export/import JSON manuel). `sw.js` = cache d'abord, pré-cache explicite (`FILES` et `VERSION` à mettre à jour à chaque livraison).
+- **Persistance** : `localStorage` par origine (pas de synchro auto, export/import JSON manuel ; anciens formats migrés automatiquement au chargement et à l'import). `sw.js` = cache d'abord, pré-cache explicite (`FILES` et `VERSION` à mettre à jour à chaque livraison).
 - **Espace de noms** : scripts classiques (IIFE) dans `window.Rangement` (clé interne conservée pour éviter le bruit).
 
 ## 2. Cartographie des responsabilités (1 ligne par module)
 
 ### Cœur & données (`js/core/`, `js/features/`)
-- `js/config.js` : initialise `window.Rangement`, `ns()`, `config` (`dwellingName`…), version appli.
+- `js/config.js` : initialise `window.Rangement`, `ns()`, `config` (`dwellingName`…, `schemaVersion` = 2), version appli.
 - `js/core/events.js` : bus d'événements (`view:changed`, `store:changed`, `store:error`, `route:changed`, `layout:changed`, `backup:changed`, `pwa:changed`, `layer:changed`).
 - `js/core/ids.js` : génération d'IDs uniques (`loc_…`, `itm_…`, `opn_…`).
-- `js/core/models.js` : validation des données (`validateData`), normalisation texte (`normalizeText`), niveaux (`levelOf`, `rootLabel`), nettoyage `plan` et `cleanOpenings`.
-- `js/core/storage.js` : accès `localStorage` (avec repli mémoire si indisponible) et clés annexes (`getAux` / `setAux` / `removeAux` : `preimport`, `meta`, `view`, `planview`, `planzoom`, `ui`, `layer`).
+- `js/core/models.js` : validation des données (`validateData`), normalisation texte (`normalizeText`), niveaux (`levelOf`, `rootLabel`), nettoyage `plan`, `cleanOpenings` et `cleanLayers` ; couches techniques : types de nœuds (`LAYER_NODE_TYPES`, `nodeTypes`, `nodeLabel`), fabriques `newNode` / `newLink` ; `migrate` (v1 → v2, étapes `MIGRATIONS[n]`).
+- `js/core/storage.js` : accès `localStorage` (avec repli mémoire si indisponible) et clés annexes (`getAux` / `setAux` / `removeAux` : `preimport`, `premigration`, `meta`, `view`, `planview`, `planzoom`, `ui`, `layer`).
 - `js/core/layers.js` : registre des couches (`plan` = socle ; `objets`, `electricite`, `eau` = couches ; `available`), couche active mémorisée (`layer`, défaut `objets`), `list`, `get`, `active`, `set`, applique `data-layer`, `--brand` et `theme-color` ; émet `layer:changed`.
-- `js/core/store.js` : état en mémoire, `init()`, `update(fn)` (copie + validation + sauvegarde), `replaceAll(data)`, lecteurs (`childLocations`, `itemsIn`, `pathOf`, `countIn`, `depthOf`, `getLocation`, `getItem`, `plan`).
+- `js/core/store.js` : état en mémoire, `init()` (migre les anciens formats, conserve la copie brute `premigration`), `update(fn)` (copie + validation + sauvegarde), `replaceAll(data)` (migre avant validation), lecteurs (`childLocations`, `itemsIn`, `pathOf`, `countIn`, `depthOf`, `getLocation`, `getItem`, `plan`, `layerData`).
 - `js/features/demo.js` : jeu de démonstration initial.
 - `js/features/locations.js` : CRUD, déplacement, duplication (`none` | `structure` | `all`) et suppression d'emplacements avec garde-fous.
 - `js/features/items.js` : CRUD, déplacement, duplication d'objets, quantités (entiers ≥ 0, 0 = grisé/épuisé) et mots-clés.
 - `js/features/search.js` : recherche multi-mots sans tolérance aux fautes (`items` puis `locations`, score nom > mots-clés > note > chemin).
-- `js/features/furniture.js` : grilles (`ROOT` = logement, pièces, meubles, niveaux inférieurs avec enfants), bandes `top`/`bottom`, pieds (`false` | `'petits'` | `'grands'` | `'tres-grands'`), `geometry`, `pin`, `move`, `resize`, `setGrid`, `hasGraphic`.
+- `js/features/furniture.js` : grilles (`ROOT` = logement, pièces, meubles, niveaux inférieurs avec enfants), bandes `top`/`bottom`, pieds (`false` | `'petits'` | `'grands'` | `'tres-grands'`), `geometry`, `pin`, `move`, `resize`, `setGrid` (refusé si des ouvertures ou des éléments de couche sortiraient de la grille du logement), `hasGraphic`.
+- `js/features/network.js` : éléments (nœuds) et liens des couches techniques (`electricite`, plus tard `eau`) : `create`, `update` (type, variante, nom), `move` (case + mur), `remove` (avec ses liens), `link` / `unlink` / `toggleLink` (circuit), `describe` (« Cuisine, mur de gauche »), `roomAt`, `outside` ; fige la grille du logement (`pin`) à la première pose.
 - `js/features/openings.js` : ouvertures (`porte`/`passage`, `fenetre`, `coulissante`, `swing`, `hinge`), création/édition/déplacement/suppression, report proportionnel logement ↔ pièce (`reportPlan`, `report`, `reportAllPlan`, `reportAll`), `outside`.
-- `js/features/backup.js` : export/import JSON, copie de sécurité `preimport` annulable, suivi `meta` (`lastExportAt`, `dirty`, `needsBackup`).
+- `js/features/backup.js` : export/import JSON (import v1 migré, v2 direct), copie de sécurité `preimport` annulable (même si antérieure à V030), suivi `meta` (`lastExportAt`, `dirty`, `needsBackup`).
 
 ### Interface (`js/ui/`, `js/pwa.js`, `js/main.js`)
 - `js/ui/dom.js` : helpers DOM (texte toujours échappé).
@@ -52,7 +53,8 @@
 - `js/ui/views/item-actions.js` : dialogues création/édition/déplacement/suppression d'objets.
 - `js/ui/views/location.js` : vue d'un emplacement (liste ou plan/meuble) ou délégation fiche objet ; couche « Plan » = objets masqués en vue liste.
 - `js/ui/views/item.js` : fiche détaillée d'un objet.
-- `js/ui/views/furniture.js` : rendu grille des plans et meubles (couche « Plan » : compteurs, liste et commandes d'ajout d'objets masqués), `fit()`, `fitLegs()`, `fitFurn()`, mode modification/placement.
+- `js/ui/views/furniture.js` : rendu grille des plans et meubles (couche « Plan » : compteurs, liste et commandes d'ajout d'objets masqués), `fit()`, `fitLegs()`, `fitFurn()`, mode modification/placement, mode « Modifier » d'une couche technique (bouton `net-edit`, état `netMode`), message d'aide hors plan du logement.
+- `js/ui/views/network.js` : calque SVG des éléments et liens d'une couche technique sur le plan du logement (`ResizeObserver`) : symboles, éléments au même endroit répartis côte à côte dans un cartouche, repères d'alignement de l'élément sélectionné, zones tactiles (appui près d'un bord = mur de la case, sinon centre), panneau compact (types, variante de prise, nom, Déplacer, Relier + circuit, Supprimer).
 - `js/ui/views/openings.js` : calque SVG des ouvertures (`ResizeObserver`), mode « Ouvertures », panneau compact, aperçu de report.
 - `js/ui/views/overview.js` : vue d'ensemble 3D des couches (surcouche `<dialog>` plein écran, lecture seule) : plaques SVG simplifiées (pièces du logement ; noms sur « Plan », compteurs d'objets sur « Objets ») empilées par CSS 3D, légende en boutons ; un appui choisit la couche et ferme.
 - `js/ui/views/searchbar.js` & `js/ui/views/search.js` : barre de recherche repliable et écran de résultats.
@@ -65,17 +67,23 @@
 - `css/components.css` : boutons, formulaires, fil d'Ariane, modales, menus, bulles.
 - `css/furniture.css` : grilles plans/meubles, cases, pieds, bandes, placement.
 - `css/openings.css` : calque SVG ouvertures, traits tactiles, panneau ouvertures.
+- `css/network.css` : symboles, cartouches, liens, repères et zones tactiles du calque des couches techniques.
 - `css/overview.css` : surcouche de la vue d'ensemble 3D (perspective, plaques, légende, `prefers-reduced-motion`).
 - `css/layers.css` : barre des couches (la couleur d'en-tête `--brand` est posée par `layers.js`) ; en 2 volets, la recherche ouverte passe sur une ligne dédiée (`flex-wrap` sur `.app-top`).
 
-## 3. Modèle de données (`schemaVersion: 1` actuel)
-- **Enveloppe** : `{ schemaVersion, appVersion, locations[], items[], plan?: { cols, rows, openings? } }`.
+## 3. Modèle de données (`schemaVersion: 2` actuel)
+- **Enveloppe** : `{ schemaVersion, appVersion, locations[], items[], plan?: { cols, rows, openings?, layers? } }`.
 - **Emplacement (`loc_…`)** : `{ id, parentId, name, kind, note, geometry, createdAt, updatedAt }`.
 - **Objet (`itm_…`)** : `{ id, locationId, name, quantity, tags[], note, createdAt, updatedAt }`.
 - **Ouverture (`opn_…`)** : `{ id, o: 'h'|'v', row, col, len, kind: 'porte'|'fenetre'|'coulissante', swing: null|'a'|'b', hinge: 'start'|'end' }`.
-- *Couches* : `plan` (pièces, meubles, ouvertures) est le socle toujours présent ; `objets`, `electricite`, `eau` se superposent. Livré : sélecteur + thèmes (V027), masquage des objets en vue liste et en vue graphique (V028). Vue d'ensemble 3D livrée (V029 : aperçus simplifiés, jamais en édition). Prévu : `schemaVersion: 2` avec `plan.layers.<id> = { nodes[], links[] }` sur la même grille (`cols`/`rows`) que les pièces.
+- **Nœud de couche (`nod_…`)** : `{ id, type, variant, side, row, col, label, note }` dans `plan.layers.<id>.nodes`. Types : `electricite` = `tableau`, `prise` (`variant` : `classique` | `cable` = sortie de câble), `interrupteur`, `luminaire`, `derivation` ; `eau` = `arrivee`, `vanne`, `appareil`, `evacuation`. `variant` = `null` si le type n'en a pas. `row`/`col` = case de la grille du logement ; **aucun rattachement à une pièce** (la pièce se déduit de la position). `side` (facultatif) = mur de la case contre lequel l'élément est posé (`n` haut, `e` droite, `s` bas, `w` gauche) ; `null`/absent = centre de la case.
+- **Lien (`lnk_…`)** : `{ id, from, to, circuit }` dans `plan.layers.<id>.links`, entre deux nœuds de la même couche (ni doublon, ni lien sur soi-même ; `circuit` = nom facultatif).
+- *Règles couches* : `plan.layers` n'existe que s'il y a des éléments ; max 500 nœuds et 1000 liens par couche, `col` ≤ 39, `row` ≤ 59 ; `validateData` refuse identifiants en double, types ou variantes inconnus, liens orphelins.
+- *Migration* : v1 → v2 sans perte (`models.migrate`) au chargement, à l'import et dans `replaceAll` ; copie brute de l'ancien format conservée sous `premigration`.
+- *Couches* : `plan` (pièces, meubles, ouvertures) est le socle toujours présent ; `objets`, `electricite`, `eau` se superposent. Livré : sélecteur + thèmes (V027), masquage des objets en vue liste et en vue graphique (V028). Vue d'ensemble 3D livrée (V029 : aperçus simplifiés, jamais en édition). Modèle v2 livré (V030 : `plan.layers.<id> = { nodes[], links[] }` sur la même grille que les pièces). Couche Électricité livrée (V031 : édition et calque sur le plan du logement uniquement, pas encore dans le plan d'une pièce) ; Eau : `available: false`.
 
 ## 4. Points d'attention
 - Tout nouveau fichier doit être ajouté à `index.html` (ordre des dépendances), à `sw.js` (`FILES`) et à `REQUIRED` dans `main.js`.
-- Une nouvelle couche = une entrée dans `layers.js` (`available: true` quand prête) + un module dédié ; ne pas surcharger `furniture.js` / `location.js`.
+- Une nouvelle couche = une entrée dans `layers.js` (`available: true` quand prête) + un module dédié ; ne pas surcharger `furniture.js` / `location.js`. Nouvelle couche technique (ex. Eau) : `available: true` dans `layers.js`, types déjà dans `LAYER_NODE_TYPES` (`models.js`), symboles dans `symbol()` de `ui/views/network.js`, libellés `NET_EDIT` / `NET_HINT` dans `ui/views/furniture.js`.
+- Toute écriture de `plan` via `store.update` doit conserver `plan.layers` (et `openings`) ; supprimer un nœud = supprimer ses liens dans la même opération (sinon `validateData` refuse). Nouveau type de nœud = entrée dans `LAYER_NODE_TYPES` (`models.js`) ; futur changement de format = étape `MIGRATIONS[n]` + `schemaVersion`.
 - Les ~30 tests Python (`tests/test_jalon*.py`) restent hors de la base Contexte et ne sont lancés que sur demande/PC.

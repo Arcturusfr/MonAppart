@@ -1,8 +1,8 @@
 /*
   js/features/furniture.js — Application « Rangement »
-  Version : V024
-  Horodatage : 2026-11-28 10:30 (heure de Paris)
-  Résumé : V024 : un changement de grille est refusé si des ouvertures se retrouveraient hors de la grille.
+  Version : V031
+  Horodatage : 2026-12-14 13:06 (heure de Paris)
+  Résumé : V031 : un changement de grille du logement est aussi refusé si des éléments de couche (Électricité…) se retrouveraient hors de la grille ; V024 : même contrôle pour les ouvertures.
 */
 (function () {
   'use strict';
@@ -22,6 +22,7 @@
   var ABS = { cols: 12, rows: 30, band: 10 };      // bornes acceptées en lecture (une grille agrandie automatiquement reste lisible)
   var PLAN_ABS = { cols: 40, rows: 60, band: 0 };
   var GRID_REFUSED = 'Des emplacements occupent les cases à supprimer : déplacez-les d\u2019abord.';
+  var NODES_REFUSED = 'Des \u00e9l\u00e9ments d\u2019\u00e9lectricit\u00e9 ou d\u2019eau se trouvent sur les cases \u00e0 supprimer : d\u00e9placez-les d\u2019abord.';
   var OPENINGS_REFUSED = 'Des ouvertures (portes, passages) se trouvent sur les bords à supprimer : supprimez-les d\u2019abord.';
 
   function fail(error) { return { ok: false, error: error }; }
@@ -237,6 +238,7 @@
     if (p.C < 1 || p.L < 1 || p.T < 0 || p.B < 0 || p.C > absFor(id).cols || p.L > absFor(id).rows) { return fail('Valeur de grille invalide.'); }
     if (check(p)) { return fail(GRID_REFUSED); }
     if (R.features.openings && R.features.openings.outside(id, p.C, p.L)) { return fail(OPENINGS_REFUSED); }
+    if (isRoot(id) && R.features.network && R.features.network.outside(p.C, p.L)) { return fail(NODES_REFUSED); }
     return commit(id, p);
   }
 

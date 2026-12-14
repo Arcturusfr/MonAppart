@@ -1,8 +1,8 @@
 /*
   js/ui/views/furniture.js — Application « MonAppart »
-  Version : V028
-  Horodatage : 2026-12-13 20:45 (heure de Paris)
-  Résumé : V028 : vue graphique filtrée par couche — objets (compteurs, liste, commandes d'ajout) visibles seulement sur la couche « Objets ».
+  Version : V031
+  Horodatage : 2026-12-14 13:06 (heure de Paris)
+  Résumé : V031 : couche Électricité — calque des éléments sur le plan du logement (network.js), bouton et panneau « Modifier l'électricité » ; V028 : vue graphique filtrée par couche (objets visibles seulement sur « Objets »).
 */
 (function () {
   'use strict';
@@ -26,6 +26,14 @@
   var openMode = false;   // V024 : mode « Ouvertures » (portes, passages) du plan en modification
   var selOpening = null;  // V024 : ouverture sélectionnée
   var moving = false;     // V025 : l'ouverture sélectionnée attend son nouveau trait
+  var netMode = false;    // V031 : mode « Modifier » d'une couche technique (Électricité) sur le plan du logement
+  var netSel = null;      // V031 : élément sélectionné
+  var netMoving = false;  // V031 : l'élément sélectionné attend son nouvel emplacement
+  var netLinking = false; // V031 : l'élément sélectionné attend l'élément à relier
+  var netTool = { type: 'prise', variant: 'classique' };   // V031 : type posé par un appui sur le plan
+  var netCircuit = '';    // V031 : nom du circuit donné aux liens créés
+  var NET_EDIT = { electricite: 'Modifier l\u2019\u00e9lectricit\u00e9', eau: 'Modifier l\u2019eau' };
+  var NET_HINT = { electricite: 'Aucun \u00e9l\u00e9ment : \u00ab Modifier l\u2019\u00e9lectricit\u00e9 \u00bb permet de poser le tableau, les prises, les interrupteurs et les points lumineux, puis de les relier par circuit.', eau: 'Aucun \u00e9l\u00e9ment.' };
   var uid = 0;
   var OPENINGS_HELP = [
     'Touchez un trait entre deux cases (ou le bord du plan) pour y cr\u00e9er une ouverture, ou pour choisir celle \u00e0 modifier.',
@@ -38,6 +46,11 @@
 
   // V028 : couche « Objets » active ; sur « Plan », seule la structure (pièces, meubles, emplacements) est montrée.
   function objectsOn() { return R.layers.active() === 'objets'; }
+
+  // V031 : identifiant de la couche technique active (Électricité, Eau), ou null (Plan, Objets).
+  function netLayer() { var a = R.layers.active(); return R.models.layerIds().indexOf(a) >= 0 ? a : null; }
+
+  function resetNet() { netMode = false; netSel = null; netMoving = false; netLinking = false; }
 
   // Plan « taille réelle » (défilement) ou « ajusté à l'écran » (choix mémorisé sur l'appareil).
   function zoomReal() { return R.storage.getAux('planzoom') === 'real'; }
@@ -62,6 +75,7 @@
     openMode = false;
     selOpening = null;
     moving = false;
+    resetNet();
     R.storage.setAux(viewKey(scope), next);
     R.events.emit('view:changed', {});
   }
@@ -105,6 +119,7 @@
     openMode = false;
     selOpening = null;
     moving = false;
+    resetNet();
     R.events.emit('view:changed', {});
   }
 
@@ -436,6 +451,9 @@
     var opnOn = editing && openMode && planLike;      // V024 : mode « Ouvertures »
     var sel = (editing && !opnOn) ? lay.cells.filter(function (c) { return c.id === selected; })[0] : null;
     var kidsCount = lay.cells.length;
+    var net = netLayer();                                  // V031 : couche technique active
+    var netOn = !!(net && atRoot && netMode && !editing);  // V031 : mode « Modifier » de cette couche
+    var NET = R.features.network;
 
 
     var bar = [];
@@ -443,7 +461,14 @@
       bar.push(el('button', { class: 'button button--secondary', type: 'button', onclick: function () { openGrid(shownId); } }, ['Grille\u2026']));
       bar.push(el('button', { class: 'button', type: 'button', id: 'plan-done', onclick: function () { endEditing(); } }, ['Terminer']));
     }
+    if (net && atRoot && !editing && !netOn) {
+      bar.push(el('button', {
+        class: 'button button--secondary', type: 'button', id: 'net-edit',
+        onclick: function () { netMode = true; netSel = null; netMoving = false; netLinking = false; message = null; R.events.emit('view:changed', {}); }
+      }, [NET_EDIT[net] || 'Modifier']));
+    }
     if (bar.length) { wrap.appendChild(el('div', { class: 'furn-bar' }, bar)); }
+    if (net && !atRoot) { wrap.appendChild(el('p', { class: 'hint furn-net-hint' }, ['Les \u00e9l\u00e9ments de cette couche se placent et s\u2019affichent sur le plan du logement.'])); }
     if (message) { wrap.appendChild(el('p', { class: 'form-error furn-msg', role: 'status' }, [message])); message = null; }
 
     var start = { top: 0, body: lay.T, bottom: lay.T + lay.L };
@@ -519,6 +544,7 @@
     wrap.appendChild(frameNode);
     wrap.setAttribute('data-opn', opnOn ? 'true' : 'false');
     wrap.setAttribute('data-moving', opnOn && moving && selOpening ? 'true' : 'false');
+    wrap.setAttribute('data-net', netOn ? 'true' : 'false');
     var opnCfg = {
       id: shownId, active: opnOn, selected: opnOn ? selOpening : null,
       moving: opnOn && moving && !!selOpening,
@@ -528,6 +554,19 @@
       end: endEditing
     };
     if (planLike) { R.ui.views.openings.attach(wrap, body, opnCfg); }
+    var netCfg = (net && atRoot) ? {
+      layerId: net, active: netOn, selected: netOn ? netSel : null,
+      moving: netOn && netMoving && !!netSel, linking: netOn && netLinking && !!netSel,
+      tool: netTool, get circuit() { return netCircuit; },      // relu à chaque lien : la saisie du circuit ne redessine pas le panneau
+      select: function (id) { netSel = id; netMoving = false; netLinking = false; R.events.emit('view:changed', {}); },
+      setTool: function (type, variant) { netTool = { type: type, variant: variant }; R.events.emit('view:changed', {}); },
+      setMoving: function (b) { netMoving = !!b; if (b) { netLinking = false; } R.events.emit('view:changed', {}); },
+      setLinking: function (b) { netLinking = !!b; if (b) { netMoving = false; } R.events.emit('view:changed', {}); },
+      setCircuit: function (v) { netCircuit = String(v || ''); },
+      fail: function (msg) { message = msg; R.events.emit('view:changed', {}); },
+      end: function () { resetNet(); R.events.emit('view:changed', {}); }
+    } : null;
+    if (netCfg) { R.ui.views.network.attach(wrap, body, netCfg); }
     if (wrap._legsRo) { wrap._legsRo.disconnect(); wrap._legsRo = null; }
     if ((g.feet === 'grands' || g.feet === 'tres-grands') && window.ResizeObserver) {      // le cadre change de taille (écran, volet) : les pieds suivent
       wrap._legsRo = new window.ResizeObserver(function () { fitLegs(wrap); });
@@ -551,12 +590,16 @@
     });
     if (sel) { wrap.appendChild(selectionPanel(sel, lay, redraw, planLike, shownId)); }
     if (opnOn) { wrap.appendChild(R.ui.views.openings.panel(opnCfg)); }
+    if (netOn) { wrap.appendChild(R.ui.views.network.panel(netCfg)); }
+    if (net && atRoot && !netOn && !editing && NET && !NET.list(net).length) {
+      wrap.appendChild(el('p', { class: 'hint furn-net-hint' }, [NET_HINT[net] || '']));
+    }
     if (!kidsCount && !editing) {
       wrap.appendChild(el('p', { class: 'hint furn-empty-hint' }, [atRoot ? 'Aucune pièce : appui long dans le plan pour en créer une.' : 'Aucun sous-emplacement : appui long dans le plan pour en créer un' + (objectsOn() ? ' ; les objets sont rangés directement ici.' : '.')]));
     }
 
     var items = (atRoot || !objectsOn()) ? [] : R.store.itemsIn(shownId);
-    wrap._plan = planLike ? { C: lay.C, L: lay.L, real: zoomReal(), reserve: (editing ? 230 : 40) + BOTTOM_EXTRA } : null;
+    wrap._plan = planLike ? { C: lay.C, L: lay.L, real: zoomReal(), reserve: (editing || netOn ? 230 : 40) + BOTTOM_EXTRA } : null;
     wrap._furn = planLike ? null : { ratio: g.ratio, rows: lay.L, tall: g.feet === 'grands' || g.feet === 'tres-grands', reserve: (editing ? 230 : 40) + BOTTOM_EXTRA };
     if (items.length) {
       wrap.appendChild(el('section', { class: 'section' }, [
@@ -585,7 +628,9 @@
   function createPlan(id) { return create(id || R.features.furniture.ROOT); }
 
   // Un changement d'écran referme le placement et oublie le niveau inférieur ouvert (ils ne doivent pas suivre d'un meuble ou d'un plan à l'autre).
-  R.events.on('route:changed', function () { editing = false; selected = null; message = null; openMode = false; selOpening = null; moving = false; });
+  R.events.on('route:changed', function () { editing = false; selected = null; message = null; openMode = false; selOpening = null; moving = false; resetNet(); });
+  // V031 : changer de couche referme le mode « Modifier » de la couche technique.
+  R.events.on('layer:changed', function () { resetNet(); });
 
-  R.ns('ui.views').furniture = { create: create, createPlan: createPlan, switcher: switcher, zoomButton: zoomButton, editButton: editButton, helpButton: helpButton, openingsButton: openingsButton, isOpeningMode: function () { return editing && openMode; }, openGrid: openGrid, isEditing: function () { return editing; }, mode: mode, setMode: setMode };
+  R.ns('ui.views').furniture = { create: create, createPlan: createPlan, switcher: switcher, zoomButton: zoomButton, editButton: editButton, helpButton: helpButton, openingsButton: openingsButton, isOpeningMode: function () { return editing && openMode; }, isNetMode: function () { return netMode && !!netLayer(); }, openGrid: openGrid, isEditing: function () { return editing; }, mode: mode, setMode: setMode };
 })();

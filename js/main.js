@@ -1,8 +1,8 @@
 /*
   js/main.js — Application « MonAppart »
-  Version : V029
-  Horodatage : 2026-12-13 22:56 (heure de Paris)
-  Résumé : V029 : module overview.js contrôlé au démarrage.
+  Version : V031
+  Horodatage : 2026-12-14 13:06 (heure de Paris)
+  Résumé : V031 : modules network.js (features et vue) contrôlés au démarrage ; V029 : overview.js.
 */
 (function () {
   'use strict';
@@ -24,6 +24,7 @@
     ['features.backup', 'js/features/backup.js'],
     ['features.furniture', 'js/features/furniture.js'],
     ['features.openings', 'js/features/openings.js'],
+    ['features.network', 'js/features/network.js'],
     ['ui.dom', 'js/ui/dom.js'],
     ['ui.icons', 'js/ui/icons.js'],
     ['ui.router', 'js/ui/router.js'],
@@ -46,6 +47,7 @@
     ['ui.views.searchbar', 'js/ui/views/searchbar.js'],
     ['ui.views.settings', 'js/ui/views/settings.js'],
     ['ui.views.openings', 'js/ui/views/openings.js'],
+    ['ui.views.network', 'js/ui/views/network.js'],
     ['ui.views.furniture', 'js/ui/views/furniture.js'],
     ['ui.views.overview', 'js/ui/views/overview.js'],
     ['ui.views.location', 'js/ui/views/location.js'],

@@ -1,0 +1,38 @@
+/*
+  css/network.css — Application « MonAppart »
+  Version : V031
+  Horodatage : 2026-12-14 13:06 (heure de Paris)
+  Résumé : création — calque des éléments et liens des couches techniques (Électricité) : symboles, cartouches d'éléments superposés, repères d'alignement, champs du panneau.
+*/
+
+/* Le calque se superpose à celui des ouvertures (z-index 3) ; il ne capte les appuis qu'en mode « Modifier » */
+.net-layer { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 4; }
+
+/* Symboles : couleur de la couche active (--brand posée par layers.js) */
+.net-sym { fill: var(--surface, #FFFFFF); stroke: var(--brand); stroke-width: 1.8; stroke-linejoin: round; }
+.net-sym-fill { fill: var(--brand); stroke: none; }
+.net-sym-line { fill: none; stroke: var(--brand); stroke-width: 1.8; stroke-linecap: round; }
+.net-sym-white { fill: none; stroke: #FFFFFF; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Éléments posés au même endroit (ex. interrupteur et prise sur le même mur) : côte à côte dans un cartouche */
+.net-group { fill: var(--brand); fill-opacity: 0.12; stroke: var(--brand); stroke-opacity: 0.4; stroke-width: 1; }
+
+/* Liens (circuits) */
+.net-link { stroke: var(--brand); stroke-width: 1.5; stroke-dasharray: 5 3; opacity: 0.75; fill: none; }
+.net-link.is-sel { stroke-width: 2.5; stroke-dasharray: none; opacity: 1; }
+.net-link-label, .net-name { font-size: 11px; fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: var(--surface, #FFFFFF); stroke-width: 3px; stroke-linejoin: round; }
+
+/* Élément sélectionné : anneau et repères d'alignement (verticale et horizontale) */
+.net-sel { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-dasharray: 5 3; }
+.net-guide { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 2 4; opacity: 0.7; }
+
+/* Zones tactiles (mode « Modifier ») */
+.net-pad { fill: transparent; pointer-events: all; cursor: crosshair; }
+.net-hit { fill: transparent; pointer-events: all; cursor: pointer; outline: none; }
+.net-hit:focus-visible { fill: rgba(180, 83, 9, 0.2); stroke: var(--accent); stroke-width: 2; }
+@media (hover: hover) { .net-hit:hover { fill: rgba(180, 83, 9, 0.15); } }
+
+/* Panneau : réutilise le panneau compact des ouvertures (.opn-panel) ; champs de texte */
+.net-input { min-height: var(--tap); min-width: 0; padding: 0 var(--space-2); border: 1px solid var(--muted); border-radius: var(--radius); background: #FFFFFF; color: var(--ink); font: inherit; }
+.net-panel .opn-select { max-width: 100%; }
+.furn-net-hint { margin: var(--space-1) 0; }

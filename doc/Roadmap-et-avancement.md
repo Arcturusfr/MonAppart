@@ -1,8 +1,8 @@
 <!--
   Roadmap-et-avancement.md — Application « MonAppart » (ex-Rangement)
-  Version appli : V029
-  Horodatage : 2026-12-14 00:20 (heure de Paris)
-  Résumé : avancement du projet et étapes futures.
+  Version appli : V031
+  Horodatage : 2026-12-14 12:25 (heure de Paris)
+  Résumé : avancement du projet et étapes futures ; V031 : couche Électricité livrée (édition + calque sur le plan du logement).
 -->
 
 # MonAppart — Roadmap et avancement
@@ -11,6 +11,8 @@
 - Plans **synoptiques** (proportions globales, repères visuels), pas des plans métriques.
 - **Plan** = socle commun, neutre vis-à-vis des autres couches ; **Objets**, **Électricité**, **Eau** = couches superposées. Les interactions entre couches seront précisées en avançant.
 - PWA 100 % statique, hors ligne, vanilla ; conçue pour ZFold (1 et 2 volets).
+- Éléments de couche (nœuds) **sans rattachement explicite à une pièce** : la pièce se déduit de leur position dans le logement. Une prise est « classique » ou « sortie de câble ».
+- Éléments de couche posés **contre un mur** d'une case (ou au centre) ; plusieurs éléments au même endroit (ex. interrupteur et prise) sont dessinés côte à côte, et l'élément sélectionné affiche des repères d'alignement.
 - Barre des couches placée en haut (la barre Android masque le bas de l'écran). Vue 3D = menu de sélection, jamais un écran d'édition.
 
 ## Fait
@@ -21,12 +23,21 @@
 | V027a | Recherche sur sa propre ligne, pleine largeur, en écran déplié. |
 | V028 | Vue graphique (plans et meubles) filtrée par couche : compteurs, liste et commandes d'ajout d'objets masqués sur « Plan ». |
 | V029 | Vue d'ensemble 3D des couches (plaques SVG empilées, lecture seule, un appui choisit la couche). |
+| V030 | Modèle de données v2 (`schemaVersion: 2`) : `plan.layers.<id> = { nodes[], links[] }` ; types de nœuds Électricité (prise classique / sortie de câble) et Eau ; migration v1 → v2 au chargement et à l'import (copie `premigration`), validation, export/import. Aucune interface nouvelle. |
+| V031 | Couche Électricité sélectionnable : `features/network.js` (ajout, modification, déplacement, suppression avec ses liens, liens / circuits), calque SVG sur le plan du logement (`ui/views/network.js`, `css/network.css`), mode « Modifier l'électricité » (types : tableau, prise classique / sortie de câble, interrupteur, point lumineux, boîte de dérivation ; nom, circuit), champ `side` (mur de la case), `setGrid` refusé si des éléments sortiraient de la grille. |
 
 ## À faire — étapes principales
-1. **Modèle de données v2** : `schemaVersion: 2`, `plan.layers.<id> = { nodes[], links[] }` sur la même grille (`cols`/`rows`) que les pièces ; migration des données v1, export/import, validation.
-2. **Couche Électricité** (première couche technique) : tableau, prises, interrupteurs, circuits ; affichage en calque sur le socle, puis édition tactile.
-3. **Couche Eau** : arrivées, évacuations, appareils (même mécanique que l'électricité).
-4. **Comportement entre couches** : fond de plan en transparence, affichage de plusieurs couches à la fois, report logement ↔ pièce pour les éléments de couche.
+1. **Couche Eau** (prochaine étape) : arrivées, vannes, appareils, évacuations ; même mécanique que l'électricité (`available: true`, symboles, libellés).
+2. **Comportement entre couches** : fond de plan en transparence, affichage de plusieurs couches à la fois, report logement ↔ pièce pour les éléments de couche (dont leur affichage dans le plan d'une pièce).
+
+## Points de vigilance (V031)
+- `location.js` (non relu en V031) : vérifier que les objets restent masqués en vue liste sur la couche Électricité (si le test est `=== 'plan'`, passer à `!== 'objets'`).
+- Vue 3D (`overview.js`) : vérifier l'aspect de la plaque Électricité maintenant sélectionnable.
+- Le bouton « ? » du plan n'a pas d'aide dédiée au mode « Modifier l'électricité » (le panneau en bas donne les consignes).
+
+## Points de vigilance (V030)
+- Toute réécriture de `plan` doit conserver `plan.layers` : vérifié en V031 (`furniture.commit` fusionne avec le plan existant, `openings.save` aussi).
+- Messages d'import « Rangement » devenus « MonAppart » : adapter les tests Python s'ils les vérifient.
 
 ## Évolutions mineures notées (après V029)
 - Vue 3D en écran déplié : schéma trop petit → l'agrandir ou le placer dans un volet coulissant.
