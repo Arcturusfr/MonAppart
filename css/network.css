@@ -1,8 +1,8 @@
 /*
   css/network.css — Application « MonAppart »
-  Version : V032
-  Horodatage : 2026-12-15 20:59 (heure de Paris)
-  Résumé : V032 : liste de suggestions des circuits, pastilles de circuits, indication de mode ; V031 : création — calque des éléments et liens des couches techniques (Électricité) : symboles, cartouches d'éléments superposés, repères d'alignement, champs du panneau.
+  Version : V033
+  Horodatage : 2026-12-16 22:45 (heure de Paris)
+  Résumé : V033 : barre collante du bouton « Modifier », repère des équipements déjà reliés. V032 : liste de suggestions des circuits, pastilles de circuits, indication de mode ; V031 : création — calque des éléments et liens des couches techniques (Électricité) : symboles, cartouches d'éléments superposés, repères d'alignement, champs du panneau.
 */
 
 /* Le calque se superpose à celui des ouvertures (z-index 3) ; il ne capte les appuis qu'en mode « Modifier » */
@@ -47,3 +47,12 @@
 .net-equip { min-width: 0; }
 .net-hint { margin: 0; }
 .net-panel .net-chip { min-height: 36px; padding: 0 var(--space-2); }
+
+/* V033 : bouton « Modifier l'électricité » (ouvre et ferme le mode) : barre collante sous l'en-tête figé du volet (top réglé par fit()) ;
+   la barre ne capte pas les appuis, seul le bouton les reçoit. */
+.furn-netbar { position: sticky; top: 0; z-index: 6; display: flex; padding: var(--space-1) 0; pointer-events: none; }
+.furn-netbar .button { pointer-events: auto; box-shadow: 0 1px 6px rgba(22, 34, 42, 0.25); }
+.furn-netbar .button[aria-pressed="true"] { background: var(--accent); color: #FFFFFF; box-shadow: 0 1px 6px rgba(22, 34, 42, 0.25); }
+
+/* Mode « Relier » : équipements déjà reliés à la sélection (un appui supprime le lien) */
+.net-linked { fill: none; stroke: var(--brand); stroke-width: 2; }

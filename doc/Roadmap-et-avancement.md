@@ -1,8 +1,8 @@
 <!--
   Roadmap-et-avancement.md — Application « MonAppart » (ex-Rangement)
-  Version appli : V032
-  Horodatage : 2026-12-15 20:59 (heure de Paris)
-  Résumé : avancement du projet et étapes futures ; V032 : circuits, panneau d'édition compact, prises 2P+T, bandeau déplié sur une ligne ; V031 : couche Électricité (édition + calque sur le plan du logement).
+  Version appli : V033
+  Horodatage : 2026-12-16 22:45 (heure de Paris)
+  Résumé : avancement du projet et étapes futures ; V033 : cartouche par case, suppression des liens, « Retour » partout, bouton « Modifier » collant ; V032 : circuits, panneau d'édition compact, prises 2P+T, bandeau déplié sur une ligne ; V031 : couche Électricité (édition + calque sur le plan du logement).
 -->
 
 # MonAppart — Roadmap et avancement
@@ -27,6 +27,7 @@
 | V030 | Modèle de données v2 (`schemaVersion: 2`) : `plan.layers.<id> = { nodes[], links[] }` ; types de nœuds Électricité (prise classique / sortie de câble) et Eau ; migration v1 → v2 au chargement et à l'import (copie `premigration`), validation, export/import. Aucune interface nouvelle. |
 | V031 | Couche Électricité sélectionnable : `features/network.js` (ajout, modification, déplacement, suppression avec ses liens, liens / circuits), calque SVG sur le plan du logement (`ui/views/network.js`, `css/network.css`), mode « Modifier l'électricité » (types : tableau, prise classique / sortie de câble, interrupteur, point lumineux, boîte de dérivation ; nom, circuit), champ `side` (mur de la case), `setGrid` refusé si des éléments sortiraient de la grille. |
 | V032 | Circuits : champ « Circuit » (liste des circuits existants, « Hors circuit » par défaut), liaison refusée entre circuits différents (alerte pour changer le circuit, menu de choix pour un tableau / une boîte de dérivation), tableau et boîte de dérivation multi-circuits ; prises 2P+T / 2P (remplace « classique ») / sortie de câble ; panneau d'édition compact (liste déroulante des équipements, aide ⓘ) ; équipements d'un même cartouche plus espacés ; bandeau du volet détail sur une seule ligne en écran déplié. |
+| V033 | Tous les équipements d'une même case dans un seul cartouche (rangée ordonnée selon le mur) ; suppression d'un lien : menu « Liens (n) » et cercle autour des équipements déjà reliés en mode Relier ; « Retour » dans tous les panneaux (plus de « Terminer ») ; le bouton « Modifier l'électricité » ouvre et ferme le mode et reste visible au défilement (barre collante sous l'en-tête figé). |
 
 ## À faire — étapes principales
 1. **Couche Eau** (prochaine étape) : arrivées, vannes, appareils, évacuations ; même mécanique que l'électricité (`available: true`, symboles, libellés).
@@ -44,6 +45,9 @@
 ## Points de vigilance (V030)
 - Toute réécriture de `plan` doit conserver `plan.layers` : vérifié en V031 (`furniture.commit` fusionne avec le plan existant, `openings.save` aussi).
 - Messages d'import « Rangement » devenus « MonAppart » : adapter les tests Python s'ils les vérifient.
+
+## Idées à trancher
+- Interrupteurs : variantes (simple, double, va-et-vient, variateur) avec symbole propre, ou plusieurs interrupteurs dans un cartouche ; recommandation : variantes.
 
 ## Évolutions mineures notées (après V029)
 - Vue 3D en écran déplié : schéma trop petit → l'agrandir ou le placer dans un volet coulissant.

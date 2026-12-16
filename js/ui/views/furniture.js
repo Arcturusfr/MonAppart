@@ -1,8 +1,8 @@
 /*
   js/ui/views/furniture.js — Application « MonAppart »
-  Version : V032
+  Version : V033
   Horodatage : 2026-12-14 13:06 (heure de Paris)
-  Résumé : V032 : panneau d'édition des équipements compact (hauteur réservée selon l'état), circuit du prochain équipement, prise 2P+T par défaut ; V031 : couche Électricité — calque des éléments sur le plan du logement (network.js), bouton et panneau « Modifier l'électricité » ; V028 : vue graphique filtrée par couche (objets visibles seulement sur « Objets »).
+  Résumé : V033 : le bouton « Modifier l'électricité » ouvre et ferme le mode, reste visible au défilement (barre collante sous l'en-tête figé). V032 : panneau d'édition des équipements compact (hauteur réservée selon l'état), circuit du prochain équipement, prise 2P+T par défaut ; V031 : couche Électricité — calque des éléments sur le plan du logement (network.js), bouton et panneau « Modifier l'électricité » ; V028 : vue graphique filtrée par couche (objets visibles seulement sur « Objets »).
 */
 (function () {
   'use strict';
@@ -336,6 +336,11 @@
     var p = wrap._plan;
     var frame = body.parentNode;
     var pane = wrap.closest('.pane');
+    var nb = wrap.querySelector('.furn-netbar');      // V033 : barre collante du bouton « Modifier l'électricité » : juste sous l'en-tête figé
+    if (nb && pane) {
+      var hd = pane.querySelector('.detail-sticky');
+      nb.style.top = (hd ? (parseFloat(window.getComputedStyle(hd).top) || 0) + hd.offsetHeight : 0) + 'px';
+    }
     var availW = frame.clientWidth;
     if (availW <= 0) { return; }
     if (p.real) {         // taille réelle : cases carrées d'au moins REAL_CELL px, le cadre défile si besoin
@@ -464,11 +469,16 @@
       bar.push(el('button', { class: 'button button--secondary', type: 'button', onclick: function () { openGrid(shownId); } }, ['Grille\u2026']));
       bar.push(el('button', { class: 'button', type: 'button', id: 'plan-done', onclick: function () { endEditing(); } }, ['Terminer']));
     }
-    if (net && atRoot && !editing && !netOn) {
-      bar.push(el('button', {
-        class: 'button button--secondary', type: 'button', id: 'net-edit',
-        onclick: function () { netMode = true; netSel = null; netMoving = false; netLinking = false; message = null; R.events.emit('view:changed', {}); }
-      }, [NET_EDIT[net] || 'Modifier']));
+    if (net && atRoot && !editing) {
+      // V033 : le bouton ouvre et ferme le mode de modification ; la barre est collante sous l'en-tête figé (sa position est réglée dans fit()).
+      wrap.appendChild(el('div', { class: 'furn-netbar' }, [el('button', {
+        class: 'button button--secondary', type: 'button', id: 'net-edit', 'aria-pressed': netOn ? 'true' : 'false',
+        onclick: function () {
+          if (netMode) { resetNet(); } else { resetNet(); netMode = true; }
+          message = null;
+          R.events.emit('view:changed', {});
+        }
+      }, [NET_EDIT[net] || 'Modifier'])]));
     }
     if (bar.length) { wrap.appendChild(el('div', { class: 'furn-bar' }, bar)); }
     if (net && !atRoot) { wrap.appendChild(el('p', { class: 'hint furn-net-hint' }, ['Les \u00e9quipements de cette couche se placent et s\u2019affichent sur le plan du logement.'])); }

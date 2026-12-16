@@ -1,12 +1,12 @@
 <!--
   ARCHITECTURE_LIGHT.md — Application « MonAppart » (ex-Rangement)
-  Version : V032
-  Horodatage : 2026-12-15 20:59 (heure de Paris)
-  Résumé : V032 : circuits des équipements (liaison refusée entre circuits différents), panneau d'édition compact, prises 2P+T / 2P / sortie de câble, bandeau du détail sur une ligne (écran déplié). V031 : couche Électricité (module network, calque sur le plan du logement, éléments posés contre un mur). V030 : modèle de données v2 (couches : nœuds et liens, migration v1 → v2). V029 : vue d'ensemble 3D des couches. V028 : vue graphique filtrée par couche. V027a : recherche sur sa propre ligne en écran déplié. V027 : sélecteur de couches. Cartographie synthétique pour le pilotage multi-couches avec économie de tokens.
+  Version : V033
+  Horodatage : 2026-12-16 22:45 (heure de Paris)
+  Résumé : V033 : un seul cartouche par case, menu « Liens », « Retour » partout, bouton « Modifier » collant. V032 : circuits des équipements (liaison refusée entre circuits différents), panneau d'édition compact, prises 2P+T / 2P / sortie de câble, bandeau du détail sur une ligne (écran déplié). V031 : couche Électricité (module network, calque sur le plan du logement, éléments posés contre un mur). V030 : modèle de données v2 (couches : nœuds et liens, migration v1 → v2). V029 : vue d'ensemble 3D des couches. V028 : vue graphique filtrée par couche. V027a : recherche sur sa propre ligne en écran déplié. V027 : sélecteur de couches. Cartographie synthétique pour le pilotage multi-couches avec économie de tokens.
   §1 « Espace de noms » : storageKey (rangement.data) et CACHE_PREFIX (rangement-) restent inchangés volontairement pour conserver les données et purger les anciens caches.
 -->
 
-# ARCHITECTURE LÉGÈRE — MonAppart `V032`
+# ARCHITECTURE LÉGÈRE — MonAppart `V033`
 
 ## 1. Nature et contraintes
 - **Application** : PWA statique HTML/CSS/JS vanilla (`index.html` racine, `manifest.webmanifest`, `sw.js`), sans build ni serveur, hébergée sur GitHub Pages.
@@ -53,8 +53,8 @@
 - `js/ui/views/item-actions.js` : dialogues création/édition/déplacement/suppression d'objets.
 - `js/ui/views/location.js` : vue d'un emplacement (liste ou plan/meuble) ou délégation fiche objet ; couche « Plan » = objets masqués en vue liste.
 - `js/ui/views/item.js` : fiche détaillée d'un objet.
-- `js/ui/views/furniture.js` : rendu grille des plans et meubles (couche « Plan » : compteurs, liste et commandes d'ajout d'objets masqués), `fit()`, `fitLegs()`, `fitFurn()`, mode modification/placement, mode « Modifier » d'une couche technique (bouton `net-edit`, état `netMode`), message d'aide hors plan du logement.
-- `js/ui/views/network.js` : calque SVG des équipements et liens d'une couche technique sur le plan du logement (`ResizeObserver`) : symboles, équipements au même endroit répartis côte à côte dans un cartouche, repères d'alignement de l'équipement sélectionné, zones tactiles (appui près d'un bord = mur de la case, sinon centre) ; panneau compact fixé en bas : liste déroulante des équipements, ⓘ (info-bulle d'aide), champ « Circuit » avec liste des circuits existants (`circuitField`), nom, Déplacer / Relier / Supprimer / Retour, pastilles de circuits pour un tableau ou une boîte de dérivation ; alertes (`dialog.confirm`) et choix du circuit (`contextmenu`) via `settle`.
+- `js/ui/views/furniture.js` : rendu grille des plans et meubles (couche « Plan » : compteurs, liste et commandes d'ajout d'objets masqués), `fit()`, `fitLegs()`, `fitFurn()`, mode modification/placement, mode « Modifier » d'une couche technique (bouton `net-edit` : ouvre et ferme le mode ; barre collante `furn-netbar` sous l'en-tête figé, `top` réglé dans `fit()` ; état `netMode`), message d'aide hors plan du logement.
+- `js/ui/views/network.js` : calque SVG des équipements et liens d'une couche technique sur le plan du logement (`ResizeObserver`) : symboles, tous les équipements d'une même case (quel que soit leur mur) alignés dans un seul cartouche, ordonnés selon leur mur (`layoutCell`), repères d'alignement de l'équipement sélectionné, zones tactiles (appui près d'un bord = mur de la case, sinon centre) ; panneau compact fixé en bas : liste déroulante des équipements, ⓘ (info-bulle d'aide), champ « Circuit » avec liste des circuits existants (`circuitField`), nom, Déplacer / Relier / Supprimer / Retour, menu « Liens (n) » pour supprimer un lien (en mode Relier, les équipements déjà reliés sont entourés), « Retour » dans tous les états (la palette ferme le mode ; pas de « Terminer »), pastilles de circuits pour un tableau ou une boîte de dérivation ; alertes (`dialog.confirm`) et choix du circuit (`contextmenu`) via `settle`.
 - `js/ui/views/openings.js` : calque SVG des ouvertures (`ResizeObserver`), mode « Ouvertures », panneau compact, aperçu de report.
 - `js/ui/views/overview.js` : vue d'ensemble 3D des couches (surcouche `<dialog>` plein écran, lecture seule) : plaques SVG simplifiées (pièces du logement ; noms sur « Plan », compteurs d'objets sur « Objets ») empilées par CSS 3D, légende en boutons ; un appui choisit la couche et ferme.
 - `js/ui/views/searchbar.js` & `js/ui/views/search.js` : barre de recherche repliable et écran de résultats.
@@ -67,7 +67,7 @@
 - `css/components.css` : boutons, formulaires, fil d'Ariane, modales, menus, bulles.
 - `css/furniture.css` : grilles plans/meubles, cases, pieds, bandes, placement.
 - `css/openings.css` : calque SVG ouvertures, traits tactiles, panneau ouvertures.
-- `css/network.css` : symboles, cartouches, liens, repères et zones tactiles du calque des couches techniques ; champ Circuit et sa liste de suggestions (position fixe), pastilles.
+- `css/network.css` : symboles, cartouches, liens, repères et zones tactiles du calque des couches techniques ; champ Circuit et sa liste de suggestions (position fixe), pastilles, barre collante `.furn-netbar`, cercle `.net-linked`.
 - `css/overview.css` : surcouche de la vue d'ensemble 3D (perspective, plaques, légende, `prefers-reduced-motion`).
 - `css/layers.css` : barre des couches (la couleur d'en-tête `--brand` est posée par `layers.js`) ; en 2 volets, la recherche ouverte passe sur une ligne dédiée (`flex-wrap` sur `.app-top`).
 

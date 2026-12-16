@@ -1,12 +1,12 @@
 /*
   sw.js — Application « MonAppart »
-  Version : V032
-  Horodatage : 2026-12-15 20:59 (heure de Paris)
-  Résumé : V032 : version ; aucun fichier ajouté. V031 : version ; network.css, features/network.js et ui/views/network.js pré-cachés.
+  Version : V033
+  Horodatage : 2026-12-16 22:45 (heure de Paris)
+  Résumé : V033 : version ; aucun fichier ajouté. V032 : version ; aucun fichier ajouté. V031 : version ; network.css, features/network.js et ui/views/network.js pré-cachés.
 */
 'use strict';
 
-var VERSION = 'V032';                       // doit être identique à js/config.js (vérifié par les tests)
+var VERSION = 'V033';                       // doit être identique à js/config.js (vérifié par les tests)
 var CACHE_PREFIX = 'rangement-';
 var CACHE = CACHE_PREFIX + VERSION;
 
