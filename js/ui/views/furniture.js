@@ -1,8 +1,8 @@
 /*
   js/ui/views/furniture.js — Application « MonAppart »
-  Version : V031
+  Version : V032
   Horodatage : 2026-12-14 13:06 (heure de Paris)
-  Résumé : V031 : couche Électricité — calque des éléments sur le plan du logement (network.js), bouton et panneau « Modifier l'électricité » ; V028 : vue graphique filtrée par couche (objets visibles seulement sur « Objets »).
+  Résumé : V032 : panneau d'édition des équipements compact (hauteur réservée selon l'état), circuit du prochain équipement, prise 2P+T par défaut ; V031 : couche Électricité — calque des éléments sur le plan du logement (network.js), bouton et panneau « Modifier l'électricité » ; V028 : vue graphique filtrée par couche (objets visibles seulement sur « Objets »).
 */
 (function () {
   'use strict';
@@ -30,10 +30,10 @@
   var netSel = null;      // V031 : élément sélectionné
   var netMoving = false;  // V031 : l'élément sélectionné attend son nouvel emplacement
   var netLinking = false; // V031 : l'élément sélectionné attend l'élément à relier
-  var netTool = { type: 'prise', variant: 'classique' };   // V031 : type posé par un appui sur le plan
-  var netCircuit = '';    // V031 : nom du circuit donné aux liens créés
+  var netTool = { type: 'prise', variant: 'p2t' };   // V031 : type posé par un appui sur le plan
+  var netCircuit = '';    // V032 : circuit du prochain équipement posé ('' = hors circuit)
   var NET_EDIT = { electricite: 'Modifier l\u2019\u00e9lectricit\u00e9', eau: 'Modifier l\u2019eau' };
-  var NET_HINT = { electricite: 'Aucun \u00e9l\u00e9ment : \u00ab Modifier l\u2019\u00e9lectricit\u00e9 \u00bb permet de poser le tableau, les prises, les interrupteurs et les points lumineux, puis de les relier par circuit.', eau: 'Aucun \u00e9l\u00e9ment.' };
+  var NET_HINT = { electricite: 'Aucun \u00e9quipement : \u00ab Modifier l\u2019\u00e9lectricit\u00e9 \u00bb permet de poser le tableau, les prises, les interrupteurs et les points lumineux, puis de les relier par circuit.', eau: 'Aucun \u00e9quipement.' };
   var uid = 0;
   var OPENINGS_HELP = [
     'Touchez un trait entre deux cases (ou le bord du plan) pour y cr\u00e9er une ouverture, ou pour choisir celle \u00e0 modifier.',
@@ -454,6 +454,9 @@
     var net = netLayer();                                  // V031 : couche technique active
     var netOn = !!(net && atRoot && netMode && !editing);  // V031 : mode « Modifier » de cette couche
     var NET = R.features.network;
+    // V032 : hauteur du panneau d'édition (fixé en bas) : 2 rangées sans sélection, 3 avec, 4 pour un tableau / une boîte de dérivation qui a des circuits
+    var netNode = netOn && netSel ? NET.find(net, netSel) : null;
+    var netReserve = !netNode ? 112 : (NET.isMulti(net, netNode) && (netNode.circuits || []).length ? 212 : 164);
 
 
     var bar = [];
@@ -468,7 +471,7 @@
       }, [NET_EDIT[net] || 'Modifier']));
     }
     if (bar.length) { wrap.appendChild(el('div', { class: 'furn-bar' }, bar)); }
-    if (net && !atRoot) { wrap.appendChild(el('p', { class: 'hint furn-net-hint' }, ['Les \u00e9l\u00e9ments de cette couche se placent et s\u2019affichent sur le plan du logement.'])); }
+    if (net && !atRoot) { wrap.appendChild(el('p', { class: 'hint furn-net-hint' }, ['Les \u00e9quipements de cette couche se placent et s\u2019affichent sur le plan du logement.'])); }
     if (message) { wrap.appendChild(el('p', { class: 'form-error furn-msg', role: 'status' }, [message])); message = null; }
 
     var start = { top: 0, body: lay.T, bottom: lay.T + lay.L };
@@ -557,12 +560,12 @@
     var netCfg = (net && atRoot) ? {
       layerId: net, active: netOn, selected: netOn ? netSel : null,
       moving: netOn && netMoving && !!netSel, linking: netOn && netLinking && !!netSel,
-      tool: netTool, get circuit() { return netCircuit; },      // relu à chaque lien : la saisie du circuit ne redessine pas le panneau
+      tool: netTool, get circuit() { return netCircuit; },      // relu à chaque pose : la saisie du circuit ne redessine pas le panneau
       select: function (id) { netSel = id; netMoving = false; netLinking = false; R.events.emit('view:changed', {}); },
       setTool: function (type, variant) { netTool = { type: type, variant: variant }; R.events.emit('view:changed', {}); },
       setMoving: function (b) { netMoving = !!b; if (b) { netLinking = false; } R.events.emit('view:changed', {}); },
       setLinking: function (b) { netLinking = !!b; if (b) { netMoving = false; } R.events.emit('view:changed', {}); },
-      setCircuit: function (v) { netCircuit = String(v || ''); },
+      setNewCircuit: function (v) { netCircuit = String(v || ''); },
       fail: function (msg) { message = msg; R.events.emit('view:changed', {}); },
       end: function () { resetNet(); R.events.emit('view:changed', {}); }
     } : null;
@@ -599,7 +602,7 @@
     }
 
     var items = (atRoot || !objectsOn()) ? [] : R.store.itemsIn(shownId);
-    wrap._plan = planLike ? { C: lay.C, L: lay.L, real: zoomReal(), reserve: (editing || netOn ? 230 : 40) + BOTTOM_EXTRA } : null;
+    wrap._plan = planLike ? { C: lay.C, L: lay.L, real: zoomReal(), reserve: (editing ? 230 : (netOn ? netReserve : 40)) + BOTTOM_EXTRA } : null;
     wrap._furn = planLike ? null : { ratio: g.ratio, rows: lay.L, tall: g.feet === 'grands' || g.feet === 'tres-grands', reserve: (editing ? 230 : 40) + BOTTOM_EXTRA };
     if (items.length) {
       wrap.appendChild(el('section', { class: 'section' }, [

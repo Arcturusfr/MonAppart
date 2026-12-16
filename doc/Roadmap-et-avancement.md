@@ -1,8 +1,8 @@
 <!--
   Roadmap-et-avancement.md — Application « MonAppart » (ex-Rangement)
-  Version appli : V031
-  Horodatage : 2026-12-14 12:25 (heure de Paris)
-  Résumé : avancement du projet et étapes futures ; V031 : couche Électricité livrée (édition + calque sur le plan du logement).
+  Version appli : V032
+  Horodatage : 2026-12-15 20:59 (heure de Paris)
+  Résumé : avancement du projet et étapes futures ; V032 : circuits, panneau d'édition compact, prises 2P+T, bandeau déplié sur une ligne ; V031 : couche Électricité (édition + calque sur le plan du logement).
 -->
 
 # MonAppart — Roadmap et avancement
@@ -11,8 +11,9 @@
 - Plans **synoptiques** (proportions globales, repères visuels), pas des plans métriques.
 - **Plan** = socle commun, neutre vis-à-vis des autres couches ; **Objets**, **Électricité**, **Eau** = couches superposées. Les interactions entre couches seront précisées en avançant.
 - PWA 100 % statique, hors ligne, vanilla ; conçue pour ZFold (1 et 2 volets).
-- Éléments de couche (nœuds) **sans rattachement explicite à une pièce** : la pièce se déduit de leur position dans le logement. Une prise est « classique » ou « sortie de câble ».
+- Éléments de couche (nœuds) **sans rattachement explicite à une pièce** : la pièce se déduit de leur position dans le logement. Une prise est « 2P+T », « 2P (sans terre) » ou « sortie de câble ».
 - Éléments de couche posés **contre un mur** d'une case (ou au centre) ; plusieurs éléments au même endroit (ex. interrupteur et prise) sont dessinés côte à côte, et l'élément sélectionné affiche des repères d'alignement.
+- **Circuits** : un équipement est « Hors circuit » par défaut ; deux équipements ne peuvent être reliés que s'ils sont sur le même circuit (le sans-circuit prend celui de l'autre, une alerte demande confirmation pour changer un circuit existant) ; tableaux et boîtes de dérivation peuvent avoir plusieurs circuits.
 - Barre des couches placée en haut (la barre Android masque le bas de l'écran). Vue 3D = menu de sélection, jamais un écran d'édition.
 
 ## Fait
@@ -25,10 +26,15 @@
 | V029 | Vue d'ensemble 3D des couches (plaques SVG empilées, lecture seule, un appui choisit la couche). |
 | V030 | Modèle de données v2 (`schemaVersion: 2`) : `plan.layers.<id> = { nodes[], links[] }` ; types de nœuds Électricité (prise classique / sortie de câble) et Eau ; migration v1 → v2 au chargement et à l'import (copie `premigration`), validation, export/import. Aucune interface nouvelle. |
 | V031 | Couche Électricité sélectionnable : `features/network.js` (ajout, modification, déplacement, suppression avec ses liens, liens / circuits), calque SVG sur le plan du logement (`ui/views/network.js`, `css/network.css`), mode « Modifier l'électricité » (types : tableau, prise classique / sortie de câble, interrupteur, point lumineux, boîte de dérivation ; nom, circuit), champ `side` (mur de la case), `setGrid` refusé si des éléments sortiraient de la grille. |
+| V032 | Circuits : champ « Circuit » (liste des circuits existants, « Hors circuit » par défaut), liaison refusée entre circuits différents (alerte pour changer le circuit, menu de choix pour un tableau / une boîte de dérivation), tableau et boîte de dérivation multi-circuits ; prises 2P+T / 2P (remplace « classique ») / sortie de câble ; panneau d'édition compact (liste déroulante des équipements, aide ⓘ) ; équipements d'un même cartouche plus espacés ; bandeau du volet détail sur une seule ligne en écran déplié. |
 
 ## À faire — étapes principales
 1. **Couche Eau** (prochaine étape) : arrivées, vannes, appareils, évacuations ; même mécanique que l'électricité (`available: true`, symboles, libellés).
 2. **Comportement entre couches** : fond de plan en transparence, affichage de plusieurs couches à la fois, report logement ↔ pièce pour les éléments de couche (dont leur affichage dans le plan d'une pièce).
+
+## Points de vigilance (V032)
+- Bandeau du détail en écran déplié : règles CSS ajoutées dans `layout.css` sans avoir vu `components.css` (où sont les règles `.detail-bar*`) : à contrôler sur l'appareil, sinon fournir `components.css`.
+- Liens V031 : ceux créés avant V032 gardent leur nom de circuit mais leurs équipements sont « Hors circuit » ; à supprimer / recréer si besoin.
 
 ## Points de vigilance (V031)
 - `location.js` (non relu en V031) : vérifier que les objets restent masqués en vue liste sur la couche Électricité (si le test est `=== 'plan'`, passer à `!== 'objets'`).

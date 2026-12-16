@@ -1,8 +1,8 @@
 /*
   js/core/models.js — Application « MonAppart »
-  Version : V031
-  Horodatage : 2026-12-14 13:06 (heure de Paris)
-  Résumé : V031 : nœud de couche — champ facultatif « side » (mur de la case), nodeVariant, layerLimits, nodeSides. V030 : modèle v2 (plan.layers : nœuds et liens des couches Électricité/Eau), migrate v1 → v2, cleanLayers, validation des couches, newNode/newLink ; V024 : cleanOpenings.
+  Version : V032
+  Horodatage : 2026-12-15 20:59 (heure de Paris)
+  Résumé : V032 : circuits (nœud.circuits ; tableau et boîte de dérivation multi-circuits), prises 2P+T / 2P (« classique » devient 2P) / sortie de câble. V031 : champ « side » (mur de la case), nodeVariant, layerLimits, nodeSides. V030 : modèle v2 (plan.layers : nœuds et liens des couches Électricité/Eau), migrate v1 → v2, cleanLayers, validation des couches, newNode/newLink ; V024 : cleanOpenings.
 */
 (function () {
   'use strict';
@@ -118,22 +118,25 @@
 
   // ---------- Couches techniques (schemaVersion 2) ----------
   // plan.layers.<couche> = { nodes: [], links: [] }, posés sur la même grille (cols/rows) que les pièces.
-  //  - nœud : { id: 'nod_…', type, variant, side, row, col, label, note } : un élément placé dans la case (row, col).
+  //  - nœud : { id: 'nod_…', type, variant, side, circuits, row, col, label, note } : un équipement placé dans la case (row, col).
+  //    « circuits » : noms des circuits électriques auxquels il est rattaché ; [] = « Hors circuit ». Un équipement n'a qu'un circuit au plus,
+  //    sauf les types « multi » (tableau, boîte de dérivation) qui peuvent en avoir plusieurs.
   //    « side » : mur de la case contre lequel il est posé ('n' haut, 'e' droite, 's' bas, 'w' gauche) ; null = au centre de la case.
   //    Aucun rattachement explicite à une pièce : la pièce se déduit de la position dans le logement.
   //    « variant » précise le type quand il en a (prise : 'classique' | 'cable') ; null sinon.
-  //  - lien : { id: 'lnk_…', from, to, circuit } entre deux nœuds de la même couche (circuit : nom facultatif).
+  //  - lien : { id: 'lnk_…', from, to, circuit } entre deux nœuds de la même couche ; circuit = circuit commun aux deux extrémités ('' = hors circuit).
   // Une couche sans élément n'est pas enregistrée (comme « openings » sans ouverture).
   var LAYER_NODE_TYPES = {
     electricite: [
-      { id: 'tableau', label: 'Tableau \u00e9lectrique', variants: [] },
+      { id: 'tableau', label: 'Tableau \u00e9lectrique', variants: [], multi: true },
       { id: 'prise', label: 'Prise', variants: [
-        { id: 'classique', label: 'Prise classique' },
+        { id: 'p2t', label: 'Prise 2P+T' },
+        { id: 'p2', label: 'Prise 2P (sans terre)' },
         { id: 'cable', label: 'Sortie de c\u00e2ble' }
       ] },
       { id: 'interrupteur', label: 'Interrupteur', variants: [] },
       { id: 'luminaire', label: 'Point lumineux', variants: [] },
-      { id: 'derivation', label: 'Bo\u00eete de d\u00e9rivation', variants: [] }
+      { id: 'derivation', label: 'Bo\u00eete de d\u00e9rivation', variants: [], multi: true }
     ],
     eau: [
       { id: 'arrivee', label: 'Arriv\u00e9e d\u2019eau', variants: [] },
@@ -145,6 +148,10 @@
   var LAYER_MAX_COL = 39;   // plan.cols ≤ 40
   var LAYER_MAX_ROW = 59;   // plan.rows ≤ 60
   var SIDES = ['n', 'e', 's', 'w'];
+  var VARIANT_ALIASES = { classique: 'p2' };   // V032 : « prise classique » (V031) devient « prise 2P (sans terre) »
+  var NO_CIRCUIT = 'Hors circuit';
+  var CIRCUIT_MAX_LEN = 40;
+  var CIRCUITS_MAX = 20;
   var NODES_MAX = 500;
   var LINKS_MAX = 1000;
 
@@ -153,6 +160,35 @@
   function intIn(v, min, max) { return (typeof v === 'number' && v === Math.floor(v) && v >= min && v <= max) ? v : null; }
 
   function shortText(value, max) { var t = text(value); return t.length > max ? t.slice(0, max) : t; }
+
+  // Nom de circuit nettoyé ; '' = « Hors circuit » (nom vide ou égal à « Hors circuit »).
+  function cleanCircuitName(v) {
+    var t = text(v).replace(/\s+/g, ' ');
+    if (t.length > CIRCUIT_MAX_LEN) { t = t.slice(0, CIRCUIT_MAX_LEN).trim(); }
+    return normalizeText(t) === normalizeText(NO_CIRCUIT) ? '' : t;
+  }
+
+  // Clé de comparaison de deux noms de circuit (sans accent ni casse).
+  function circuitKey(v) { return normalizeText(cleanCircuitName(v)); }
+
+  // Liste de circuits nettoyée pour un type : sans doublon ni nom vide, un seul circuit sauf pour les types « multi ».
+  function cleanCircuits(t, list) {
+    var out = [];
+    var seen = Object.create(null);
+    (Array.isArray(list) ? list : []).forEach(function (c) {
+      var name = cleanCircuitName(c);
+      var key = normalizeText(name);
+      if (!name || seen[key]) { return; }
+      seen[key] = true;
+      out.push(name);
+    });
+    return out.slice(0, t.multi ? CIRCUITS_MAX : 1);
+  }
+
+  function nodeIsMulti(layerId, typeId) {
+    var t = findNodeType(layerId, typeId);
+    return !!(t && t.multi);
+  }
 
   function sideOf(v) { return SIDES.indexOf(v) >= 0 ? v : null; }
 
@@ -171,12 +207,15 @@
 
   function variantOk(t, v) {
     if (!t.variants.length) { return v === null; }
-    return t.variants.some(function (x) { return x.id === v; });
+    if (t.variants.some(function (x) { return x.id === v; })) { return true; }
+    var a = hasOwn(VARIANT_ALIASES, v) ? VARIANT_ALIASES[v] : null;      // ancien identifiant de variante : accepté (nettoyé au chargement)
+    return !!a && t.variants.some(function (x) { return x.id === a; });
   }
 
   // Variante demandée si elle existe pour ce type, sinon la première ; null si le type n'a pas de variante.
   function pickVariant(t, v) {
     if (!t.variants.length) { return null; }
+    if (typeof v === 'string' && hasOwn(VARIANT_ALIASES, v)) { v = VARIANT_ALIASES[v]; }
     return t.variants.some(function (x) { return x.id === v; }) ? v : t.variants[0].id;
   }
 
@@ -203,6 +242,7 @@
       type: t.id,
       variant: pickVariant(t, f.variant),
       side: sideOf(f.side),
+      circuits: cleanCircuits(t, f.circuits !== undefined ? f.circuits : (f.circuit ? [f.circuit] : [])),
       row: f.row,
       col: f.col,
       label: shortText(f.label, 60),
@@ -228,7 +268,7 @@
       var id = (typeof n.id === 'string' && n.id && !ids[n.id]) ? n.id : R.ids.generate('nod');
       ids[id] = true;
       out.push({
-        id: id, type: t.id, variant: pickVariant(t, n.variant), side: sideOf(n.side), row: row, col: col,
+        id: id, type: t.id, variant: pickVariant(t, n.variant), side: sideOf(n.side), circuits: cleanCircuits(t, n.circuits), row: row, col: col,
         label: shortText(n.label, 60), note: shortText(n.note, 500)
       });
     });
@@ -347,6 +387,13 @@
         if (!t) { errors.push('Type d\u2019\u00e9l\u00e9ment inconnu : ' + n.id + '.'); }
         else if (!variantOk(t, n.variant)) { errors.push('Variante invalide pour l\u2019\u00e9l\u00e9ment ' + n.id + '.'); }
         if (n.side !== undefined && n.side !== null && SIDES.indexOf(n.side) < 0) { errors.push('Mur invalide pour l\u2019\u00e9l\u00e9ment ' + n.id + '.'); }
+        if (n.circuits !== undefined) {
+          if (!Array.isArray(n.circuits) || n.circuits.some(function (c) { return typeof c !== 'string' || !c.trim(); })) {
+            errors.push('Circuits invalides pour l\u2019\u00e9l\u00e9ment ' + n.id + '.');
+          } else if (t && n.circuits.length > (t.multi ? CIRCUITS_MAX : 1)) {
+            errors.push('Trop de circuits pour l\u2019\u00e9l\u00e9ment ' + n.id + '.');
+          }
+        }
         if (intIn(n.row, 0, LAYER_MAX_ROW) === null || intIn(n.col, 0, LAYER_MAX_COL) === null) {
           errors.push('Position invalide pour l\u2019\u00e9l\u00e9ment ' + n.id + '.');
         }
@@ -431,6 +478,11 @@
     nodeTypes: nodeTypes,
     nodeLabel: nodeLabel,
     nodeVariant: nodeVariant,
+    nodeIsMulti: nodeIsMulti,
+    cleanCircuitName: cleanCircuitName,
+    circuitKey: circuitKey,
+    noCircuit: NO_CIRCUIT,
+    circuitsMax: CIRCUITS_MAX,
     nodeSides: SIDES,
     layerLimits: { nodes: NODES_MAX, links: LINKS_MAX },
     newNode: newNode,

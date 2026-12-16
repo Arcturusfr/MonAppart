@@ -1,8 +1,8 @@
 /*
-  css/layout.css — Application « Rangement »
-  Version : V022
-  Horodatage : 2026-11-25 22:05 (heure de Paris)
-  Résumé : V022 : survol des boutons de l'en-tête seulement à la souris, pas de focus au toucher ; marge sous le plan (barre des tâches).
+  css/layout.css — Application « MonAppart »
+  Version : V032
+  Horodatage : 2026-12-15 20:59 (heure de Paris)
+  Résumé : V032 : écran déplié — bandeau du volet détail (titre, navigation, commandes) sur une seule ligne et moins haut ; V022 : survol des boutons de l'en-tête seulement à la souris, pas de focus au toucher ; marge sous le plan (barre des tâches).
 */
 html, body { height: 100%; }
 
@@ -132,3 +132,13 @@ body {
 [data-panes="2"] .searchbar { order: 1; flex: 1; min-width: 0; padding: 0; background: none; border: 0; }
 [data-panes="2"] .app-header-start { order: 0; }
 [data-panes="2"] .app-header-end { order: 2; margin-left: auto; }
+
+/* V032 : écran déplié — le bandeau du volet détail tient sur une seule ligne : titre à gauche, puis les 3 boutons de navigation
+   (arborescence, niveau supérieur / inférieur), puis — séparés — les autres commandes (Actions, Liste / Plan, Agrandir, Modifier). */
+html[data-panes="2"] .detail-bar { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--space-4); padding-top: var(--space-1); padding-bottom: var(--space-1); }
+html[data-panes="2"] .detail-bar > .detail-bar-left { flex: 1 1 auto; min-width: 0; }
+html[data-panes="2"] .detail-bar > .detail-bar-tools,
+html[data-panes="2"] .detail-bar > .detail-bar-views { flex: none; width: auto; margin: 0; }
+html[data-panes="2"] .detail-bar > .detail-bar-views { margin-left: var(--space-3); }
+html[data-panes="2"] .detail-bar .detail-bar-tools-row,
+html[data-panes="2"] .detail-bar .detail-group { flex-wrap: nowrap; }

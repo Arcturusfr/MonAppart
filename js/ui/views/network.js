@@ -1,8 +1,8 @@
 /*
   js/ui/views/network.js — Application « MonAppart »
-  Version : V031
-  Horodatage : 2026-12-14 13:06 (heure de Paris)
-  Résumé : création — calque SVG des éléments et liens d'une couche technique (Électricité) sur le plan du logement : symboles, éléments superposés regroupés côte à côte le long du mur, repères d'alignement de l'élément sélectionné ; mode « Modifier » et panneau de réglage.
+  Version : V032
+  Horodatage : 2026-12-15 20:59 (heure de Paris)
+  Résumé : V032 : panneau compact (liste déroulante des équipements, aide ⓘ, champ Circuit avec liste des circuits existants, alertes et choix de circuit à la liaison), prises 2P+T / 2P / sortie de câble, équipements d'un même cartouche plus espacés. V031 : création — calque SVG des éléments et liens d'une couche technique sur le plan du logement.
 */
 (function () {
   'use strict';
@@ -12,10 +12,11 @@
   var NS = 'http://www.w3.org/2000/svg';
   var SYM = 9;          // rayon d'un symbole (px)
   var INSET = 13;       // retrait du centre d'un symbole contre un mur (px) : le symbole touche le mur sans le recouvrir
-  var HITR = 17;        // rayon de la zone tactile d'un élément (px)
-  var STEP = 22;        // écart entre éléments superposés (px) ; MIN_STEP quand la place manque
-  var MIN_STEP = 14;
-  var EDGE_MAX = 18;    // épaisseur de la zone « mur » d'une case (px) : un appui dedans pose l'élément contre ce mur
+  var HITR = 16;        // rayon de la zone tactile d'un équipement (px)
+  var STEP = 34;        // écart entre équipements d'un même emplacement (px) ; MIN_STEP quand la place manque
+  var MIN_STEP = 25;
+  var PILL_PAD = SYM + 8;   // marge du cartouche autour des symboles (px)
+  var EDGE_MAX = 18;    // épaisseur de la zone « mur » d'une case (px) : un appui dedans pose l'équipement contre ce mur
 
   function s(tag, attrs) {
     var n = document.createElementNS(NS, tag);
@@ -55,7 +56,7 @@
     return { row: row, col: col, side: d[0][1] <= edge ? d[0][0] : null };
   }
 
-  // Centre du symbole du i-ème des `cnt` éléments d'un même emplacement (case + mur) : ils sont répartis côte à côte le long du mur
+  // Centre du symbole du i-ème des `cnt` équipements d'un même emplacement (case + mur) : ils sont répartis côte à côte le long du mur
   // (ou en ligne au centre de la case), pour qu'une prise et un interrupteur posés au même endroit restent visibles tous les deux.
   function place(m, n, i, cnt) {
     var x0 = m.x[n.col], w = m.w[n.col], y0 = m.y[n.row], h = m.h[n.row];
@@ -70,20 +71,27 @@
     return { x: cx + off, y: cy };
   }
 
-  // Symbole d'un élément, centré en (0, 0).
+  // Symbole d'un équipement, centré en (0, 0).
   function symbol(n) {
     var g = s('g', { 'class': 'net-symbol' });
     function add(tag, attrs) { g.appendChild(s(tag, attrs)); }
+    function slots() {
+      add('line', { 'class': 'net-sym-line', x1: -3, y1: -4.5, x2: -3, y2: 2 });
+      add('line', { 'class': 'net-sym-line', x1: 3, y1: -4.5, x2: 3, y2: 2 });
+    }
     if (n.type === 'tableau') {
       add('rect', { 'class': 'net-sym-fill', x: -9, y: -9, width: 18, height: 18, rx: 2 });
       add('polyline', { 'class': 'net-sym-white', points: '2,-6 -3,1 1,1 -2,6' });
     } else if (n.type === 'prise' && n.variant === 'cable') {
       add('polygon', { 'class': 'net-sym', points: '0,-10 10,0 0,10 -10,0' });
       add('circle', { 'class': 'net-sym-fill', r: 2.5 });
-    } else if (n.type === 'prise') {
+    } else if (n.type === 'prise' && n.variant === 'p2t') {        // 2P+T : deux broches et le contact de terre
       add('circle', { 'class': 'net-sym', r: 8.5 });
-      add('line', { 'class': 'net-sym-line', x1: -3, y1: -3.5, x2: -3, y2: 3.5 });
-      add('line', { 'class': 'net-sym-line', x1: 3, y1: -3.5, x2: 3, y2: 3.5 });
+      slots();
+      add('line', { 'class': 'net-sym-line', x1: -4, y1: 5.2, x2: 4, y2: 5.2 });
+    } else if (n.type === 'prise') {                                // 2P (sans terre) : deux broches
+      add('circle', { 'class': 'net-sym', r: 8.5 });
+      slots();
     } else if (n.type === 'interrupteur') {
       add('circle', { 'class': 'net-sym-fill', r: 4.5 });
       add('line', { 'class': 'net-sym-line', x1: 3, y1: -3, x2: 9, y2: -9 });
@@ -104,9 +112,38 @@
     return R.models.nodeLabel(layerId, n.type, n.variant) + (n.label ? ' \u00ab ' + n.label + ' \u00bb' : '');
   }
 
+  function circuitText(n) {
+    return n.circuits && n.circuits.length ? n.circuits.join(', ') : R.models.noCircuit;
+  }
+
   // ---------- gestes ----------
 
-  // Appui sur le plan : déplace l'élément sélectionné (mode « Déplacer »), referme la sélection, ou pose un élément du type choisi.
+  // Exécute une action sur les circuits : `call(force, circuit)` renvoie le résultat du module de données.
+  // { confirm } ouvre une alerte (« Changer de circuit ? ») puis rejoue l'action avec force ; { choose } ouvre un menu pour choisir le circuit.
+  function settle(cfg, call, anchor, title, confirmLabel, circuit) {
+    var r = call(false, circuit);
+    if (r.ok) { return; }
+    if (r.choose) {
+      R.ui.components.contextmenu.open({
+        anchor: anchor, title: 'Circuit du lien', subtitle: 'Choisissez le circuit commun', label: 'Circuit', level: 'racine',
+        items: r.choose.circuits.map(function (c) { return { label: c, run: function () { settle(cfg, call, anchor, title, confirmLabel, c); } }; })
+      });
+      return;
+    }
+    if (r.confirm) {
+      R.ui.components.dialog.confirm({
+        title: title, message: r.confirm.message, confirmLabel: confirmLabel,
+        onConfirm: function () {
+          var r2 = call(true, circuit);
+          return r2.ok ? { ok: true } : { ok: false, error: r2.error || 'Action impossible.' };
+        }
+      });
+      return;
+    }
+    cfg.fail(r.error);
+  }
+
+  // Appui sur le plan : déplace l'équipement sélectionné (mode « Déplacer »), referme la sélection, ou pose un équipement du type choisi.
   function tapPad(cfg, spot) {
     var N = R.features.network;
     if (cfg.selected && cfg.moving) {
@@ -117,22 +154,23 @@
     }
     if (cfg.selected && cfg.linking) { cfg.setLinking(false); return; }
     if (cfg.selected) { cfg.select(null); return; }       // un appui à vide referme la sélection : pas de pose par erreur
-    var res = N.create(cfg.layerId, { type: cfg.tool.type, variant: cfg.tool.variant, row: spot.row, col: spot.col, side: spot.side });
+    var res = N.create(cfg.layerId, { type: cfg.tool.type, variant: cfg.tool.variant, circuit: cfg.circuit, row: spot.row, col: spot.col, side: spot.side });
     if (!res.ok) { cfg.fail(res.error); }
   }
 
-  // Appui sur un élément : le relie / délie de l'élément sélectionné (mode « Relier »), sinon le sélectionne.
-  function tapNode(cfg, id) {
+  // Appui sur un équipement : le relie / délie de l'équipement sélectionné (mode « Relier »), sinon le sélectionne.
+  function tapNode(cfg, id, anchor) {
     var N = R.features.network;
     if (cfg.linking && cfg.selected && id !== cfg.selected) {
-      var r = N.toggleLink(cfg.layerId, cfg.selected, id, cfg.circuit);
-      if (!r.ok) { cfg.fail(r.error); }
+      var from = cfg.selected;
+      settle(cfg, function (force, circuit) { return N.connect(cfg.layerId, from, id, { force: force, circuit: circuit }); },
+        anchor, 'Changer de circuit ?', 'Changer le circuit');
       return;
     }
     cfg.select(id);
   }
 
-  // Dessine les éléments de la couche `cfg.layerId` sur le cadre `body` du plan du logement.
+  // Dessine les équipements de la couche `cfg.layerId` sur le cadre `body` du plan du logement.
   // cfg : { layerId, active, selected, moving, linking, tool, circuit, select(id), fail(message), … }
   function attach(wrap, body, cfg) {
     var grid = body.querySelector('.furn-grid[data-zone="body"]');
@@ -160,7 +198,7 @@
       R.models.nodeTypes(cfg.layerId).forEach(function (t, i) { typeIdx[t.id] = i; });
       var nodes = N.list(cfg.layerId).filter(function (n) { return n.row < m.L && n.col < m.C; });
 
-      // Éléments au même endroit (case + mur) : répartis côte à côte, regroupés dans un cartouche.
+      // Équipements au même endroit (case + mur) : répartis côte à côte, regroupés dans un cartouche.
       var groups = Object.create(null), keys = [], pos = Object.create(null);
       nodes.forEach(function (n) {
         var k = n.row + '|' + n.col + '|' + (n.side || 'c');
@@ -172,16 +210,16 @@
         var arr = groups[k].sort(function (a, b) { return ((typeIdx[a.type] || 0) - (typeIdx[b.type] || 0)) || (a.id < b.id ? -1 : 1); });
         arr.forEach(function (n, i) { pos[n.id] = place(m, n, i, arr.length); });
         if (arr.length > 1) {
-          var p0 = pos[arr[0].id], p1 = pos[arr[arr.length - 1].id], pad = SYM + 3;
+          var p0 = pos[arr[0].id], p1 = pos[arr[arr.length - 1].id];
           pills.appendChild(s('rect', {
-            'class': 'net-group', x: Math.min(p0.x, p1.x) - pad, y: Math.min(p0.y, p1.y) - pad,
-            width: Math.abs(p1.x - p0.x) + 2 * pad, height: Math.abs(p1.y - p0.y) + 2 * pad, rx: pad
+            'class': 'net-group', x: Math.min(p0.x, p1.x) - PILL_PAD, y: Math.min(p0.y, p1.y) - PILL_PAD,
+            width: Math.abs(p1.x - p0.x) + 2 * PILL_PAD, height: Math.abs(p1.y - p0.y) + 2 * PILL_PAD, rx: PILL_PAD
           }));
         }
       });
 
       var sel = cfg.active && cfg.selected ? pos[cfg.selected] : null;
-      if (sel) {        // repères d'alignement : ce qui est sur la même verticale ou la même horizontale que l'élément sélectionné saute aux yeux
+      if (sel) {        // repères d'alignement : ce qui est sur la même verticale ou la même horizontale que l'équipement sélectionné saute aux yeux
         svg.appendChild(s('line', { 'class': 'net-guide', x1: sel.x, y1: 0, x2: sel.x, y2: m.H }));
         svg.appendChild(s('line', { 'class': 'net-guide', x1: 0, y1: sel.y, x2: m.W, y2: sel.y }));
       }
@@ -210,7 +248,7 @@
           'data-node': n.id, 'data-type': n.type, 'data-variant': n.variant || ''
         });
         var title = s('title', {});
-        title.textContent = nodeText(cfg.layerId, n) + ' \u2014 ' + N.describe(n);
+        title.textContent = nodeText(cfg.layerId, n) + ' \u2014 ' + N.describe(n) + ' \u2014 ' + circuitText(n);
         g.appendChild(title);
         g.appendChild(symbol(n));
         if (isSel) {
@@ -228,24 +266,24 @@
       if (cfg.active) {
         var hits = s('g', { 'class': 'net-hits' });
         var pad = s('rect', { 'class': 'net-pad', x: 0, y: 0, width: m.W, height: m.H });
-        function spotOf(ev) {
+        var spotOf = function (ev) {
           var r = svg.getBoundingClientRect();
           return spotAt(m, ev.clientX - r.left, ev.clientY - r.top);
-        }
+        };
         pad.addEventListener('click', function (ev) { tapPad(cfg, spotOf(ev)); });
         hits.appendChild(pad);
         nodes.forEach(function (n) {
           var p = pos[n.id];
           var h = s('circle', {
             'class': 'net-hit', cx: p.x, cy: p.y, r: HITR, role: 'button', tabindex: '0', 'data-hit': n.id,
-            'aria-label': nodeText(cfg.layerId, n) + ', ' + N.describe(n)
+            'aria-label': nodeText(cfg.layerId, n) + ', ' + N.describe(n) + ', ' + circuitText(n)
           });
-          h.addEventListener('click', function (ev) { if (cfg.moving) { tapPad(cfg, spotOf(ev)); } else { tapNode(cfg, n.id); } });
+          h.addEventListener('click', function (ev) { if (cfg.moving) { tapPad(cfg, spotOf(ev)); } else { tapNode(cfg, n.id, h); } });
           h.addEventListener('keydown', function (ev) {
-            if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); tapNode(cfg, n.id); return; }
+            if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); tapNode(cfg, n.id, h); return; }
             var dr = ev.key === 'ArrowUp' ? -1 : (ev.key === 'ArrowDown' ? 1 : 0);
             var dc = ev.key === 'ArrowLeft' ? -1 : (ev.key === 'ArrowRight' ? 1 : 0);
-            if (dr || dc) {        // flèches : décale l'élément d'une case (même mur)
+            if (dr || dc) {        // flèches : décale l'équipement d'une case (même mur)
               ev.preventDefault();
               var r = N.move(cfg.layerId, n.id, n.row + dr, n.col + dc, n.side);
               if (!r.ok) { cfg.fail(r.error); }
@@ -274,97 +312,208 @@
     return button(label, 'secondary', onclick, Object.assign({ 'aria-pressed': on ? 'true' : 'false' }, attrs || {}));
   }
 
-  function row(children) { return el('div', { class: 'opn-row' }, children.filter(Boolean)); }
+  function row(children, cls) { return el('div', { class: 'opn-row' + (cls ? ' ' + cls : '') }, children.filter(Boolean)); }
 
-  function text(str, id) { return el('p', { class: 'furn-sel-text opn-grow', id: id || null }, [str]); }
+  // Équipements proposés : un choix par type, ou par variante quand le type en a (ex. prise 2P+T / 2P / sortie de câble).
+  function equipChoices(layerId) {
+    var out = [];
+    R.models.nodeTypes(layerId).forEach(function (t) {
+      if (t.variants.length) {
+        t.variants.forEach(function (v) { out.push({ value: t.id + ':' + v.id, type: t.id, variant: v.id, label: v.label }); });
+      } else {
+        out.push({ value: t.id + ':', type: t.id, variant: null, label: t.label });
+      }
+    });
+    return out;
+  }
 
-  // cfg : { layerId, selected, moving, linking, tool: { type, variant }, circuit, select(id), setTool(type, variant), setMoving(b), setLinking(b), setCircuit(v), fail(message), end() }
+  // Liste déroulante des équipements (liste native du téléphone).
+  function equipSelect(layerId, type, variant, onPick) {
+    var choices = equipChoices(layerId);
+    var select = el('select', { id: 'net-equip', class: 'opn-select opn-grow net-equip', 'aria-label': '\u00c9quipement' }, choices.map(function (c) {
+      return el('option', { value: c.value }, [c.label]);
+    }));
+    select.value = type + ':' + (variant || '');
+    select.addEventListener('change', function () {
+      var c = choices.filter(function (x) { return x.value === select.value; })[0];
+      if (c) { onPick(c.type, c.variant); }
+    });
+    return select;
+  }
+
+  // Bouton ⓘ : l'explication s'affiche dans une info-bulle non modale.
+  function infoButton(layerId, lines) {
+    var layer = R.layers.get(layerId);
+    var btn = el('button', {
+      class: 'info-btn', type: 'button', id: 'net-info', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-label': 'Aide', title: 'Aide'
+    }, [el('span', { class: 'info-glyph', 'aria-hidden': 'true' }, ['i'])]);
+    btn.addEventListener('click', function () {
+      R.ui.components.bubble.toggle({ anchor: btn, title: 'Modifier : ' + (layer ? layer.label : ''), label: 'Aide', level: 'racine', lines: lines });
+    });
+    return btn;
+  }
+
+  // Champ « Circuit » : touchez-le pour choisir parmi les circuits déjà créés (ou « Hors circuit »), ou saisissez un nouveau nom.
+  // o : { value, placeholder, label, exclude?: string[], allowNone?: bool, commit(value) }
+  function circuitField(cfg, o) {
+    var N = R.features.network;
+    var input = el('input', {
+      type: 'text', class: 'net-input', maxlength: '40', placeholder: o.placeholder, 'aria-label': o.label,
+      autocomplete: 'off', role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'false'
+    });
+    input.value = o.value || '';
+    var box = el('div', { class: 'net-suggest', role: 'listbox' });
+    box.hidden = true;
+    var wrap = el('div', { class: 'net-circuit opn-grow' }, [input, box]);
+    var typed = false, timer = null;
+
+    function choices() {
+      var q = R.models.circuitKey(input.value);
+      var names = N.circuits(cfg.layerId).filter(function (n) {
+        return !(o.exclude || []).some(function (e) { return R.models.circuitKey(e) === R.models.circuitKey(n); });
+      });
+      if (typed && q) { names = names.filter(function (n) { return R.models.circuitKey(n).indexOf(q) >= 0; }); }
+      var none = o.allowNone && (!typed || !q || R.models.normalizeText(R.models.noCircuit).indexOf(q) >= 0);   // « Hors circuit » reste proposé sauf si la saisie en cours ne lui ressemble pas
+      return (none ? [''] : []).concat(names);
+    }
+    function hide() { box.hidden = true; input.setAttribute('aria-expanded', 'false'); }
+    function pick(name) { input.value = name; hide(); o.commit(name); }
+    function show() {
+      while (box.firstChild) { box.removeChild(box.firstChild); }
+      var list = choices();
+      if (!list.length) { hide(); return; }
+      list.forEach(function (name) {
+        var b = el('button', { type: 'button', class: 'net-suggest-item', role: 'option' }, [name || R.models.noCircuit]);
+        b.addEventListener('mousedown', function (ev) { ev.preventDefault(); });     // garde le focus dans le champ jusqu'au clic
+        b.addEventListener('click', function () { pick(name); });
+        box.appendChild(b);
+      });
+      // Liste ancrée au-dessus du champ (le panneau est au bas de l'écran), hors du panneau pour ne pas être rognée.
+      if (input.getBoundingClientRect) {
+        var r = input.getBoundingClientRect();
+        box.style.left = Math.max(0, r.left) + 'px';
+        box.style.width = Math.max(120, r.width) + 'px';
+        box.style.bottom = Math.max(0, (window.innerHeight || 0) - r.top + 2) + 'px';
+      }
+      box.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+    }
+
+    input.addEventListener('focus', function () { typed = false; show(); });
+    input.addEventListener('click', function () { if (box.hidden) { typed = false; show(); } });
+    input.addEventListener('input', function () { typed = true; show(); });
+    input.addEventListener('blur', function () { clearTimeout(timer); timer = setTimeout(hide, 150); });
+    input.addEventListener('change', function () { o.commit(input.value); });
+    input.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); input.blur(); }
+      else if (ev.key === 'Escape') { hide(); }
+    });
+    return { node: wrap, input: input };
+  }
+
+  // cfg : { layerId, selected, moving, linking, tool: { type, variant }, circuit, select(id), setTool(type, variant), setMoving(b), setLinking(b), setNewCircuit(v), fail(message), end() }
   function panel(cfg) {
     var N = R.features.network;
     var plural = R.ui.dom.plural;
-    var types = R.models.nodeTypes(cfg.layerId);
     var done = button('Terminer', '', function () { cfg.end(); }, { id: 'net-done' });
     var node = cfg.selected ? N.find(cfg.layerId, cfg.selected) : null;
-    function def(id) { return types.filter(function (t) { return t.id === id; })[0] || null; }
     var attrs = { class: 'furn-sel opn-panel net-panel', id: 'net-panel', role: 'group' };
 
+    // ----- aucun équipement sélectionné : choix de l'équipement à poser et de son circuit -----
     if (!node) {
-      var tool = def(cfg.tool.type) || types[0];
-      var count = N.list(cfg.layerId).length;
-      var rows = [row([
-        text('Touchez le plan pour poser : ' + R.models.nodeLabel(cfg.layerId, tool.id, cfg.tool.variant).toLowerCase() +
-          ' (contre un mur, ou au centre d\u2019une case). Touchez un \u00e9l\u00e9ment pour le modifier.' +
-          (count ? ' ' + plural(count, '\u00e9l\u00e9ment', '\u00e9l\u00e9ments') + '.' : '')),
-        done
-      ])];
-      rows.push(row(types.map(function (t) {
-        return pressed(t.label, t.id === tool.id, function () {
-          cfg.setTool(t.id, R.models.nodeVariant(cfg.layerId, t.id, t.id === tool.id ? cfg.tool.variant : null));
-        }, { 'data-type': t.id });
-      })));
-      if (tool.variants.length) {
-        rows.push(row(tool.variants.map(function (v) {
-          return pressed(v.label, v.id === cfg.tool.variant, function () { cfg.setTool(tool.id, v.id); }, { 'data-variant': v.id });
-        })));
-      }
-      attrs['aria-label'] = '\u00c9l\u00e9ments \u00e0 poser';
-      return el('div', attrs, rows);
+      var tool = equipChoices(cfg.layerId).filter(function (c) { return c.type === cfg.tool.type && c.variant === (cfg.tool.variant || null); })[0] || equipChoices(cfg.layerId)[0];
+      var helpPalette = [
+        'Choisissez l\u2019\u00e9quipement dans la liste, puis touchez le plan : pr\u00e8s d\u2019un bord, il se pose contre ce mur ; au milieu d\u2019une case, il se pose au centre.',
+        'Circuit (facultatif) : touchez le champ pour choisir un circuit d\u00e9j\u00e0 cr\u00e9\u00e9 ou saisir un nouveau nom. Sans circuit, l\u2019\u00e9quipement est \u00ab ' + R.models.noCircuit + ' \u00bb.',
+        'Touchez un \u00e9quipement du plan pour le modifier, le d\u00e9placer, le relier ou le supprimer.',
+        '\u00ab Terminer \u00bb ferme le mode de modification.'
+      ];
+      var cf = circuitField(cfg, {
+        value: cfg.circuit, placeholder: 'Circuit (' + R.models.noCircuit + ')', label: 'Circuit du prochain \u00e9quipement', allowNone: true,
+        commit: function (v) { cfg.setNewCircuit(v); }
+      });
+      attrs['aria-label'] = '\u00c9quipements \u00e0 poser';
+      return el('div', attrs, [
+        row([equipSelect(cfg.layerId, tool.type, tool.variant, function (t, v) { cfg.setTool(t, v); }), infoButton(cfg.layerId, helpPalette), done]),
+        row([cf.node])
+      ]);
     }
 
+    // ----- équipement sélectionné -----
     function apply(patch) {
       var r = N.update(cfg.layerId, node.id, patch);
       if (!r.ok) { cfg.fail(r.error); }
     }
-    var d = def(node.type);
+    var multi = N.isMulti(cfg.layerId, node);
     var nLinks = N.linksOf(cfg.layerId, node.id).length;
-    var line;
-    if (cfg.moving) { line = 'Touchez le plan o\u00f9 placer l\u2019\u00e9l\u00e9ment (contre un mur, ou au centre d\u2019une case).'; }
-    else if (cfg.linking) { line = 'Touchez un autre \u00e9l\u00e9ment pour le relier \u00e0 celui-ci (ou pour supprimer le lien).'; }
-    else { line = nodeText(cfg.layerId, node) + ' \u2014 ' + N.describe(node) + (nLinks ? ' ; ' + plural(nLinks, 'lien', 'liens') : '') + '.'; }
+    var helpSel = [
+      nodeText(cfg.layerId, node) + ' \u2014 ' + N.describe(node) + ' \u2014 circuit : ' + circuitText(node) + (nLinks ? ' \u2014 ' + plural(nLinks, 'lien', 'liens') : '') + '.',
+      'D\u00e9placer : touchez ensuite le nouvel emplacement sur le plan (contre un mur, ou au centre d\u2019une case).',
+      'Relier : touchez ensuite l\u2019\u00e9quipement \u00e0 relier. Les deux \u00e9quipements doivent \u00eatre sur le m\u00eame circuit ; un second appui sur un \u00e9quipement d\u00e9j\u00e0 reli\u00e9 supprime le lien.',
+      'Un appui sur le plan, hors \u00e9quipement, referme la s\u00e9lection (bouton \u00ab Retour \u00bb).'
+    ];
+    if (multi) { helpSel.push('Un tableau ou une bo\u00eete de d\u00e9rivation peut \u00eatre rattach\u00e9 \u00e0 plusieurs circuits : saisissez un nom pour en ajouter un, touchez un circuit pour le retirer.'); }
 
-    var rows2 = [row([
-      text(line, 'net-text'),
+    var rows = [row([
+      equipSelect(cfg.layerId, node.type, node.variant, function (t, v) { apply({ type: t, variant: v }); }),
+      infoButton(cfg.layerId, helpSel),
+      done
+    ])];
+
+    if (cfg.moving || cfg.linking) {
+      rows.push(row([el('p', { class: 'furn-sel-text opn-grow net-hint', id: 'net-hint' }, [
+        cfg.moving ? 'Touchez le nouvel emplacement.' : 'Touchez l\u2019\u00e9quipement \u00e0 relier.'
+      ])]));
+    } else {
+      var name = el('input', { type: 'text', id: 'net-name', class: 'net-input opn-grow', maxlength: '60', placeholder: 'Nom (facultatif)', 'aria-label': 'Nom de l\u2019\u00e9quipement' });
+      name.value = node.label || '';
+      name.addEventListener('change', function () { apply({ label: name.value }); });
+
+      var cur = (node.circuits || [])[0] || '';
+      var cf2;
+      if (multi) {
+        cf2 = circuitField(cfg, {
+          value: '', placeholder: 'Ajouter un circuit', label: 'Ajouter un circuit \u00e0 cet \u00e9quipement', exclude: node.circuits || [],
+          commit: function (v) {
+            if (!R.models.cleanCircuitName(v)) { return; }
+            settle(cfg, function (force) { return N.addCircuit(cfg.layerId, node.id, v, force); }, cf2.input, 'Ajouter le circuit ?', 'Ajouter');
+          }
+        });
+      } else {
+        cf2 = circuitField(cfg, {
+          value: cur, placeholder: 'Circuit (' + R.models.noCircuit + ')', label: 'Circuit de l\u2019\u00e9quipement', allowNone: true,
+          commit: function (v) {
+            if (R.models.circuitKey(v) === R.models.circuitKey(cur)) { return; }
+            var attempt = N.setCircuit(cfg.layerId, node.id, v, false);
+            if (attempt.confirm) { cf2.input.value = cur; }          // si l'alerte est refusée, le champ garde le circuit actuel
+            settle(cfg, function (force) { return N.setCircuit(cfg.layerId, node.id, v, force); }, cf2.input, 'Changer de circuit ?', 'Changer le circuit');
+          }
+        });
+      }
+      rows.push(row([name, cf2.node]));
+
+      if (multi && (node.circuits || []).length) {
+        rows.push(row(node.circuits.map(function (c) {
+          return button(c + ' \u2715', 'secondary', function () {
+            settle(cfg, function (force) { return N.removeCircuit(cfg.layerId, node.id, c, force); }, null, 'Retirer le circuit ?', 'Retirer');
+          }, { 'aria-label': 'Retirer le circuit ' + c, 'data-circuit': c, 'class': 'button button--secondary net-chip' });
+        }), 'net-chips'));
+      }
+    }
+
+    rows.push(row([
+      pressed('D\u00e9placer', !!cfg.moving, function () { cfg.setMoving(!cfg.moving); }, { id: 'net-move', 'aria-label': 'D\u00e9placer l\u2019\u00e9quipement : touchez ensuite le nouvel emplacement' }),
+      pressed('Relier', !!cfg.linking, function () { cfg.setLinking(!cfg.linking); }, { id: 'net-link', 'aria-label': 'Relier \u00e0 un autre \u00e9quipement' }),
       button('Supprimer', 'danger-outline', function () {
         cfg.select(null);
         var r = N.remove(cfg.layerId, node.id);
         if (!r.ok) { cfg.fail(r.error); }
-      }, { id: 'net-delete', 'aria-label': 'Supprimer l\u2019\u00e9l\u00e9ment et ses liens' }),
-      done
-    ])];
+      }, { id: 'net-delete', 'aria-label': 'Supprimer l\u2019\u00e9quipement et ses liens' }),
+      button('Retour', 'secondary', function () { cfg.select(null); }, { id: 'net-back', 'aria-label': 'Fermer la s\u00e9lection' })
+    ]));
 
-    var select = el('select', { id: 'net-type', class: 'opn-select', 'aria-label': 'Type d\u2019\u00e9l\u00e9ment' }, types.map(function (t) {
-      return el('option', { value: t.id }, [t.label]);
-    }));
-    select.value = node.type;
-    select.addEventListener('change', function () { apply({ type: select.value }); });
-    var kind = [select];
-    if (d && d.variants.length) {
-      d.variants.forEach(function (v) {
-        kind.push(pressed(v.label, v.id === node.variant, function () { apply({ variant: v.id }); }, { 'data-variant': v.id }));
-      });
-    }
-    rows2.push(row(kind));
-
-    var name = el('input', { type: 'text', id: 'net-name', class: 'net-input opn-grow', maxlength: '60', placeholder: 'Nom (facultatif)', 'aria-label': 'Nom de l\u2019\u00e9l\u00e9ment' });
-    name.value = node.label || '';
-    name.addEventListener('change', function () { apply({ label: name.value }); });
-    rows2.push(row([name]));
-
-    var last = [
-      pressed('D\u00e9placer', !!cfg.moving, function () { cfg.setMoving(!cfg.moving); }, { id: 'net-move', 'aria-label': 'D\u00e9placer l\u2019\u00e9l\u00e9ment : touchez ensuite le nouvel emplacement' }),
-      pressed('Relier', !!cfg.linking, function () { cfg.setLinking(!cfg.linking); }, { id: 'net-link', 'aria-label': 'Relier \u00e0 un autre \u00e9l\u00e9ment (circuit)' })
-    ];
-    if (cfg.linking) {
-      var circuit = el('input', { type: 'text', id: 'net-circuit', class: 'net-input opn-grow', maxlength: '60', placeholder: 'Circuit (facultatif)', 'aria-label': 'Nom du circuit' });
-      circuit.value = cfg.circuit || '';
-      circuit.addEventListener('input', function () { cfg.setCircuit(circuit.value); });
-      last.push(circuit);
-    }
-    last.push(button('Retour', 'secondary', function () { cfg.select(null); }, { id: 'net-back', 'aria-label': 'Fermer la s\u00e9lection' }));
-    rows2.push(row(last));
-
-    attrs['aria-label'] = '\u00c9l\u00e9ment s\u00e9lectionn\u00e9';
-    return el('div', attrs, rows2);
+    attrs['aria-label'] = '\u00c9quipement s\u00e9lectionn\u00e9';
+    return el('div', attrs, rows);
   }
 
   R.ns('ui.views').network = { attach: attach, panel: panel };

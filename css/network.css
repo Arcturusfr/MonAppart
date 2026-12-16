@@ -1,8 +1,8 @@
 /*
   css/network.css — Application « MonAppart »
-  Version : V031
-  Horodatage : 2026-12-14 13:06 (heure de Paris)
-  Résumé : création — calque des éléments et liens des couches techniques (Électricité) : symboles, cartouches d'éléments superposés, repères d'alignement, champs du panneau.
+  Version : V032
+  Horodatage : 2026-12-15 20:59 (heure de Paris)
+  Résumé : V032 : liste de suggestions des circuits, pastilles de circuits, indication de mode ; V031 : création — calque des éléments et liens des couches techniques (Électricité) : symboles, cartouches d'éléments superposés, repères d'alignement, champs du panneau.
 */
 
 /* Le calque se superpose à celui des ouvertures (z-index 3) ; il ne capte les appuis qu'en mode « Modifier » */
@@ -36,3 +36,14 @@
 .net-input { min-height: var(--tap); min-width: 0; padding: 0 var(--space-2); border: 1px solid var(--muted); border-radius: var(--radius); background: #FFFFFF; color: var(--ink); font: inherit; }
 .net-panel .opn-select { max-width: 100%; }
 .furn-net-hint { margin: var(--space-1) 0; }
+
+/* V032 : champ « Circuit » et liste des circuits existants (ancrée au-dessus du champ, en position fixe pour ne pas être rognée par le panneau) */
+.net-circuit { position: relative; }
+.net-suggest { position: fixed; z-index: 60; max-height: 40vh; overflow-y: auto; display: flex; flex-direction: column; background: #FFFFFF; border: 1px solid var(--muted); border-radius: var(--radius); box-shadow: 0 6px 20px rgba(22, 34, 42, 0.3); }
+.net-suggest[hidden] { display: none; }
+.net-suggest-item { min-height: var(--tap); padding: 0 var(--space-3); border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.net-suggest-item + .net-suggest-item { border-top: 1px solid var(--line); }
+@media (hover: hover) { .net-suggest-item:hover { background: var(--surface-2, #EEF2F4); } }
+.net-equip { min-width: 0; }
+.net-hint { margin: 0; }
+.net-panel .net-chip { min-height: 36px; padding: 0 var(--space-2); }

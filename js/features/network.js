@@ -1,8 +1,8 @@
 /*
   js/features/network.js — Application « MonAppart »
-  Version : V031
-  Horodatage : 2026-12-14 13:06 (heure de Paris)
-  Résumé : création — édition des éléments (nœuds) et des liens des couches techniques (Électricité, plus tard Eau) : ajout, modification, déplacement, suppression avec ses liens, liens / circuits.
+  Version : V032
+  Horodatage : 2026-12-15 20:59 (heure de Paris)
+  Résumé : V032 : circuits — rattachement des équipements (« Hors circuit » par défaut ; tableau et boîte de dérivation multi-circuits), liaison refusée entre circuits différents (`connect`), changement de circuit avec les équipements reliés. V031 : création — nœuds et liens des couches techniques.
 */
 (function () {
   'use strict';
@@ -12,19 +12,24 @@
   var WALLS = { n: 'mur du haut', e: 'mur de droite', s: 'mur du bas', w: 'mur de gauche' };
 
   function F() { return R.features.furniture; }
+  function M() { return R.models; }
   function fail(error) { return { ok: false, error: error }; }
-  function known(layerId) { return R.models.layerIds().indexOf(layerId) >= 0; }
+  function known(layerId) { return M().layerIds().indexOf(layerId) >= 0; }
+  function gone() { return fail('Cet \u00e9quipement n\u2019existe plus.'); }
+  function plural(n, one, many) { return n + ' ' + (n > 1 ? many : one); }
 
   // ---------- lecture ----------
 
   function list(layerId) { return known(layerId) ? R.store.layerData(layerId).nodes : []; }
   function links(layerId) { return known(layerId) ? R.store.layerData(layerId).links : []; }
   function find(layerId, id) { return list(layerId).filter(function (n) { return n.id === id; })[0] || null; }
+  function isMulti(layerId, node) { return M().nodeIsMulti(layerId, node.type); }
+  function circuitsOf(node) { return node.circuits || []; }
 
-  // Liens (de la couche) qui touchent l'élément `id`.
+  // Liens (de la couche) qui touchent l'équipement `id`.
   function linksOf(layerId, id) { return links(layerId).filter(function (k) { return k.from === id || k.to === id; }); }
 
-  // Lien entre deux éléments (sens indifférent), ou null.
+  // Lien entre deux équipements (sens indifférent), ou null.
   function between(layerId, a, b) {
     return links(layerId).filter(function (k) { return (k.from === a && k.to === b) || (k.from === b && k.to === a); })[0] || null;
   }
@@ -41,14 +46,53 @@
   // Position en clair : « Cuisine, mur de gauche », « Salon, au centre ».
   function describe(node) {
     var room = roomAt(node.row, node.col);
-    return (room ? room.name : 'hors pièce') + ', ' + (node.side ? WALLS[node.side] : 'au centre');
+    return (room ? room.name : 'hors pi\u00e8ce') + ', ' + (node.side ? WALLS[node.side] : 'au centre');
   }
 
-  // Vrai si au moins un élément (de n'importe quelle couche) sortirait d'une grille de C × L.
+  // Vrai si au moins un équipement (de n'importe quelle couche) sortirait d'une grille de C × L.
   function outside(C, L) {
-    return R.models.layerIds().some(function (id) {
+    return M().layerIds().some(function (id) {
       return list(id).some(function (n) { return n.row >= L || n.col >= C; });
     });
+  }
+
+  // ---------- circuits : lecture ----------
+
+  function sameName(a, b) { return M().circuitKey(a) === M().circuitKey(b); }
+  function hasName(arr, name) { return arr.some(function (c) { return sameName(c, name); }); }
+  function pickName(arr, name) { return arr.filter(function (c) { return sameName(c, name); })[0] || null; }
+
+  // Noms de circuit utilisés par la couche (sans doublon, triés).
+  function circuits(layerId) {
+    var out = [];
+    list(layerId).forEach(function (n) { circuitsOf(n).forEach(function (c) { if (!hasName(out, c)) { out.push(c); } }); });
+    return out.sort(function (a, b) { return a.localeCompare(b, 'fr'); });
+  }
+
+  // Nom de circuit nettoyé, avec l'orthographe d'un circuit existant de même nom ; '' = hors circuit.
+  function canon(layerId, name) {
+    var clean = M().cleanCircuitName(name);
+    return clean ? (pickName(circuits(layerId), clean) || clean) : '';
+  }
+
+  // Équipements simples reliés à `startId` par des liens du circuit `circuit` (sans traverser un tableau ni une boîte de dérivation),
+  // tableaux / boîtes de dérivation rencontrés (`boundary`) et liens concernés (`linkIds`).
+  function groupOf(layerId, startId, circuit) {
+    var seen = Object.create(null), nodes = [startId], boundary = [], linkIds = [], queue = [startId];
+    seen[startId] = true;
+    while (queue.length) {
+      var id = queue.shift();
+      linksOf(layerId, id).forEach(function (k) {
+        if (!sameName(k.circuit || '', circuit)) { return; }
+        if (linkIds.indexOf(k.id) < 0) { linkIds.push(k.id); }
+        var otherId = k.from === id ? k.to : k.from;
+        var other = find(layerId, otherId);
+        if (!other) { return; }
+        if (isMulti(layerId, other)) { if (boundary.indexOf(otherId) < 0) { boundary.push(otherId); } }
+        else if (!seen[otherId]) { seen[otherId] = true; nodes.push(otherId); queue.push(otherId); }
+      });
+    }
+    return { nodes: nodes, boundary: boundary, linkIds: linkIds };
   }
 
   // ---------- écriture ----------
@@ -68,7 +112,7 @@
   }
 
   function saved(res, extra) {
-    return res.ok ? Object.assign({ ok: true }, extra || {}) : fail('Enregistrement refusé : ' + (res.errors || []).join(' '));
+    return res.ok ? Object.assign({ ok: true }, extra || {}) : fail('Enregistrement refus\u00e9 : ' + (res.errors || []).join(' '));
   }
 
   function inGrid(lay, row, col) {
@@ -76,12 +120,37 @@
       row >= 0 && col >= 0 && row < lay.L && col < lay.C;
   }
 
-  // fields : { type, variant?, side?, row, col, label?, note? } — fige d'abord la disposition du plan du logement (la grille ne bouge plus ensuite).
+  function mapNodes(l, ids, fn) {
+    l.nodes = l.nodes.map(function (n) { return ids.indexOf(n.id) >= 0 ? Object.assign({}, n, fn(n)) : n; });
+  }
+
+  function withCircuit(n, circuit) {
+    return { circuits: hasName(circuitsOf(n), circuit) ? circuitsOf(n) : circuitsOf(n).concat(circuit) };
+  }
+
+  // Donne le circuit `circuit` ('' = hors circuit) à tous les équipements simples du groupe ; les liens du groupe suivent ;
+  // les tableaux / boîtes de dérivation voisins reçoivent le circuit (ou, pour « hors circuit », perdent leurs liens avec le groupe).
+  function applyGroupCircuit(l, group, circuit) {
+    mapNodes(l, group.nodes, function () { return { circuits: circuit ? [circuit] : [] }; });
+    if (circuit) {
+      mapNodes(l, group.boundary, function (n) { return withCircuit(n, circuit); });
+      l.links = l.links.map(function (k) { return group.linkIds.indexOf(k.id) >= 0 ? Object.assign({}, k, { circuit: circuit }) : k; });
+    } else {
+      l.links = l.links.filter(function (k) {
+        if (group.linkIds.indexOf(k.id) < 0) { return true; }
+        return group.nodes.indexOf(k.from) >= 0 && group.nodes.indexOf(k.to) >= 0;
+      }).map(function (k) { return group.linkIds.indexOf(k.id) >= 0 ? Object.assign({}, k, { circuit: '' }) : k; });
+    }
+  }
+
+  // fields : { type, variant?, side?, row, col, label?, circuit? } — fige d'abord la disposition du plan du logement (la grille ne bouge plus ensuite).
   function create(layerId, fields) {
     if (!known(layerId)) { return fail('Cette couche n\u2019existe pas.'); }
-    var node = R.models.newNode(layerId, fields);
-    if (!node) { return fail('Type d\u2019\u00e9l\u00e9ment inconnu.'); }
-    if (list(layerId).length >= R.models.layerLimits.nodes) { return fail('Nombre maximal d\u2019\u00e9l\u00e9ments atteint pour cette couche.'); }
+    var f = Object.assign({}, fields || {});
+    if (f.circuit !== undefined) { f.circuits = f.circuit ? [canon(layerId, f.circuit)] : []; }
+    var node = M().newNode(layerId, f);
+    if (!node) { return fail('Type d\u2019\u00e9quipement inconnu.'); }
+    if (list(layerId).length >= M().layerLimits.nodes) { return fail('Nombre maximal d\u2019\u00e9quipements atteint pour cette couche.'); }
     var pinned = F().pin(F().ROOT);
     if (!pinned.ok) { return pinned; }
     if (!inGrid(F().layout(F().ROOT), node.row, node.col)) { return fail('Cette position est hors du plan.'); }
@@ -90,17 +159,21 @@
   }
 
   // patch : { type?, variant?, label?, note? } — changer de type remet la variante par défaut du nouveau type.
+  // Les circuits se changent avec setCircuit / addCircuit / removeCircuit.
   function update(layerId, id, patch) {
     var node = find(layerId, id);
-    if (!node) { return fail('Cet \u00e9l\u00e9ment n\u2019existe plus.'); }
+    if (!node) { return gone(); }
     var p = patch || {};
     var next = Object.assign({}, node);
     if (p.type !== undefined && p.type !== node.type) {
-      if (!R.models.nodeTypes(layerId).some(function (t) { return t.id === p.type; })) { return fail('Type d\u2019\u00e9l\u00e9ment inconnu.'); }
+      if (!M().nodeTypes(layerId).some(function (t) { return t.id === p.type; })) { return fail('Type d\u2019\u00e9quipement inconnu.'); }
+      if (!M().nodeIsMulti(layerId, p.type) && circuitsOf(node).length > 1) {
+        return fail('Retirez d\u2019abord les circuits en trop avant de changer de type.');
+      }
       next.type = p.type;
-      next.variant = R.models.nodeVariant(layerId, p.type, p.variant);
+      next.variant = M().nodeVariant(layerId, p.type, p.variant);
     } else if (p.variant !== undefined) {
-      next.variant = R.models.nodeVariant(layerId, node.type, p.variant);
+      next.variant = M().nodeVariant(layerId, node.type, p.variant);
     }
     if (p.label !== undefined) { next.label = String(p.label).replace(/\s+/g, ' ').trim().slice(0, 60); }
     if (p.note !== undefined) { next.note = String(p.note).trim().slice(0, 500); }
@@ -109,12 +182,12 @@
     return saved(res);
   }
 
-  // Déplace l'élément dans la case (row, col), contre le mur `side` (null = au centre).
+  // Déplace l'équipement dans la case (row, col), contre le mur `side` (null = au centre).
   function move(layerId, id, row, col, side) {
     var node = find(layerId, id);
-    if (!node) { return fail('Cet \u00e9l\u00e9ment n\u2019existe plus.'); }
+    if (!node) { return gone(); }
     if (!inGrid(F().layout(F().ROOT), row, col)) { return fail('Cette position est hors du plan.'); }
-    var s = R.models.nodeSides.indexOf(side) >= 0 ? side : null;
+    var s = M().nodeSides.indexOf(side) >= 0 ? side : null;
     if (node.row === row && node.col === col && (node.side || null) === s) { return { ok: true, unchanged: true }; }
     var res = write(layerId, function (l) {
       l.nodes = l.nodes.map(function (n) { return n.id === id ? Object.assign({}, n, { row: row, col: col, side: s }) : n; });
@@ -122,9 +195,9 @@
     return saved(res);
   }
 
-  // Supprime l'élément et ses liens (dans la même opération, sinon la validation refuserait des liens orphelins).
+  // Supprime l'équipement et ses liens (dans la même opération, sinon la validation refuserait des liens orphelins).
   function remove(layerId, id) {
-    if (!find(layerId, id)) { return fail('Cet \u00e9l\u00e9ment n\u2019existe plus.'); }
+    if (!find(layerId, id)) { return gone(); }
     var res = write(layerId, function (l) {
       l.nodes = l.nodes.filter(function (n) { return n.id !== id; });
       l.links = l.links.filter(function (k) { return k.from !== id && k.to !== id; });
@@ -132,32 +205,146 @@
     return saved(res);
   }
 
-  // Relie deux éléments (circuit : nom facultatif).
-  function link(layerId, a, b, circuit) {
-    if (a === b) { return fail('Un \u00e9l\u00e9ment ne peut pas \u00eatre reli\u00e9 \u00e0 lui-m\u00eame.'); }
-    if (!find(layerId, a) || !find(layerId, b)) { return fail('Cet \u00e9l\u00e9ment n\u2019existe plus.'); }
-    if (between(layerId, a, b)) { return fail('Ces deux \u00e9l\u00e9ments sont d\u00e9j\u00e0 reli\u00e9s.'); }
-    if (links(layerId).length >= R.models.layerLimits.links) { return fail('Nombre maximal de liens atteint pour cette couche.'); }
-    var k = R.models.newLink({ from: a, to: b, circuit: circuit });
-    return saved(write(layerId, function (l) { l.links.push(k); }), { link: k });
+  // ---------- circuits : changements ----------
+
+  // Équipement simple : change son circuit ('' = hors circuit). Les équipements qui lui sont reliés (même circuit) suivent ;
+  // si cela touche d'autres équipements ou supprime des liens, renvoie { ok: false, confirm: { message } } tant que `force` n'est pas vrai.
+  // Tableau / boîte de dérivation : équivaut à addCircuit.
+  function setCircuit(layerId, id, name, force) {
+    var node = find(layerId, id);
+    if (!node) { return gone(); }
+    if (isMulti(layerId, node)) { return addCircuit(layerId, id, name, force); }
+    var next = canon(layerId, name);
+    var cur = circuitsOf(node)[0] || '';
+    if (sameName(cur, next)) { return { ok: true, unchanged: true }; }
+    var group = groupOf(layerId, id, cur);
+    var others = group.nodes.length - 1;
+    var dropped = next ? 0 : group.boundary.length;
+    if ((others > 0 || dropped > 0) && !force) {
+      return { ok: false, confirm: { message:
+        'Passer cet \u00e9quipement du circuit \u00ab ' + (cur || M().noCircuit) + ' \u00bb au circuit \u00ab ' + (next || M().noCircuit) + ' \u00bb ?' +
+        (others > 0 ? ' ' + plural(others, 'autre \u00e9quipement reli\u00e9 change', 'autres \u00e9quipements reli\u00e9s changent') + ' aussi de circuit.' : '') +
+        (dropped > 0 ? ' Les liens avec un tableau ou une bo\u00eete de d\u00e9rivation seront supprim\u00e9s.' : '') } };
+    }
+    return saved(write(layerId, function (l) { applyGroupCircuit(l, group, next); }));
   }
+
+  // Tableau / boîte de dérivation : ajoute un circuit. Ses liens « hors circuit » ne sont plus valables (les deux extrémités doivent
+  // être hors circuit) : ils sont supprimés, après confirmation.
+  function addCircuit(layerId, id, name, force) {
+    var node = find(layerId, id);
+    if (!node) { return gone(); }
+    var c = canon(layerId, name);
+    if (!c) { return { ok: true, unchanged: true }; }
+    if (!isMulti(layerId, node)) { return setCircuit(layerId, id, c, force); }
+    if (hasName(circuitsOf(node), c)) { return { ok: true, unchanged: true }; }
+    if (circuitsOf(node).length >= M().circuitsMax) { return fail('Nombre maximal de circuits atteint pour cet \u00e9quipement.'); }
+    var bad = circuitsOf(node).length ? [] : linksOf(layerId, id).filter(function (k) { return !(k.circuit || ''); });
+    if (bad.length && !force) {
+      return { ok: false, confirm: { message: 'Rattacher cet \u00e9quipement au circuit \u00ab ' + c + ' \u00bb supprime ' + plural(bad.length, 'lien', 'liens') + ' \u00ab hors circuit \u00bb.' } };
+    }
+    return saved(write(layerId, function (l) {
+      mapNodes(l, [id], function (n) { return withCircuit(n, c); });
+      l.links = l.links.filter(function (k) { return !bad.some(function (b) { return b.id === k.id; }); });
+    }));
+  }
+
+  // Tableau / boîte de dérivation : retire un circuit et les liens de ce circuit (confirmation si des liens disparaissent).
+  function removeCircuit(layerId, id, name, force) {
+    var node = find(layerId, id);
+    if (!node) { return gone(); }
+    var cur = pickName(circuitsOf(node), name);
+    if (!cur) { return { ok: true, unchanged: true }; }
+    var dead = linksOf(layerId, id).filter(function (k) { return sameName(k.circuit || '', cur); });
+    if (dead.length && !force) {
+      return { ok: false, confirm: { message: 'Retirer le circuit \u00ab ' + cur + ' \u00bb de cet \u00e9quipement supprime ' + plural(dead.length, 'lien', 'liens') + ' de ce circuit.' } };
+    }
+    return saved(write(layerId, function (l) {
+      mapNodes(l, [id], function (n) { return { circuits: circuitsOf(n).filter(function (c) { return !sameName(c, cur); }) }; });
+      l.links = l.links.filter(function (k) { return !dead.some(function (d) { return d.id === k.id; }); });
+    }));
+  }
+
+  // ---------- liens ----------
 
   function unlink(layerId, linkId) {
     if (!links(layerId).some(function (k) { return k.id === linkId; })) { return fail('Ce lien n\u2019existe plus.'); }
     return saved(write(layerId, function (l) { l.links = l.links.filter(function (k) { return k.id !== linkId; }); }));
   }
 
-  // Relie deux éléments, ou supprime le lien s'il existe déjà. Renvoie { ok, removed }.
-  function toggleLink(layerId, a, b, circuit) {
-    var k = between(layerId, a, b);
-    if (k) { var r = unlink(layerId, k.id); return r.ok ? { ok: true, removed: true } : r; }
-    var made = link(layerId, a, b, circuit);
-    return made.ok ? { ok: true, removed: false } : made;
+  // Relie l'équipement `aId` (départ) à `bId` (arrivée), ou supprime le lien s'il existe déjà.
+  // Les deux équipements doivent finir sur le même circuit :
+  //  - équipement sans circuit relié à un équipement avec circuit : il prend ce circuit (avec les équipements qui lui sont reliés) ;
+  //  - deux circuits différents : { ok: false, confirm } — l'arrivée passe sur le circuit du départ si `opts.force` ;
+  //  - tableau / boîte de dérivation à plusieurs circuits : { ok: false, choose: { circuits } } — rappeler avec `opts.circuit`.
+  // Renvoie { ok: true, linked } ou { ok: true, removed } ou { ok: false, error | confirm | choose }.
+  function connect(layerId, aId, bId, opts) {
+    var o = opts || {};
+    var A = find(layerId, aId), B = find(layerId, bId);
+    if (!A || !B) { return gone(); }
+    if (aId === bId) { return fail('Un \u00e9quipement ne peut pas \u00eatre reli\u00e9 \u00e0 lui-m\u00eame.'); }
+    var existing = between(layerId, aId, bId);
+    if (existing) { var u = unlink(layerId, existing.id); return u.ok ? { ok: true, removed: true } : u; }
+    if (links(layerId).length >= M().layerLimits.links) { return fail('Nombre maximal de liens atteint pour cette couche.'); }
+
+    var mA = isMulti(layerId, A), mB = isMulti(layerId, B);
+    var ca = circuitsOf(A), cb = circuitsOf(B);
+    var target = '';
+    var retarget = null;       // équipement simple dont le groupe prend le circuit `target`
+    var addTo = [];            // tableaux / boîtes de dérivation qui reçoivent le circuit `target`
+
+    if (!mA && !mB) {
+      if (!ca.length && !cb.length) { target = ''; }
+      else if (!ca.length) { target = cb[0]; retarget = A; }
+      else if (!cb.length) { target = ca[0]; retarget = B; }
+      else if (sameName(ca[0], cb[0])) { target = ca[0]; }
+      else { target = ca[0]; retarget = B; }
+    } else if (mA && mB) {
+      var common = ca.filter(function (c) { return hasName(cb, c); });
+      var cands = common.length ? common : (ca.length ? ca : cb);
+      if (!cands.length) { target = ''; }
+      else if (cands.length === 1) { target = cands[0]; }
+      else if (o.circuit && hasName(cands, o.circuit)) { target = pickName(cands, o.circuit); }
+      else { return { ok: false, choose: { circuits: cands.slice() } }; }
+      if (target) {
+        if (!hasName(ca, target)) { addTo.push(aId); }
+        if (!hasName(cb, target)) { addTo.push(bId); }
+      }
+    } else {
+      var Mn = mA ? A : B, X = mA ? B : A;
+      var cm = circuitsOf(Mn), cx = circuitsOf(X)[0] || '';
+      if (cx) { target = cx; if (!hasName(cm, cx)) { addTo.push(Mn.id); } }
+      else if (!cm.length) { target = ''; }
+      else if (cm.length === 1) { target = cm[0]; retarget = X; }
+      else if (o.circuit && hasName(cm, o.circuit)) { target = pickName(cm, o.circuit); retarget = X; }
+      else { return { ok: false, choose: { circuits: cm.slice() } }; }
+    }
+
+    var group = null;
+    if (retarget) { group = groupOf(layerId, retarget.id, circuitsOf(retarget)[0] || ''); }
+    // Deux équipements déjà sur des circuits différents : l'arrivée change de circuit seulement après confirmation.
+    if (retarget && circuitsOf(retarget)[0] && !o.force) {
+      var others = group.nodes.length - 1;
+      return { ok: false, confirm: { message:
+        'Cet \u00e9quipement est sur le circuit \u00ab ' + circuitsOf(retarget)[0] + ' \u00bb. Le passer sur le circuit \u00ab ' + target + ' \u00bb pour le relier ?' +
+        (others > 0 ? ' ' + plural(others, 'autre \u00e9quipement reli\u00e9 change', 'autres \u00e9quipements reli\u00e9s changent') + ' aussi de circuit.' : '') } };
+    }
+
+    var k = M().newLink({ from: aId, to: bId, circuit: target });
+    var res = write(layerId, function (l) {
+      if (group) { applyGroupCircuit(l, group, target); }
+      mapNodes(l, addTo, function (n) { return withCircuit(n, target); });
+      l.links.push(k);
+    });
+    return saved(res, { linked: true, link: k });
   }
 
   R.ns('features').network = {
-    walls: WALLS, list: list, links: links, find: find, linksOf: linksOf, between: between,
+    walls: WALLS, list: list, links: links, find: find, linksOf: linksOf, between: between, isMulti: isMulti,
     roomAt: roomAt, describe: describe, outside: outside,
-    create: create, update: update, move: move, remove: remove, link: link, unlink: unlink, toggleLink: toggleLink
+    circuits: circuits, canon: canon,
+    create: create, update: update, move: move, remove: remove,
+    setCircuit: setCircuit, addCircuit: addCircuit, removeCircuit: removeCircuit,
+    unlink: unlink, connect: connect
   };
 })();
