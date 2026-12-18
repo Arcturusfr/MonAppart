@@ -1,8 +1,8 @@
 /*
   js/features/network.js — Application « MonAppart »
-  Version : V032
-  Horodatage : 2026-12-15 20:59 (heure de Paris)
-  Résumé : V032 : circuits — rattachement des équipements (« Hors circuit » par défaut ; tableau et boîte de dérivation multi-circuits), liaison refusée entre circuits différents (`connect`), changement de circuit avec les équipements reliés. V031 : création — nœuds et liens des couches techniques.
+  Version : V034
+  Horodatage : 2026-12-18 20:02 (heure de Paris)
+  Résumé : V034 : `describe` nomme un mur seulement si le bord de la case est une vraie limite de la pièce (mitoyenneté indiquée) et signale le regroupement en cartouche. V032 : circuits — rattachement des équipements (« Hors circuit » par défaut ; tableau et boîte de dérivation multi-circuits), liaison refusée entre circuits différents (`connect`), changement de circuit avec les équipements reliés. V031 : création — nœuds et liens des couches techniques.
 */
 (function () {
   'use strict';
@@ -10,6 +10,8 @@
   var R = window.Rangement;
 
   var WALLS = { n: 'mur du haut', e: 'mur de droite', s: 'mur du bas', w: 'mur de gauche' };
+  var EDGES = { n: 'haut', e: 'droit', s: 'bas', w: 'gauche' };            // « côté haut » : bord intérieur d'une pièce
+  var DELTA = { n: [-1, 0], s: [1, 0], w: [0, -1], e: [0, 1] };             // case voisine : [ligne, colonne]
 
   function F() { return R.features.furniture; }
   function M() { return R.models; }
@@ -43,10 +45,32 @@
     return loc ? { id: loc.id, name: loc.name } : null;
   }
 
-  // Position en clair : « Cuisine, mur de gauche », « Salon, au centre ».
-  function describe(node) {
+  // Position en clair. Le « mur » est celui de la pièce : on le nomme seulement si le bord de la case est une vraie limite
+  // (case voisine hors du plan, hors pièce ou dans une autre pièce — « mitoyen avec … ») ; sinon c'est l'intérieur de la pièce.
+  //   « Cuisine, mur de gauche » · « Cuisine, mur de droite (mitoyen avec Salon) » · « Cuisine, dans la pièce (côté bas) » · « hors pièce »
+  // Avec `layerId`, ajoute « regroupé avec n autres » quand l'équipement est dessiné dans le cartouche de sa case avec des équipements
+  // posés sur d'autres murs (sa place dessinée n'est alors pas celle de son mur).
+  function describe(node, layerId) {
     var room = roomAt(node.row, node.col);
-    return (room ? room.name : 'hors pi\u00e8ce') + ', ' + (node.side ? WALLS[node.side] : 'au centre');
+    var text;
+    if (!room) { text = 'hors pi\u00e8ce'; }
+    else if (!node.side) { text = room.name + ', dans la pi\u00e8ce'; }
+    else {
+      var lay = F().layout(F().ROOT), d = DELTA[node.side];
+      var r = node.row + d[0], c = node.col + d[1];
+      var inPlan = r >= 0 && c >= 0 && r < lay.L && c < lay.C;
+      var other = inPlan ? roomAt(r, c) : null;
+      text = (other && other.id === room.id)
+        ? room.name + ', dans la pi\u00e8ce (c\u00f4t\u00e9 ' + EDGES[node.side] + ')'
+        : room.name + ', ' + WALLS[node.side] + (other ? ' (mitoyen avec ' + other.name + ')' : '');
+    }
+    if (layerId) {
+      var mates = list(layerId).filter(function (n) { return n.row === node.row && n.col === node.col; });
+      if (mates.length > 1 && mates.some(function (n) { return (n.side || null) !== (node.side || null); })) {
+        text += ' ; regroup\u00e9 avec ' + plural(mates.length - 1, 'autre', 'autres');
+      }
+    }
+    return text;
   }
 
   // Vrai si au moins un équipement (de n'importe quelle couche) sortirait d'une grille de C × L.

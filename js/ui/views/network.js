@@ -1,8 +1,8 @@
 /*
   js/ui/views/network.js — Application « MonAppart »
-  Version : V033
-  Horodatage : 2026-12-15 20:59 (heure de Paris)
-  Résumé : V033 : tous les équipements d'une même case dans un seul cartouche (disposés selon leur mur), menu « Liens » pour supprimer un lien, équipements déjà reliés repérés en mode Relier, bouton « Retour » partout (plus de « Terminer »). V032 : panneau compact (liste déroulante des équipements, aide ⓘ, champ Circuit avec liste des circuits existants, alertes et choix de circuit à la liaison), prises 2P+T / 2P / sortie de câble, équipements d'un même cartouche plus espacés. V031 : création — calque SVG des éléments et liens d'une couche technique sur le plan du logement.
+  Version : V034
+  Horodatage : 2026-12-18 20:02 (heure de Paris)
+  Résumé : V034 : position en clair selon la pièce (describe avec la couche). V033 : tous les équipements d'une même case dans un seul cartouche (disposés selon leur mur), menu « Liens » pour supprimer un lien, équipements déjà reliés repérés en mode Relier, bouton « Retour » partout (plus de « Terminer »). V032 : panneau compact (liste déroulante des équipements, aide ⓘ, champ Circuit avec liste des circuits existants, alertes et choix de circuit à la liaison), prises 2P+T / 2P / sortie de câble, équipements d'un même cartouche plus espacés. V031 : création — calque SVG des éléments et liens d'une couche technique sur le plan du logement.
 */
 (function () {
   'use strict';
@@ -268,7 +268,7 @@
           'data-node': n.id, 'data-type': n.type, 'data-variant': n.variant || ''
         });
         var title = s('title', {});
-        title.textContent = nodeText(cfg.layerId, n) + ' \u2014 ' + N.describe(n) + ' \u2014 ' + circuitText(n);
+        title.textContent = nodeText(cfg.layerId, n) + ' \u2014 ' + N.describe(n, cfg.layerId) + ' \u2014 ' + circuitText(n);
         g.appendChild(title);
         g.appendChild(symbol(n));
         if (linkedTo.indexOf(n.id) >= 0) { g.appendChild(s('circle', { 'class': 'net-linked', r: SYM + 4 })); }      // déjà relié à la sélection : un appui supprime le lien
@@ -297,7 +297,7 @@
           var p = pos[n.id];
           var h = s('circle', {
             'class': 'net-hit', cx: p.x, cy: p.y, r: HITR, role: 'button', tabindex: '0', 'data-hit': n.id,
-            'aria-label': nodeText(cfg.layerId, n) + ', ' + N.describe(n) + ', ' + circuitText(n)
+            'aria-label': nodeText(cfg.layerId, n) + ', ' + N.describe(n, cfg.layerId) + ', ' + circuitText(n)
           });
           h.addEventListener('click', function (ev) { if (cfg.moving) { tapPad(cfg, spotOf(ev)); } else { tapNode(cfg, n.id, h); } });
           h.addEventListener('keydown', function (ev) {
@@ -468,7 +468,7 @@
     var multi = N.isMulti(cfg.layerId, node);
     var nLinks = N.linksOf(cfg.layerId, node.id).length;
     var helpSel = [
-      nodeText(cfg.layerId, node) + ' \u2014 ' + N.describe(node) + ' \u2014 circuit : ' + circuitText(node) + (nLinks ? ' \u2014 ' + plural(nLinks, 'lien', 'liens') : '') + '.',
+      nodeText(cfg.layerId, node) + ' \u2014 ' + N.describe(node, cfg.layerId) + ' \u2014 circuit : ' + circuitText(node) + (nLinks ? ' \u2014 ' + plural(nLinks, 'lien', 'liens') : '') + '.',
       'D\u00e9placer : touchez ensuite le nouvel emplacement sur le plan (contre un mur, ou au centre d\u2019une case).',
       'Relier : touchez ensuite l\u2019\u00e9quipement \u00e0 relier. Les deux \u00e9quipements doivent \u00eatre sur le m\u00eame circuit.',
       'Supprimer un lien : bouton \u00ab Liens \u00bb (il liste les \u00e9quipements reli\u00e9s), ou en mode \u00ab Relier \u00bb un nouvel appui sur un \u00e9quipement d\u00e9j\u00e0 reli\u00e9 (entour\u00e9 d\u2019un cercle).',
@@ -483,7 +483,7 @@
         items: mine.map(function (k) {
           var o = N.find(cfg.layerId, k.from === node.id ? k.to : k.from);
           return {
-            label: (o ? nodeText(cfg.layerId, o) + ' \u2014 ' + N.describe(o) : 'Lien') + (k.circuit ? ' (' + k.circuit + ')' : ''),
+            label: (o ? nodeText(cfg.layerId, o) + ' \u2014 ' + N.describe(o, cfg.layerId) : 'Lien') + (k.circuit ? ' (' + k.circuit + ')' : ''),
             icon: 'delete', danger: true,
             run: function () { var r = N.unlink(cfg.layerId, k.id); if (!r.ok) { cfg.fail(r.error); } }
           };

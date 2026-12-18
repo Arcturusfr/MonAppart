@@ -1,12 +1,12 @@
 <!--
   ARCHITECTURE_LIGHT.md — Application « MonAppart » (ex-Rangement)
-  Version : V033
-  Horodatage : 2026-12-16 22:45 (heure de Paris)
-  Résumé : V033 : un seul cartouche par case, menu « Liens », « Retour » partout, bouton « Modifier » collant. V032 : circuits des équipements (liaison refusée entre circuits différents), panneau d'édition compact, prises 2P+T / 2P / sortie de câble, bandeau du détail sur une ligne (écran déplié). V031 : couche Électricité (module network, calque sur le plan du logement, éléments posés contre un mur). V030 : modèle de données v2 (couches : nœuds et liens, migration v1 → v2). V029 : vue d'ensemble 3D des couches. V028 : vue graphique filtrée par couche. V027a : recherche sur sa propre ligne en écran déplié. V027 : sélecteur de couches. Cartographie synthétique pour le pilotage multi-couches avec économie de tokens.
+  Version : V034
+  Horodatage : 2026-12-18 20:02 (heure de Paris)
+  Résumé : V034 : position en clair des équipements selon la pièce (mur réel, mitoyenneté, regroupement). V033 : un seul cartouche par case, menu « Liens », « Retour » partout, bouton « Modifier » collant. V032 : circuits des équipements (liaison refusée entre circuits différents), panneau d'édition compact, prises 2P+T / 2P / sortie de câble, bandeau du détail sur une ligne (écran déplié). V031 : couche Électricité (module network, calque sur le plan du logement, éléments posés contre un mur). V030 : modèle de données v2 (couches : nœuds et liens, migration v1 → v2). V029 : vue d'ensemble 3D des couches. V028 : vue graphique filtrée par couche. V027a : recherche sur sa propre ligne en écran déplié. V027 : sélecteur de couches. Cartographie synthétique pour le pilotage multi-couches avec économie de tokens.
   §1 « Espace de noms » : storageKey (rangement.data) et CACHE_PREFIX (rangement-) restent inchangés volontairement pour conserver les données et purger les anciens caches.
 -->
 
-# ARCHITECTURE LÉGÈRE — MonAppart `V033`
+# ARCHITECTURE LÉGÈRE — MonAppart `V034`
 
 ## 1. Nature et contraintes
 - **Application** : PWA statique HTML/CSS/JS vanilla (`index.html` racine, `manifest.webmanifest`, `sw.js`), sans build ni serveur, hébergée sur GitHub Pages.
@@ -29,7 +29,7 @@
 - `js/features/items.js` : CRUD, déplacement, duplication d'objets, quantités (entiers ≥ 0, 0 = grisé/épuisé) et mots-clés.
 - `js/features/search.js` : recherche multi-mots sans tolérance aux fautes (`items` puis `locations`, score nom > mots-clés > note > chemin).
 - `js/features/furniture.js` : grilles (`ROOT` = logement, pièces, meubles, niveaux inférieurs avec enfants), bandes `top`/`bottom`, pieds (`false` | `'petits'` | `'grands'` | `'tres-grands'`), `geometry`, `pin`, `move`, `resize`, `setGrid` (refusé si des ouvertures ou des éléments de couche sortiraient de la grille du logement), `hasGraphic`.
-- `js/features/network.js` : équipements (nœuds) et liens des couches techniques (`electricite`, plus tard `eau`) : `create`, `update` (type, variante, nom), `move` (case + mur), `remove` (avec ses liens) ; circuits : `circuits` (noms utilisés), `canon`, `setCircuit` / `addCircuit` / `removeCircuit` (avec `confirm` si d'autres équipements ou des liens sont touchés), `connect` (lie ou délie ; refuse deux circuits différents, `confirm` pour changer le circuit de l'arrivée, `choose` pour choisir parmi les circuits d'un tableau / d'une boîte de dérivation) ; `unlink`, `describe`, `roomAt`, `outside` ; fige la grille du logement (`pin`) à la première pose.
+- `js/features/network.js` : équipements (nœuds) et liens des couches techniques (`electricite`, plus tard `eau`) : `create`, `update` (type, variante, nom), `move` (case + mur), `remove` (avec ses liens) ; circuits : `circuits` (noms utilisés), `canon`, `setCircuit` / `addCircuit` / `removeCircuit` (avec `confirm` si d'autres équipements ou des liens sont touchés), `connect` (lie ou délie ; refuse deux circuits différents, `confirm` pour changer le circuit de l'arrivée, `choose` pour choisir parmi les circuits d'un tableau / d'une boîte de dérivation) ; `unlink`, `describe` (position en clair selon la pièce : « Cuisine, mur de droite (mitoyen avec Salon) », « dans la pièce (côté bas) », « hors pièce », « regroupé avec n autres » pour un cartouche multi-murs), `roomAt`, `outside` ; fige la grille du logement (`pin`) à la première pose.
 - `js/features/openings.js` : ouvertures (`porte`/`passage`, `fenetre`, `coulissante`, `swing`, `hinge`), création/édition/déplacement/suppression, report proportionnel logement ↔ pièce (`reportPlan`, `report`, `reportAllPlan`, `reportAll`), `outside`.
 - `js/features/backup.js` : export/import JSON (import v1 migré, v2 direct), copie de sécurité `preimport` annulable (même si antérieure à V030), suivi `meta` (`lastExportAt`, `dirty`, `needsBackup`).
 

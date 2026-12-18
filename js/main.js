@@ -1,8 +1,8 @@
 /*
   js/main.js — Application « MonAppart »
-  Version : V033
-  Horodatage : 2026-12-16 22:45 (heure de Paris)
-  Résumé : V033 : version ; aucun module ajouté. V032 : version ; aucun module ajouté. V031 : modules network.js (features et vue) contrôlés au démarrage ; V029 : overview.js.
+  Version : V034
+  Horodatage : 2026-12-18 20:02 (heure de Paris)
+  Résumé : V034 : version ; aucun module ajouté. V033 : version ; aucun module ajouté. V032 : version ; aucun module ajouté. V031 : modules network.js (features et vue) contrôlés au démarrage ; V029 : overview.js.
 */
 (function () {
   'use strict';
