@@ -1,8 +1,8 @@
 <!--
   Roadmap-et-avancement.md — Application « MonAppart » (ex-Rangement)
-  Version appli : V035
-  Horodatage : 2026-12-19 02:26 (heure de Paris)
-  Résumé : V035 : couche Eau livrée (raccordements et appareils, réseaux imposés par le type). avancement du projet et étapes futures ; V034 : position en clair des équipements ; V033 : cartouche par case, suppression des liens, « Retour » partout, bouton « Modifier » collant ; V032 : circuits, panneau d'édition compact, prises 2P+T, bandeau déplié sur une ligne ; V031 : couche Électricité (édition + calque sur le plan du logement).
+  Version appli : V036
+  Horodatage : 2026-12-19 11:00 (heure de Paris)
+  Résumé : V036 : coudes (électricité et eau). V035 : couche Eau livrée (raccordements et appareils, réseaux imposés par le type). avancement du projet et étapes futures ; V034 : position en clair des équipements ; V033 : cartouche par case, suppression des liens, « Retour » partout, bouton « Modifier » collant ; V032 : circuits, panneau d'édition compact, prises 2P+T, bandeau déplié sur une ligne ; V031 : couche Électricité (édition + calque sur le plan du logement).
 -->
 
 # MonAppart — Roadmap et avancement
@@ -31,6 +31,7 @@
 | V033 | Tous les équipements d'une même case dans un seul cartouche (rangée ordonnée selon le mur) ; suppression d'un lien : menu « Liens (n) » et cercle autour des équipements déjà reliés en mode Relier ; « Retour » dans tous les panneaux (plus de « Terminer ») ; le bouton « Modifier l'électricité » ouvre et ferme le mode et reste visible au défilement (barre collante sous l'en-tête figé). |
 | V034 | Position en clair d'un équipement (menu « Liens », info-bulles) : un mur n'est nommé que si le bord de la case est une vraie limite de la pièce (mitoyenneté indiquée), sinon « dans la pièce (côté …) » ; « regroupé avec n autres » quand le cartouche mélange des murs. |
 | V035 | Couche Eau sélectionnable : raccordements (arrivée générale, vanne froide / chaude, point d'eau froide / chaude, point d'évacuation) et 8 appareils ; réseaux imposés par le type ; liaison refusée sans réseau commun (choix du réseau s'il y en a plusieurs) ; eau chaude en rouge et en forme pleine, évacuation en tirets-points ; changer d'équipement supprime après confirmation les liens devenus impossibles ; pas de champ Circuit pour l'eau. |
+| V036 | Équipement « Coude » (point de passage) pour l'électricité et l'eau (eau : froide / chaude / évacuation) : petit point plein hors cartouche, sans position dans les libellés ; sert aussi de piquage. |
 
 ## À faire — étapes principales
 1. **Statut existant / projet** des équipements (eau d'abord, électricité ensuite si pertinent) pour étudier des modifications (ex. salle de bains).
@@ -56,6 +57,7 @@
 - Messages d'import « Rangement » devenus « MonAppart » : adapter les tests Python s'ils les vérifient.
 
 ## Idées à trancher
+- Réseaux d'eau parallèles et proches : filtre par réseau (Tout / Froide / Chaude / Évac.) puis, si besoin, décalage des seuls segments qui se chevauchent.
 - Libellés de position du menu « Liens » parfois erronés (V034 n'a pas réglé le problème) : désigner chaque équipement par un nom (voire un identifiant affiché) plutôt que par sa position.
 - Interrupteurs : variantes (simple, double, va-et-vient, variateur) avec symbole propre, ou plusieurs interrupteurs dans un cartouche ; recommandation : variantes.
 

@@ -1,8 +1,8 @@
 /*
   js/features/network.js — Application « MonAppart »
-  Version : V035
-  Horodatage : 2026-12-19 02:26 (heure de Paris)
-  Résumé : V035 : couche Eau — réseaux imposés par le type (`networked`, `netsOf`), `connectNet` (liaison refusée entre réseaux différents, choix du réseau si plusieurs en commun), `update` supprime après confirmation les liens devenus impossibles, pas de circuits pour l'eau. V034 : `describe` nomme un mur seulement si le bord de la case est une vraie limite de la pièce (mitoyenneté indiquée) et signale le regroupement en cartouche. V032 : circuits — rattachement des équipements (« Hors circuit » par défaut ; tableau et boîte de dérivation multi-circuits), liaison refusée entre circuits différents (`connect`), changement de circuit avec les équipements reliés. V031 : création — nœuds et liens des couches techniques.
+  Version : V036
+  Horodatage : 2026-12-19 11:00 (heure de Paris)
+  Résumé : V036 : `describe` : un coude n'est jamais « regroupé » avec les équipements de sa case. V035 : couche Eau — réseaux imposés par le type (`networked`, `netsOf`), `connectNet` (liaison refusée entre réseaux différents, choix du réseau si plusieurs en commun), `update` supprime après confirmation les liens devenus impossibles, pas de circuits pour l'eau. V034 : `describe` nomme un mur seulement si le bord de la case est une vraie limite de la pièce (mitoyenneté indiquée) et signale le regroupement en cartouche. V032 : circuits — rattachement des équipements (« Hors circuit » par défaut ; tableau et boîte de dérivation multi-circuits), liaison refusée entre circuits différents (`connect`), changement de circuit avec les équipements reliés. V031 : création — nœuds et liens des couches techniques.
 */
 (function () {
   'use strict';
@@ -70,7 +70,8 @@
         : room.name + ', ' + WALLS[node.side] + (other ? ' (mitoyen avec ' + other.name + ')' : '');
     }
     if (layerId) {
-      var mates = list(layerId).filter(function (n) { return n.row === node.row && n.col === node.col; });
+      var mates = list(layerId).filter(function (n) { return n.row === node.row && n.col === node.col && n.type !== 'coude'; });      // V036 : un coude est dessiné à part
+      if (node.type === 'coude') { mates = []; }
       if (mates.length > 1 && mates.some(function (n) { return (n.side || null) !== (node.side || null); })) {
         text += ' ; regroup\u00e9 avec ' + plural(mates.length - 1, 'autre', 'autres');
       }

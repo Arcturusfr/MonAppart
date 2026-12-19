@@ -1,8 +1,8 @@
 /*
   js/ui/views/network.js — Application « MonAppart »
-  Version : V035
-  Horodatage : 2026-12-19 02:26 (heure de Paris)
-  Résumé : V035 : couche Eau — symboles (raccordements, appareils), liaison par réseau (rouge = eau chaude, tirets-points = évacuation), liste déroulante groupée, plus de champ Circuit pour l'eau, confirmation si un changement d'équipement supprime des liens. V034 : position en clair selon la pièce (describe avec la couche). V033 : tous les équipements d'une même case dans un seul cartouche (disposés selon leur mur), menu « Liens » pour supprimer un lien, équipements déjà reliés repérés en mode Relier, bouton « Retour » partout (plus de « Terminer »). V032 : panneau compact (liste déroulante des équipements, aide ⓘ, champ Circuit avec liste des circuits existants, alertes et choix de circuit à la liaison), prises 2P+T / 2P / sortie de câble, équipements d'un même cartouche plus espacés. V031 : création — calque SVG des éléments et liens d'une couche technique sur le plan du logement.
+  Version : V036
+  Horodatage : 2026-12-19 11:00 (heure de Paris)
+  Résumé : V036 : coude : petit point plein dessiné à son propre ancrage (hors cartouche), zone tactile et anneaux réduits, sans position dans les libellés. V035 : couche Eau — symboles (raccordements, appareils), liaison par réseau (rouge = eau chaude, tirets-points = évacuation), liste déroulante groupée, plus de champ Circuit pour l'eau, confirmation si un changement d'équipement supprime des liens. V034 : position en clair selon la pièce (describe avec la couche). V033 : tous les équipements d'une même case dans un seul cartouche (disposés selon leur mur), menu « Liens » pour supprimer un lien, équipements déjà reliés repérés en mode Relier, bouton « Retour » partout (plus de « Terminer »). V032 : panneau compact (liste déroulante des équipements, aide ⓘ, champ Circuit avec liste des circuits existants, alertes et choix de circuit à la liaison), prises 2P+T / 2P / sortie de câble, équipements d'un même cartouche plus espacés. V031 : création — calque SVG des éléments et liens d'une couche technique sur le plan du logement.
 */
 (function () {
   'use strict';
@@ -120,6 +120,8 @@
     } else if (n.type === 'derivation') {
       add('rect', { 'class': 'net-sym', x: -6, y: -6, width: 12, height: 12 });
       add('circle', { 'class': 'net-sym-fill', r: 2 });
+    } else if (n.type === 'coude') {                                // V036 : simple point plein, discret
+      add('circle', { 'class': 'net-sym-fill', r: 3.5 });
     } else if (n.type === 'arrivee') {                              // V035 : arrivée générale = disque plein et flèche d'entrée
       add('circle', { 'class': 'net-sym-fill', r: 9 });
       add('polyline', { 'class': 'net-sym-white', points: '-3,-4 4,0 -3,4' });
@@ -159,6 +161,14 @@
   function nodeText(layerId, n) {
     return R.models.nodeLabel(layerId, n.type, n.variant) + (n.label ? ' \u00ab ' + n.label + ' \u00bb' : '');
   }
+
+  // V036 : position en clair ajoutée à un libellé (« — Cuisine, mur de gauche ») ; rien pour un coude (point de passage).
+  function where(layerId, n, sep) {
+    return n.type === 'coude' ? '' : sep + R.features.network.describe(n, layerId);
+  }
+
+  // Rayon visuel d'un équipement : un coude est discret.
+  function radius(n) { return n.type === 'coude' ? 5 : SYM; }
 
   // Circuits d'un équipement électrique, ou réseaux d'un équipement d'eau (V035).
   function circuitText(layerId, n) {
@@ -259,6 +269,7 @@
       // Tous les équipements d'une même case (quel que soit leur mur) : répartis côte à côte et regroupés dans un cartouche.
       var groups = Object.create(null), keys = [], pos = Object.create(null);
       nodes.forEach(function (n) {
+        if (n.type === 'coude') { pos[n.id] = anchor(m, n.row, n.col, n.side); return; }      // V036 : un coude est dessiné à son ancrage, hors cartouche
         var k = n.row + '|' + n.col;
         if (!groups[k]) { groups[k] = []; keys.push(k); }
         groups[k].push(n);
@@ -309,14 +320,14 @@
           'data-net': (R.models.nodeNets(cfg.layerId, n.type, n.variant).length === 1) ? R.models.nodeNets(cfg.layerId, n.type, n.variant)[0] : null
         });
         var title = s('title', {});
-        title.textContent = nodeText(cfg.layerId, n) + ' \u2014 ' + N.describe(n, cfg.layerId) + ' \u2014 ' + circuitText(cfg.layerId, n);
+        title.textContent = nodeText(cfg.layerId, n) + where(cfg.layerId, n, ' \u2014 ') + ' \u2014 ' + circuitText(cfg.layerId, n);
         g.appendChild(title);
         g.appendChild(symbol(n));
-        if (linkedTo.indexOf(n.id) >= 0) { g.appendChild(s('circle', { 'class': 'net-linked', r: SYM + 4 })); }      // déjà relié à la sélection : un appui supprime le lien
+        if (linkedTo.indexOf(n.id) >= 0) { g.appendChild(s('circle', { 'class': 'net-linked', r: radius(n) + 4 })); }      // déjà relié à la sélection : un appui supprime le lien
         if (isSel) {
-          g.appendChild(s('circle', { 'class': 'net-sel', r: SYM + 5 }));
+          g.appendChild(s('circle', { 'class': 'net-sel', r: radius(n) + 5 }));
           if (n.label) {
-            var tx = s('text', { 'class': 'net-name', x: 0, y: SYM + 17 });
+            var tx = s('text', { 'class': 'net-name', x: 0, y: radius(n) + 17 });
             tx.textContent = n.label;
             g.appendChild(tx);
           }
@@ -337,8 +348,8 @@
         nodes.forEach(function (n) {
           var p = pos[n.id];
           var h = s('circle', {
-            'class': 'net-hit', cx: p.x, cy: p.y, r: HITR, role: 'button', tabindex: '0', 'data-hit': n.id,
-            'aria-label': nodeText(cfg.layerId, n) + ', ' + N.describe(n, cfg.layerId) + ', ' + circuitText(cfg.layerId, n)
+            'class': 'net-hit', cx: p.x, cy: p.y, r: n.type === 'coude' ? 11 : HITR, role: 'button', tabindex: '0', 'data-hit': n.id,
+            'aria-label': nodeText(cfg.layerId, n) + where(cfg.layerId, n, ', ') + ', ' + circuitText(cfg.layerId, n)
           });
           h.addEventListener('click', function (ev) { if (cfg.moving) { tapPad(cfg, spotOf(ev)); } else { tapNode(cfg, n.id, h); } });
           h.addEventListener('keydown', function (ev) {
@@ -523,7 +534,7 @@
     var multi = N.isMulti(cfg.layerId, node);
     var nLinks = N.linksOf(cfg.layerId, node.id).length;
     var helpSel = [
-      nodeText(cfg.layerId, node) + ' \u2014 ' + N.describe(node, cfg.layerId) + ' \u2014 ' + (networked ? 'r\u00e9seaux : ' : 'circuit : ') + circuitText(cfg.layerId, node) + (nLinks ? ' \u2014 ' + plural(nLinks, 'lien', 'liens') : '') + '.',
+      nodeText(cfg.layerId, node) + where(cfg.layerId, node, ' \u2014 ') + ' \u2014 ' + (networked ? 'r\u00e9seaux : ' : 'circuit : ') + circuitText(cfg.layerId, node) + (nLinks ? ' \u2014 ' + plural(nLinks, 'lien', 'liens') : '') + '.',
       'D\u00e9placer : touchez ensuite le nouvel emplacement sur le plan (contre un mur, ou au centre d\u2019une case).',
       networked ? 'Relier : touchez ensuite l\u2019\u00e9quipement \u00e0 relier. Les deux doivent avoir un r\u00e9seau en commun (un appareil se relie \u00e0 un point de chaque r\u00e9seau qu\u2019il utilise).'
         : 'Relier : touchez ensuite l\u2019\u00e9quipement \u00e0 relier. Les deux \u00e9quipements doivent \u00eatre sur le m\u00eame circuit.',
@@ -539,7 +550,7 @@
         items: mine.map(function (k) {
           var o = N.find(cfg.layerId, k.from === node.id ? k.to : k.from);
           return {
-            label: (o ? nodeText(cfg.layerId, o) + ' \u2014 ' + N.describe(o, cfg.layerId) : 'Lien') + (k.circuit ? ' (' + linkName(cfg.layerId, k) + ')' : ''),
+            label: (o ? nodeText(cfg.layerId, o) + where(cfg.layerId, o, ' \u2014 ') : 'Lien') + (k.circuit ? ' (' + linkName(cfg.layerId, k) + ')' : ''),
             icon: 'delete', danger: true,
             run: function () { var r = N.unlink(cfg.layerId, k.id); if (!r.ok) { cfg.fail(r.error); } }
           };

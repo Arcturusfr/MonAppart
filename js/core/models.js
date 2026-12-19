@@ -1,8 +1,8 @@
 /*
   js/core/models.js — Application « MonAppart »
-  Version : V035
-  Horodatage : 2026-12-19 02:26 (heure de Paris)
-  Résumé : V035 : couche Eau — types « raccordements » (arrivée générale, vanne, point d'eau, point d'évacuation) et « appareils » (8 variantes), réseaux eau froide / eau chaude / évacuation imposés par le type (`nets`), `nodeNets`, `layerNetworks`, `netLabel`, validation des liens d'eau. V032 : circuits (nœud.circuits ; tableau et boîte de dérivation multi-circuits), prises 2P+T / 2P (« classique » devient 2P) / sortie de câble. V031 : champ « side » (mur de la case), nodeVariant, layerLimits, nodeSides. V030 : modèle v2 (plan.layers : nœuds et liens des couches Électricité/Eau), migrate v1 → v2, cleanLayers, validation des couches, newNode/newLink ; V024 : cleanOpenings.
+  Version : V036
+  Horodatage : 2026-12-19 11:00 (heure de Paris)
+  Résumé : V036 : type « coude » (point de passage) pour l'électricité et l'eau (variantes eau froide / chaude / évacuation). V035 : couche Eau — types « raccordements » (arrivée générale, vanne, point d'eau, point d'évacuation) et « appareils » (8 variantes), réseaux eau froide / eau chaude / évacuation imposés par le type (`nets`), `nodeNets`, `layerNetworks`, `netLabel`, validation des liens d'eau. V032 : circuits (nœud.circuits ; tableau et boîte de dérivation multi-circuits), prises 2P+T / 2P (« classique » devient 2P) / sortie de câble. V031 : champ « side » (mur de la case), nodeVariant, layerLimits, nodeSides. V030 : modèle v2 (plan.layers : nœuds et liens des couches Électricité/Eau), migrate v1 → v2, cleanLayers, validation des couches, newNode/newLink ; V024 : cleanOpenings.
 */
 (function () {
   'use strict';
@@ -136,7 +136,8 @@
       ] },
       { id: 'interrupteur', label: 'Interrupteur', variants: [] },
       { id: 'luminaire', label: 'Point lumineux', variants: [] },
-      { id: 'derivation', label: 'Bo\u00eete de d\u00e9rivation', variants: [], multi: true }
+      { id: 'derivation', label: 'Bo\u00eete de d\u00e9rivation', variants: [], multi: true },
+      { id: 'coude', label: 'Coude', variants: [] }       // V036 : point de passage d'un câble (changement de direction, piquage)
     ],
     // V035 : « raccordements » (points du réseau) et « appareils ». `nets` = réseaux auxquels l'équipement se raccorde (imposés par le type
     // ou la variante) ; pas de circuits pour l'eau. `group` = rubrique de la liste déroulante.
@@ -145,6 +146,11 @@
       { id: 'vanne', label: 'Vanne', group: 'Raccordements', variants: [
         { id: 'froide', label: 'Vanne eau froide', nets: ['froide'] },
         { id: 'chaude', label: 'Vanne eau chaude', nets: ['chaude'] }
+      ] },
+      { id: 'coude', label: 'Coude', group: 'Raccordements', variants: [      // V036 : point de passage d'une canalisation (changement de direction, piquage)
+        { id: 'froide', label: 'Coude eau froide', nets: ['froide'] },
+        { id: 'chaude', label: 'Coude eau chaude', nets: ['chaude'] },
+        { id: 'evac', label: 'Coude \u00e9vacuation', nets: ['evac'] }
       ] },
       { id: 'piquage', label: 'Point d\u2019eau', group: 'Raccordements', variants: [
         { id: 'froide', label: 'Point d\u2019eau froide', nets: ['froide'] },
