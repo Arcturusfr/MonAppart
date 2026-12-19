@@ -1,8 +1,8 @@
 /*
   css/network.css — Application « MonAppart »
-  Version : V033
-  Horodatage : 2026-12-16 22:45 (heure de Paris)
-  Résumé : V033 : barre collante du bouton « Modifier », repère des équipements déjà reliés. V032 : liste de suggestions des circuits, pastilles de circuits, indication de mode ; V031 : création — calque des éléments et liens des couches techniques (Électricité) : symboles, cartouches d'éléments superposés, repères d'alignement, champs du panneau.
+  Version : V035
+  Horodatage : 2026-12-19 02:26 (heure de Paris)
+  Résumé : V035 : couche Eau — eau chaude en rouge (formes pleines), liens d'évacuation en tirets-points, texte « WC ». V033 : barre collante du bouton « Modifier », repère des équipements déjà reliés. V032 : liste de suggestions des circuits, pastilles de circuits, indication de mode ; V031 : création — calque des éléments et liens des couches techniques (Électricité) : symboles, cartouches d'éléments superposés, repères d'alignement, champs du panneau.
 */
 
 /* Le calque se superpose à celui des ouvertures (z-index 3) ; il ne capte les appuis qu'en mode « Modifier » */
@@ -56,3 +56,12 @@
 
 /* Mode « Relier » : équipements déjà reliés à la sélection (un appui supprime le lien) */
 .net-linked { fill: none; stroke: var(--brand); stroke-width: 2; }
+
+/* V035 : couche Eau — la couleur ne suffit pas : eau chaude = forme pleine et rouge ; évacuation = tirets-points ; appareils = pictogramme dans un carré */
+.net-sym-text { font-size: 8px; font-weight: 700; fill: var(--brand); text-anchor: middle; dominant-baseline: central; }
+.net-node[data-net="chaude"] .net-sym { stroke: #B91C1C; }
+.net-node[data-net="chaude"] .net-sym-fill { fill: #B91C1C; }
+.net-link[data-net] { stroke-dasharray: none; opacity: 0.85; }
+.net-link[data-net="chaude"] { stroke: #B91C1C; }
+.net-link[data-net="evac"] { stroke-dasharray: 8 3 2 3; }
+.net-link.is-sel[data-net] { stroke-width: 2.5; opacity: 1; }

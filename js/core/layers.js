@@ -1,8 +1,8 @@
 /*
   js/core/layers.js — Application « MonAppart »
-  Version : V031
-  Horodatage : 2026-12-14 13:06 (heure de Paris)
-  Résumé : V031 : la couche Électricité devient sélectionnable (available: true) ; sinon inchangé (V027 : registre des couches, couche active mémorisée, couleur d'en-tête).
+  Version : V035
+  Horodatage : 2026-12-19 02:26 (heure de Paris)
+  Résumé : V035 : la couche Eau devient sélectionnable (available: true). V031 : la couche Électricité devient sélectionnable (available: true) ; sinon inchangé (V027 : registre des couches, couche active mémorisée, couleur d'en-tête).
 */
 (function () {
   'use strict';
@@ -18,7 +18,7 @@
     Object.freeze({ id: 'plan', label: 'Plan', hint: 'Pièces, meubles et ouvertures', color: '#0369A1', base: true, available: true }),
     Object.freeze({ id: 'objets', label: 'Objets', hint: 'Objets rangés', color: '#043BB2', base: false, available: true }),
     Object.freeze({ id: 'electricite', label: 'Électricité', hint: 'Tableau, prises, circuits', color: '#B45309', base: false, available: true }),
-    Object.freeze({ id: 'eau', label: 'Eau', hint: 'Arrivées, évacuations, appareils', color: '#0F766E', base: false, available: false })
+    Object.freeze({ id: 'eau', label: 'Eau', hint: 'Arrivées, évacuations, appareils', color: '#0F766E', base: false, available: true })
   ]);
 
   function list() { return LAYERS.slice(); }

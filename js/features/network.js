@@ -1,8 +1,8 @@
 /*
   js/features/network.js — Application « MonAppart »
-  Version : V034
-  Horodatage : 2026-12-18 20:02 (heure de Paris)
-  Résumé : V034 : `describe` nomme un mur seulement si le bord de la case est une vraie limite de la pièce (mitoyenneté indiquée) et signale le regroupement en cartouche. V032 : circuits — rattachement des équipements (« Hors circuit » par défaut ; tableau et boîte de dérivation multi-circuits), liaison refusée entre circuits différents (`connect`), changement de circuit avec les équipements reliés. V031 : création — nœuds et liens des couches techniques.
+  Version : V035
+  Horodatage : 2026-12-19 02:26 (heure de Paris)
+  Résumé : V035 : couche Eau — réseaux imposés par le type (`networked`, `netsOf`), `connectNet` (liaison refusée entre réseaux différents, choix du réseau si plusieurs en commun), `update` supprime après confirmation les liens devenus impossibles, pas de circuits pour l'eau. V034 : `describe` nomme un mur seulement si le bord de la case est une vraie limite de la pièce (mitoyenneté indiquée) et signale le regroupement en cartouche. V032 : circuits — rattachement des équipements (« Hors circuit » par défaut ; tableau et boîte de dérivation multi-circuits), liaison refusée entre circuits différents (`connect`), changement de circuit avec les équipements reliés. V031 : création — nœuds et liens des couches techniques.
 */
 (function () {
   'use strict';
@@ -19,6 +19,11 @@
   function known(layerId) { return M().layerIds().indexOf(layerId) >= 0; }
   function gone() { return fail('Cet \u00e9quipement n\u2019existe plus.'); }
   function plural(n, one, many) { return n + ' ' + (n > 1 ? many : one); }
+
+  // V035 : couche « à réseaux » (eau) : le réseau d'un équipement est imposé par son type, il n'y a pas de circuits.
+  function networked(layerId) { return M().layerNetworks(layerId).length > 0; }
+  function netsOf(layerId, node) { return M().nodeNets(layerId, node.type, node.variant); }
+  function netFixed() { return fail('Les r\u00e9seaux d\u2019eau sont impos\u00e9s par le type d\u2019\u00e9quipement.'); }
 
   // ---------- lecture ----------
 
@@ -171,6 +176,7 @@
   function create(layerId, fields) {
     if (!known(layerId)) { return fail('Cette couche n\u2019existe pas.'); }
     var f = Object.assign({}, fields || {});
+    if (networked(layerId)) { delete f.circuit; delete f.circuits; }
     if (f.circuit !== undefined) { f.circuits = f.circuit ? [canon(layerId, f.circuit)] : []; }
     var node = M().newNode(layerId, f);
     if (!node) { return fail('Type d\u2019\u00e9quipement inconnu.'); }
@@ -184,7 +190,7 @@
 
   // patch : { type?, variant?, label?, note? } — changer de type remet la variante par défaut du nouveau type.
   // Les circuits se changent avec setCircuit / addCircuit / removeCircuit.
-  function update(layerId, id, patch) {
+  function update(layerId, id, patch, force) {
     var node = find(layerId, id);
     if (!node) { return gone(); }
     var p = patch || {};
@@ -202,7 +208,19 @@
     if (p.label !== undefined) { next.label = String(p.label).replace(/\s+/g, ' ').trim().slice(0, 60); }
     if (p.note !== undefined) { next.note = String(p.note).trim().slice(0, 500); }
     if (JSON.stringify(next) === JSON.stringify(node)) { return { ok: true, unchanged: true }; }
-    var res = write(layerId, function (l) { l.nodes = l.nodes.map(function (n) { return n.id === id ? next : n; }); });
+    // V035 : changer de type / variante peut rendre des liens impossibles (réseau non pris en charge) : supprimés après confirmation.
+    var bad = [];
+    if (networked(layerId)) {
+      var nn = netsOf(layerId, next);
+      bad = linksOf(layerId, id).filter(function (k) { return nn.indexOf(k.circuit) < 0; });
+      if (bad.length && !force) {
+        return { ok: false, confirm: { message: 'Ce changement supprime ' + plural(bad.length, 'lien', 'liens') + ' : le nouvel \u00e9quipement ne se raccorde pas \u00e0 ce r\u00e9seau.' } };
+      }
+    }
+    var res = write(layerId, function (l) {
+      l.nodes = l.nodes.map(function (n) { return n.id === id ? next : n; });
+      if (bad.length) { l.links = l.links.filter(function (k) { return !bad.some(function (b) { return b.id === k.id; }); }); }
+    });
     return saved(res);
   }
 
@@ -235,6 +253,7 @@
   // si cela touche d'autres équipements ou supprime des liens, renvoie { ok: false, confirm: { message } } tant que `force` n'est pas vrai.
   // Tableau / boîte de dérivation : équivaut à addCircuit.
   function setCircuit(layerId, id, name, force) {
+    if (networked(layerId)) { return netFixed(); }
     var node = find(layerId, id);
     if (!node) { return gone(); }
     if (isMulti(layerId, node)) { return addCircuit(layerId, id, name, force); }
@@ -256,6 +275,7 @@
   // Tableau / boîte de dérivation : ajoute un circuit. Ses liens « hors circuit » ne sont plus valables (les deux extrémités doivent
   // être hors circuit) : ils sont supprimés, après confirmation.
   function addCircuit(layerId, id, name, force) {
+    if (networked(layerId)) { return netFixed(); }
     var node = find(layerId, id);
     if (!node) { return gone(); }
     var c = canon(layerId, name);
@@ -275,6 +295,7 @@
 
   // Tableau / boîte de dérivation : retire un circuit et les liens de ce circuit (confirmation si des liens disparaissent).
   function removeCircuit(layerId, id, name, force) {
+    if (networked(layerId)) { return netFixed(); }
     var node = find(layerId, id);
     if (!node) { return gone(); }
     var cur = pickName(circuitsOf(node), name);
@@ -296,6 +317,28 @@
     return saved(write(layerId, function (l) { l.links = l.links.filter(function (k) { return k.id !== linkId; }); }));
   }
 
+  // V035 : couche à réseaux (eau). Deux équipements ne se relient que s'ils ont un réseau en commun (imposé par leurs types) :
+  // aucun → refus ; un seul → lien sur ce réseau ; plusieurs → { ok: false, choose } puis rappel avec `opts.circuit` (identifiant du réseau).
+  function connectNet(layerId, A, B, o) {
+    var na = netsOf(layerId, A), nb = netsOf(layerId, B);
+    var common = na.filter(function (x) { return nb.indexOf(x) >= 0; });
+    function names(ids) { return ids.map(function (x) { return M().netLabel(layerId, x).toLowerCase(); }).join(', '); }
+    if (!common.length) {
+      return fail('Liaison impossible : \u00ab ' + M().nodeLabel(layerId, A.type, A.variant) + ' \u00bb (' + names(na) + ') et \u00ab ' +
+        M().nodeLabel(layerId, B.type, B.variant) + ' \u00bb (' + names(nb) + ') n\u2019ont aucun r\u00e9seau en commun.');
+    }
+    var net;
+    if (common.length === 1) { net = common[0]; }
+    else if (o.circuit && common.indexOf(o.circuit) >= 0) { net = o.circuit; }
+    else {
+      var labels = {};
+      common.forEach(function (x) { labels[x] = M().netLabel(layerId, x); });
+      return { ok: false, choose: { circuits: common.slice(), labels: labels, title: 'R\u00e9seau du lien', subtitle: 'Choisissez le r\u00e9seau \u00e0 relier', label: 'R\u00e9seau' } };
+    }
+    var k = M().newLink({ from: A.id, to: B.id, circuit: net });
+    return saved(write(layerId, function (l) { l.links.push(k); }), { linked: true, link: k });
+  }
+
   // Relie l'équipement `aId` (départ) à `bId` (arrivée), ou supprime le lien s'il existe déjà.
   // Les deux équipements doivent finir sur le même circuit :
   //  - équipement sans circuit relié à un équipement avec circuit : il prend ce circuit (avec les équipements qui lui sont reliés) ;
@@ -311,6 +354,7 @@
     if (existing) { var u = unlink(layerId, existing.id); return u.ok ? { ok: true, removed: true } : u; }
     if (links(layerId).length >= M().layerLimits.links) { return fail('Nombre maximal de liens atteint pour cette couche.'); }
 
+    if (networked(layerId)) { return connectNet(layerId, A, B, o); }
     var mA = isMulti(layerId, A), mB = isMulti(layerId, B);
     var ca = circuitsOf(A), cb = circuitsOf(B);
     var target = '';
@@ -366,6 +410,7 @@
   R.ns('features').network = {
     walls: WALLS, list: list, links: links, find: find, linksOf: linksOf, between: between, isMulti: isMulti,
     roomAt: roomAt, describe: describe, outside: outside,
+    networked: networked, netsOf: netsOf,
     circuits: circuits, canon: canon,
     create: create, update: update, move: move, remove: remove,
     setCircuit: setCircuit, addCircuit: addCircuit, removeCircuit: removeCircuit,

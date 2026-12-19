@@ -1,8 +1,8 @@
 /*
   js/core/models.js — Application « MonAppart »
-  Version : V032
-  Horodatage : 2026-12-15 20:59 (heure de Paris)
-  Résumé : V032 : circuits (nœud.circuits ; tableau et boîte de dérivation multi-circuits), prises 2P+T / 2P (« classique » devient 2P) / sortie de câble. V031 : champ « side » (mur de la case), nodeVariant, layerLimits, nodeSides. V030 : modèle v2 (plan.layers : nœuds et liens des couches Électricité/Eau), migrate v1 → v2, cleanLayers, validation des couches, newNode/newLink ; V024 : cleanOpenings.
+  Version : V035
+  Horodatage : 2026-12-19 02:26 (heure de Paris)
+  Résumé : V035 : couche Eau — types « raccordements » (arrivée générale, vanne, point d'eau, point d'évacuation) et « appareils » (8 variantes), réseaux eau froide / eau chaude / évacuation imposés par le type (`nets`), `nodeNets`, `layerNetworks`, `netLabel`, validation des liens d'eau. V032 : circuits (nœud.circuits ; tableau et boîte de dérivation multi-circuits), prises 2P+T / 2P (« classique » devient 2P) / sortie de câble. V031 : champ « side » (mur de la case), nodeVariant, layerLimits, nodeSides. V030 : modèle v2 (plan.layers : nœuds et liens des couches Électricité/Eau), migrate v1 → v2, cleanLayers, validation des couches, newNode/newLink ; V024 : cleanOpenings.
 */
 (function () {
   'use strict';
@@ -138,11 +138,37 @@
       { id: 'luminaire', label: 'Point lumineux', variants: [] },
       { id: 'derivation', label: 'Bo\u00eete de d\u00e9rivation', variants: [], multi: true }
     ],
+    // V035 : « raccordements » (points du réseau) et « appareils ». `nets` = réseaux auxquels l'équipement se raccorde (imposés par le type
+    // ou la variante) ; pas de circuits pour l'eau. `group` = rubrique de la liste déroulante.
     eau: [
-      { id: 'arrivee', label: 'Arriv\u00e9e d\u2019eau', variants: [] },
-      { id: 'vanne', label: 'Vanne', variants: [] },
-      { id: 'appareil', label: 'Appareil', variants: [] },
-      { id: 'evacuation', label: '\u00c9vacuation', variants: [] }
+      { id: 'arrivee', label: 'Arriv\u00e9e g\u00e9n\u00e9rale', group: 'Raccordements', nets: ['froide'], variants: [] },
+      { id: 'vanne', label: 'Vanne', group: 'Raccordements', variants: [
+        { id: 'froide', label: 'Vanne eau froide', nets: ['froide'] },
+        { id: 'chaude', label: 'Vanne eau chaude', nets: ['chaude'] }
+      ] },
+      { id: 'piquage', label: 'Point d\u2019eau', group: 'Raccordements', variants: [
+        { id: 'froide', label: 'Point d\u2019eau froide', nets: ['froide'] },
+        { id: 'chaude', label: 'Point d\u2019eau chaude', nets: ['chaude'] }
+      ] },
+      { id: 'evacuation', label: 'Point d\u2019\u00e9vacuation', group: 'Raccordements', nets: ['evac'], variants: [] },
+      { id: 'appareil', label: 'Appareil', group: 'Appareils', variants: [
+        { id: 'lavabo', label: 'Lavabo', nets: ['froide', 'chaude', 'evac'] },
+        { id: 'douche', label: 'Douche', nets: ['froide', 'chaude', 'evac'] },
+        { id: 'baignoire', label: 'Baignoire', nets: ['froide', 'chaude', 'evac'] },
+        { id: 'wc', label: 'WC', nets: ['froide', 'evac'] },
+        { id: 'evier', label: '\u00c9vier', nets: ['froide', 'chaude', 'evac'] },
+        { id: 'lavelinge', label: 'Lave-linge', nets: ['froide', 'evac'] },
+        { id: 'lavevaisselle', label: 'Lave-vaisselle', nets: ['froide', 'evac'] },
+        { id: 'chauffeeau', label: 'Chauffe-eau', nets: ['froide', 'chaude', 'evac'] }
+      ] }
+    ]
+  };
+  // V035 : réseaux des couches « à réseaux » (eau). Un lien d'une telle couche porte l'identifiant du réseau dans son champ `circuit`.
+  var NETWORKS = {
+    eau: [
+      { id: 'froide', label: 'Eau froide' },
+      { id: 'chaude', label: 'Eau chaude' },
+      { id: 'evac', label: '\u00c9vacuation' }
     ]
   };
   var LAYER_MAX_COL = 39;   // plan.cols ≤ 40
@@ -231,6 +257,23 @@
     if (!t) { return type || ''; }
     var v = t.variants.filter(function (x) { return x.id === variant; })[0];
     return v ? v.label : t.label;
+  }
+
+  // V035 : réseaux d'une couche à réseaux (eau) : [{ id, label }] ; liste vide pour une couche à circuits (électricité).
+  function layerNetworks(layerId) { return hasOwn(NETWORKS, layerId) ? JSON.parse(JSON.stringify(NETWORKS[layerId])) : []; }
+
+  function netLabel(layerId, id) {
+    var list = hasOwn(NETWORKS, layerId) ? NETWORKS[layerId] : [];
+    for (var i = 0; i < list.length; i++) { if (list[i].id === id) { return list[i].label; } }
+    return id || '';
+  }
+
+  // Réseaux auxquels un équipement se raccorde (imposés par son type / sa variante) ; [] hors couche à réseaux.
+  function nodeNets(layerId, typeId, variant) {
+    var t = findNodeType(layerId, typeId);
+    if (!t) { return []; }
+    var src = t.variants.length ? t.variants.filter(function (x) { return x.id === variant; })[0] : t;
+    return src && src.nets ? src.nets.slice() : [];
   }
 
   function newNode(layerId, fields) {
@@ -378,11 +421,13 @@
         return;
       }
       var own = Object.create(null);
+      var byId = Object.create(null);
       l.nodes.forEach(function (n) {
         if (!n || typeof n.id !== 'string' || !n.id) { errors.push('\u00c9l\u00e9ment de couche sans identifiant (' + layerId + ').'); return; }
         if (nodeIds[n.id]) { errors.push('Identifiant d\u2019\u00e9l\u00e9ment de couche en double : ' + n.id + '.'); }
         nodeIds[n.id] = true;
         own[n.id] = true;
+        byId[n.id] = n;
         var t = findNodeType(layerId, n.type);
         if (!t) { errors.push('Type d\u2019\u00e9l\u00e9ment inconnu : ' + n.id + '.'); }
         else if (!variantOk(t, n.variant)) { errors.push('Variante invalide pour l\u2019\u00e9l\u00e9ment ' + n.id + '.'); }
@@ -404,6 +449,10 @@
         linkIds[k.id] = true;
         if (!own[k.from] || !own[k.to]) { errors.push('Lien ' + k.id + ' : \u00e9l\u00e9ment introuvable dans la couche ' + layerId + '.'); }
         else if (k.from === k.to) { errors.push('Lien ' + k.id + ' : relie un \u00e9l\u00e9ment \u00e0 lui-m\u00eame.'); }
+        else if (hasOwn(NETWORKS, layerId)) {        // V035 : le réseau du lien doit être celui des deux extrémités
+          var na = nodeNets(layerId, byId[k.from].type, byId[k.from].variant), nb = nodeNets(layerId, byId[k.to].type, byId[k.to].variant);
+          if (na.indexOf(k.circuit) < 0 || nb.indexOf(k.circuit) < 0) { errors.push('Lien ' + k.id + ' : r\u00e9seau incompatible avec ses extr\u00e9mit\u00e9s.'); }
+        }
       });
     });
   }
@@ -479,6 +528,9 @@
     nodeLabel: nodeLabel,
     nodeVariant: nodeVariant,
     nodeIsMulti: nodeIsMulti,
+    nodeNets: nodeNets,
+    layerNetworks: layerNetworks,
+    netLabel: netLabel,
     cleanCircuitName: cleanCircuitName,
     circuitKey: circuitKey,
     noCircuit: NO_CIRCUIT,

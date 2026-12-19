@@ -1,8 +1,8 @@
 /*
   js/ui/views/furniture.js — Application « MonAppart »
-  Version : V033
-  Horodatage : 2026-12-14 13:06 (heure de Paris)
-  Résumé : V033 : le bouton « Modifier l'électricité » ouvre et ferme le mode, reste visible au défilement (barre collante sous l'en-tête figé). V032 : panneau d'édition des équipements compact (hauteur réservée selon l'état), circuit du prochain équipement, prise 2P+T par défaut ; V031 : couche Électricité — calque des éléments sur le plan du logement (network.js), bouton et panneau « Modifier l'électricité » ; V028 : vue graphique filtrée par couche (objets visibles seulement sur « Objets »).
+  Version : V035
+  Horodatage : 2026-12-19 02:26 (heure de Paris)
+  Résumé : V035 : couche Eau — un outil de pose par couche (`netTools`), message d'aide de la couche Eau, hauteur réservée au panneau sans champ Circuit. V033 : le bouton « Modifier l'électricité » ouvre et ferme le mode, reste visible au défilement (barre collante sous l'en-tête figé). V032 : panneau d'édition des équipements compact (hauteur réservée selon l'état), circuit du prochain équipement, prise 2P+T par défaut ; V031 : couche Électricité — calque des éléments sur le plan du logement (network.js), bouton et panneau « Modifier l'électricité » ; V028 : vue graphique filtrée par couche (objets visibles seulement sur « Objets »).
 */
 (function () {
   'use strict';
@@ -30,10 +30,10 @@
   var netSel = null;      // V031 : élément sélectionné
   var netMoving = false;  // V031 : l'élément sélectionné attend son nouvel emplacement
   var netLinking = false; // V031 : l'élément sélectionné attend l'élément à relier
-  var netTool = { type: 'prise', variant: 'p2t' };   // V031 : type posé par un appui sur le plan
+  var netTools = { electricite: { type: 'prise', variant: 'p2t' }, eau: { type: 'piquage', variant: 'froide' } };   // V031 / V035 : type posé par un appui sur le plan, par couche
   var netCircuit = '';    // V032 : circuit du prochain équipement posé ('' = hors circuit)
   var NET_EDIT = { electricite: 'Modifier l\u2019\u00e9lectricit\u00e9', eau: 'Modifier l\u2019eau' };
-  var NET_HINT = { electricite: 'Aucun \u00e9quipement : \u00ab Modifier l\u2019\u00e9lectricit\u00e9 \u00bb permet de poser le tableau, les prises, les interrupteurs et les points lumineux, puis de les relier par circuit.', eau: 'Aucun \u00e9quipement.' };
+  var NET_HINT = { electricite: 'Aucun \u00e9quipement : \u00ab Modifier l\u2019\u00e9lectricit\u00e9 \u00bb permet de poser le tableau, les prises, les interrupteurs et les points lumineux, puis de les relier par circuit.', eau: 'Aucun \u00e9quipement : \u00ab Modifier l\u2019eau \u00bb permet de poser l\u2019arriv\u00e9e g\u00e9n\u00e9rale, les vannes, les points d\u2019eau et d\u2019\u00e9vacuation, puis les appareils (lavabo, douche, WC\u2026), et de les relier par r\u00e9seau.' };
   var uid = 0;
   var OPENINGS_HELP = [
     'Touchez un trait entre deux cases (ou le bord du plan) pour y cr\u00e9er une ouverture, ou pour choisir celle \u00e0 modifier.',
@@ -461,7 +461,7 @@
     var NET = R.features.network;
     // V032 : hauteur du panneau d'édition (fixé en bas) : 2 rangées sans sélection, 3 avec, 4 pour un tableau / une boîte de dérivation qui a des circuits
     var netNode = netOn && netSel ? NET.find(net, netSel) : null;
-    var netReserve = !netNode ? 112 : (NET.isMulti(net, netNode) && (netNode.circuits || []).length ? 212 : 164);
+    var netReserve = !netNode ? (R.models.layerNetworks(net).length ? 64 : 112) : (NET.isMulti(net, netNode) && (netNode.circuits || []).length ? 212 : 164);
 
 
     var bar = [];
@@ -570,9 +570,9 @@
     var netCfg = (net && atRoot) ? {
       layerId: net, active: netOn, selected: netOn ? netSel : null,
       moving: netOn && netMoving && !!netSel, linking: netOn && netLinking && !!netSel,
-      tool: netTool, get circuit() { return netCircuit; },      // relu à chaque pose : la saisie du circuit ne redessine pas le panneau
+      tool: netTools[net], get circuit() { return netCircuit; },      // relu à chaque pose : la saisie du circuit ne redessine pas le panneau
       select: function (id) { netSel = id; netMoving = false; netLinking = false; R.events.emit('view:changed', {}); },
-      setTool: function (type, variant) { netTool = { type: type, variant: variant }; R.events.emit('view:changed', {}); },
+      setTool: function (type, variant) { netTools[net] = { type: type, variant: variant }; R.events.emit('view:changed', {}); },
       setMoving: function (b) { netMoving = !!b; if (b) { netLinking = false; } R.events.emit('view:changed', {}); },
       setLinking: function (b) { netLinking = !!b; if (b) { netMoving = false; } R.events.emit('view:changed', {}); },
       setNewCircuit: function (v) { netCircuit = String(v || ''); },

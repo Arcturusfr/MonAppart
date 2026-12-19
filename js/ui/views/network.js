@@ -1,8 +1,8 @@
 /*
   js/ui/views/network.js — Application « MonAppart »
-  Version : V034
-  Horodatage : 2026-12-18 20:02 (heure de Paris)
-  Résumé : V034 : position en clair selon la pièce (describe avec la couche). V033 : tous les équipements d'une même case dans un seul cartouche (disposés selon leur mur), menu « Liens » pour supprimer un lien, équipements déjà reliés repérés en mode Relier, bouton « Retour » partout (plus de « Terminer »). V032 : panneau compact (liste déroulante des équipements, aide ⓘ, champ Circuit avec liste des circuits existants, alertes et choix de circuit à la liaison), prises 2P+T / 2P / sortie de câble, équipements d'un même cartouche plus espacés. V031 : création — calque SVG des éléments et liens d'une couche technique sur le plan du logement.
+  Version : V035
+  Horodatage : 2026-12-19 02:26 (heure de Paris)
+  Résumé : V035 : couche Eau — symboles (raccordements, appareils), liaison par réseau (rouge = eau chaude, tirets-points = évacuation), liste déroulante groupée, plus de champ Circuit pour l'eau, confirmation si un changement d'équipement supprime des liens. V034 : position en clair selon la pièce (describe avec la couche). V033 : tous les équipements d'une même case dans un seul cartouche (disposés selon leur mur), menu « Liens » pour supprimer un lien, équipements déjà reliés repérés en mode Relier, bouton « Retour » partout (plus de « Terminer »). V032 : panneau compact (liste déroulante des équipements, aide ⓘ, champ Circuit avec liste des circuits existants, alertes et choix de circuit à la liaison), prises 2P+T / 2P / sortie de câble, équipements d'un même cartouche plus espacés. V031 : création — calque SVG des éléments et liens d'une couche technique sur le plan du logement.
 */
 (function () {
   'use strict';
@@ -120,6 +120,36 @@
     } else if (n.type === 'derivation') {
       add('rect', { 'class': 'net-sym', x: -6, y: -6, width: 12, height: 12 });
       add('circle', { 'class': 'net-sym-fill', r: 2 });
+    } else if (n.type === 'arrivee') {                              // V035 : arrivée générale = disque plein et flèche d'entrée
+      add('circle', { 'class': 'net-sym-fill', r: 9 });
+      add('polyline', { 'class': 'net-sym-white', points: '-3,-4 4,0 -3,4' });
+    } else if (n.type === 'vanne') {                                // nœud papillon : creux = froide, plein = chaude
+      add('polygon', { 'class': n.variant === 'chaude' ? 'net-sym-fill' : 'net-sym', points: '-9,-6 9,6 9,-6 -9,6' });
+    } else if (n.type === 'piquage') {                              // goutte : creuse = froide, pleine = chaude
+      add('path', { 'class': n.variant === 'chaude' ? 'net-sym-fill' : 'net-sym', d: 'M0,-9 C5,-3 7,0 7,3 A7,7 0 0 1 -7,3 C-7,0 -5,-3 0,-9 Z' });
+    } else if (n.type === 'evacuation') {                           // flèche vers le bas dans un cercle
+      add('circle', { 'class': 'net-sym', r: 8.5 });
+      add('line', { 'class': 'net-sym-line', x1: 0, y1: -5, x2: 0, y2: 4 });
+      add('polyline', { 'class': 'net-sym-line', points: '-4,0 0,4 4,0' });
+    } else if (n.type === 'appareil') {                             // carré et pictogramme de l'appareil
+      add('rect', { 'class': 'net-sym', x: -9, y: -9, width: 18, height: 18, rx: 3 });
+      var pic = {
+        lavabo: 'M-6,-1 H6 A6,6 0 0 1 -6,-1 Z M0,-1 V-5',
+        douche: 'M-5,-5 H5 M-4,-1 V1 M0,-1 V3 M4,-1 V1',
+        baignoire: 'M-6,-2 H6 V1 A4,4 0 0 1 2,5 H-2 A4,4 0 0 1 -6,1 Z',
+        evier: 'M-6,-3 H-1 V3 H-6 Z M1,-3 H6 V3 H1 Z',
+        lavevaisselle: 'M-5,-4 H5 M-5,0 H5 M-5,4 H5',
+        chauffeeau: 'M-5,3 L-2.5,-3 L0,3 L2.5,-3 L5,3'
+      };
+      if (n.variant === 'wc') {
+        var wc = s('text', { 'class': 'net-sym-text', x: 0, y: 0 });
+        wc.textContent = 'WC';
+        g.appendChild(wc);
+      } else if (n.variant === 'lavelinge') {
+        add('circle', { 'class': 'net-sym-line', r: 5 });
+      } else if (pic[n.variant]) {
+        add('path', { 'class': 'net-sym-line', d: pic[n.variant] });
+      }
     } else {
       add('circle', { 'class': 'net-sym', r: 7 });
     }
@@ -130,8 +160,18 @@
     return R.models.nodeLabel(layerId, n.type, n.variant) + (n.label ? ' \u00ab ' + n.label + ' \u00bb' : '');
   }
 
-  function circuitText(n) {
+  // Circuits d'un équipement électrique, ou réseaux d'un équipement d'eau (V035).
+  function circuitText(layerId, n) {
+    var nets = R.models.nodeNets(layerId, n.type, n.variant);
+    if (R.models.layerNetworks(layerId).length) {
+      return nets.map(function (x) { return R.models.netLabel(layerId, x).toLowerCase(); }).join(', ');
+    }
     return n.circuits && n.circuits.length ? n.circuits.join(', ') : R.models.noCircuit;
+  }
+
+  // Nom affiché d'un lien : circuit (électricité) ou réseau (eau).
+  function linkName(layerId, k) {
+    return R.models.layerNetworks(layerId).length ? R.models.netLabel(layerId, k.circuit) : (k.circuit || '');
   }
 
   // ---------- gestes ----------
@@ -143,8 +183,8 @@
     if (r.ok) { return; }
     if (r.choose) {
       R.ui.components.contextmenu.open({
-        anchor: anchor, title: 'Circuit du lien', subtitle: 'Choisissez le circuit commun', label: 'Circuit', level: 'racine',
-        items: r.choose.circuits.map(function (c) { return { label: c, run: function () { settle(cfg, call, anchor, title, confirmLabel, c); } }; })
+        anchor: anchor, title: r.choose.title || 'Circuit du lien', subtitle: r.choose.subtitle || 'Choisissez le circuit commun', label: r.choose.label || 'Circuit', level: 'racine',
+        items: r.choose.circuits.map(function (c) { return { label: (r.choose.labels && r.choose.labels[c]) || c, run: function () { settle(cfg, call, anchor, title, confirmLabel, c); } }; })
       });
       return;
     }
@@ -249,10 +289,10 @@
         var a = pos[k.from], b = pos[k.to];
         if (!a || !b) { return; }
         var on = cfg.active && (cfg.selected === k.from || cfg.selected === k.to);
-        lk.appendChild(s('line', { 'class': 'net-link' + (on ? ' is-sel' : ''), x1: a.x, y1: a.y, x2: b.x, y2: b.y, 'data-link': k.id }));
+        lk.appendChild(s('line', { 'class': 'net-link' + (on ? ' is-sel' : ''), x1: a.x, y1: a.y, x2: b.x, y2: b.y, 'data-link': k.id, 'data-net': R.models.layerNetworks(cfg.layerId).length ? k.circuit : null }));
         if (on && k.circuit) {
           var t = s('text', { 'class': 'net-link-label', x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 4 });
-          t.textContent = k.circuit;
+          t.textContent = linkName(cfg.layerId, k);
           lk.appendChild(t);
         }
       });
@@ -265,10 +305,11 @@
         var isSel = cfg.active && cfg.selected === n.id;
         var g = s('g', {
           'class': 'net-node' + (isSel ? ' is-sel' : ''), transform: 'translate(' + p.x + ',' + p.y + ')',
-          'data-node': n.id, 'data-type': n.type, 'data-variant': n.variant || ''
+          'data-node': n.id, 'data-type': n.type, 'data-variant': n.variant || '',
+          'data-net': (R.models.nodeNets(cfg.layerId, n.type, n.variant).length === 1) ? R.models.nodeNets(cfg.layerId, n.type, n.variant)[0] : null
         });
         var title = s('title', {});
-        title.textContent = nodeText(cfg.layerId, n) + ' \u2014 ' + N.describe(n, cfg.layerId) + ' \u2014 ' + circuitText(n);
+        title.textContent = nodeText(cfg.layerId, n) + ' \u2014 ' + N.describe(n, cfg.layerId) + ' \u2014 ' + circuitText(cfg.layerId, n);
         g.appendChild(title);
         g.appendChild(symbol(n));
         if (linkedTo.indexOf(n.id) >= 0) { g.appendChild(s('circle', { 'class': 'net-linked', r: SYM + 4 })); }      // déjà relié à la sélection : un appui supprime le lien
@@ -297,7 +338,7 @@
           var p = pos[n.id];
           var h = s('circle', {
             'class': 'net-hit', cx: p.x, cy: p.y, r: HITR, role: 'button', tabindex: '0', 'data-hit': n.id,
-            'aria-label': nodeText(cfg.layerId, n) + ', ' + N.describe(n, cfg.layerId) + ', ' + circuitText(n)
+            'aria-label': nodeText(cfg.layerId, n) + ', ' + N.describe(n, cfg.layerId) + ', ' + circuitText(cfg.layerId, n)
           });
           h.addEventListener('click', function (ev) { if (cfg.moving) { tapPad(cfg, spotOf(ev)); } else { tapNode(cfg, n.id, h); } });
           h.addEventListener('keydown', function (ev) {
@@ -340,9 +381,9 @@
     var out = [];
     R.models.nodeTypes(layerId).forEach(function (t) {
       if (t.variants.length) {
-        t.variants.forEach(function (v) { out.push({ value: t.id + ':' + v.id, type: t.id, variant: v.id, label: v.label }); });
+        t.variants.forEach(function (v) { out.push({ value: t.id + ':' + v.id, type: t.id, variant: v.id, label: v.label, group: t.group || '' }); });
       } else {
-        out.push({ value: t.id + ':', type: t.id, variant: null, label: t.label });
+        out.push({ value: t.id + ':', type: t.id, variant: null, label: t.label, group: t.group || '' });
       }
     });
     return out;
@@ -351,9 +392,14 @@
   // Liste déroulante des équipements (liste native du téléphone).
   function equipSelect(layerId, type, variant, onPick) {
     var choices = equipChoices(layerId);
-    var select = el('select', { id: 'net-equip', class: 'opn-select opn-grow net-equip', 'aria-label': '\u00c9quipement' }, choices.map(function (c) {
-      return el('option', { value: c.value }, [c.label]);
-    }));
+    var kids = [], grp = null;       // V035 : rubriques (Raccordements / Appareils) quand les types en ont
+    choices.forEach(function (c) {
+      var opt = el('option', { value: c.value }, [c.label]);
+      if (!c.group) { kids.push(opt); return; }
+      if (!grp || grp.label !== c.group) { grp = el('optgroup', { label: c.group }, []); grp.label = c.group; kids.push(grp); }
+      grp.appendChild(opt);
+    });
+    var select = el('select', { id: 'net-equip', class: 'opn-select opn-grow net-equip', 'aria-label': '\u00c9quipement' }, kids);
     select.value = type + ':' + (variant || '');
     select.addEventListener('change', function () {
       var c = choices.filter(function (x) { return x.value === select.value; })[0];
@@ -436,6 +482,7 @@
   function panel(cfg) {
     var N = R.features.network;
     var plural = R.ui.dom.plural;
+    var networked = R.models.layerNetworks(cfg.layerId).length > 0;       // V035 : eau (réseaux imposés par le type, pas de champ Circuit)
     var back = button('Retour', 'secondary', function () { cfg.end(); }, { id: 'net-back', 'aria-label': 'Retour : fermer le mode de modification' });
     var node = cfg.selected ? N.find(cfg.layerId, cfg.selected) : null;
     var attrs = { class: 'furn-sel opn-panel net-panel', id: 'net-panel', role: 'group' };
@@ -449,6 +496,14 @@
         'Touchez un \u00e9quipement du plan pour le modifier, le d\u00e9placer, le relier ou le supprimer.',
         '\u00ab Retour \u00bb (ou le bouton \u00ab Modifier \u00bb en haut) ferme le mode de modification.'
       ];
+      if (networked) {
+        helpPalette = [
+          'Choisissez dans la liste un raccordement (arriv\u00e9e g\u00e9n\u00e9rale, vanne, point d\u2019eau, point d\u2019\u00e9vacuation) ou un appareil, puis touchez le plan : pr\u00e8s d\u2019un bord, il se pose contre ce mur ; au milieu d\u2019une case, au centre.',
+          'Le r\u00e9seau (eau froide, eau chaude, \u00e9vacuation) est impos\u00e9 par le type : \u00ab Point d\u2019eau chaude \u00bb est sur l\u2019eau chaude. Un appareil se raccorde \u00e0 plusieurs r\u00e9seaux. Sur le plan : rouge = eau chaude, tirets-points = \u00e9vacuation.',
+          'Touchez un \u00e9quipement du plan pour le modifier, le d\u00e9placer, le relier ou le supprimer.',
+          '\u00ab Retour \u00bb (ou le bouton \u00ab Modifier \u00bb en haut) ferme le mode de modification.'
+        ];
+      }
       var cf = circuitField(cfg, {
         value: cfg.circuit, placeholder: 'Circuit (' + R.models.noCircuit + ')', label: 'Circuit du prochain \u00e9quipement', allowNone: true,
         commit: function (v) { cfg.setNewCircuit(v); }
@@ -456,8 +511,8 @@
       attrs['aria-label'] = '\u00c9quipements \u00e0 poser';
       return el('div', attrs, [
         row([equipSelect(cfg.layerId, tool.type, tool.variant, function (t, v) { cfg.setTool(t, v); }), infoButton(cfg.layerId, helpPalette), back]),
-        row([cf.node])
-      ]);
+        networked ? null : row([cf.node])
+      ].filter(Boolean));
     }
 
     // ----- équipement sélectionné -----
@@ -468,9 +523,10 @@
     var multi = N.isMulti(cfg.layerId, node);
     var nLinks = N.linksOf(cfg.layerId, node.id).length;
     var helpSel = [
-      nodeText(cfg.layerId, node) + ' \u2014 ' + N.describe(node, cfg.layerId) + ' \u2014 circuit : ' + circuitText(node) + (nLinks ? ' \u2014 ' + plural(nLinks, 'lien', 'liens') : '') + '.',
+      nodeText(cfg.layerId, node) + ' \u2014 ' + N.describe(node, cfg.layerId) + ' \u2014 ' + (networked ? 'r\u00e9seaux : ' : 'circuit : ') + circuitText(cfg.layerId, node) + (nLinks ? ' \u2014 ' + plural(nLinks, 'lien', 'liens') : '') + '.',
       'D\u00e9placer : touchez ensuite le nouvel emplacement sur le plan (contre un mur, ou au centre d\u2019une case).',
-      'Relier : touchez ensuite l\u2019\u00e9quipement \u00e0 relier. Les deux \u00e9quipements doivent \u00eatre sur le m\u00eame circuit.',
+      networked ? 'Relier : touchez ensuite l\u2019\u00e9quipement \u00e0 relier. Les deux doivent avoir un r\u00e9seau en commun (un appareil se relie \u00e0 un point de chaque r\u00e9seau qu\u2019il utilise).'
+        : 'Relier : touchez ensuite l\u2019\u00e9quipement \u00e0 relier. Les deux \u00e9quipements doivent \u00eatre sur le m\u00eame circuit.',
       'Supprimer un lien : bouton \u00ab Liens \u00bb (il liste les \u00e9quipements reli\u00e9s), ou en mode \u00ab Relier \u00bb un nouvel appui sur un \u00e9quipement d\u00e9j\u00e0 reli\u00e9 (entour\u00e9 d\u2019un cercle).',
       'Un appui sur le plan, hors \u00e9quipement, ou \u00ab Retour \u00bb referme la s\u00e9lection.'
     ];
@@ -483,7 +539,7 @@
         items: mine.map(function (k) {
           var o = N.find(cfg.layerId, k.from === node.id ? k.to : k.from);
           return {
-            label: (o ? nodeText(cfg.layerId, o) + ' \u2014 ' + N.describe(o, cfg.layerId) : 'Lien') + (k.circuit ? ' (' + k.circuit + ')' : ''),
+            label: (o ? nodeText(cfg.layerId, o) + ' \u2014 ' + N.describe(o, cfg.layerId) : 'Lien') + (k.circuit ? ' (' + linkName(cfg.layerId, k) + ')' : ''),
             icon: 'delete', danger: true,
             run: function () { var r = N.unlink(cfg.layerId, k.id); if (!r.ok) { cfg.fail(r.error); } }
           };
@@ -491,8 +547,14 @@
       });
     }, { id: 'net-links', 'aria-haspopup': 'true', 'aria-label': 'Liens de cet \u00e9quipement : en supprimer un' }) : null;
 
+    // V035 : changer d'équipement peut supprimer des liens devenus impossibles (confirmation) ; la liste reprend sa valeur si l'alerte est refusée.
+    var eq = equipSelect(cfg.layerId, node.type, node.variant, function (t, v) {
+      var attempt = N.update(cfg.layerId, node.id, { type: t, variant: v }, false);
+      if (attempt.confirm) { eq.value = node.type + ':' + (node.variant || ''); }
+      settle(cfg, function (force) { return N.update(cfg.layerId, node.id, { type: t, variant: v }, force); }, null, 'Changer d\u2019\u00e9quipement ?', 'Changer');
+    });
     var rows = [row([
-      equipSelect(cfg.layerId, node.type, node.variant, function (t, v) { apply({ type: t, variant: v }); }),
+      eq,
       linksBtn,
       infoButton(cfg.layerId, helpSel)
     ])];
@@ -507,8 +569,9 @@
       name.addEventListener('change', function () { apply({ label: name.value }); });
 
       var cur = (node.circuits || [])[0] || '';
-      var cf2;
-      if (multi) {
+      var cf2 = null;
+      if (networked) { /* V035 : réseau imposé par le type : pas de champ Circuit */ }
+      else if (multi) {
         cf2 = circuitField(cfg, {
           value: '', placeholder: 'Ajouter un circuit', label: 'Ajouter un circuit \u00e0 cet \u00e9quipement', exclude: node.circuits || [],
           commit: function (v) {
@@ -527,7 +590,7 @@
           }
         });
       }
-      rows.push(row([name, cf2.node]));
+      rows.push(row([name, cf2 ? cf2.node : null]));
 
       if (multi && (node.circuits || []).length) {
         rows.push(row(node.circuits.map(function (c) {

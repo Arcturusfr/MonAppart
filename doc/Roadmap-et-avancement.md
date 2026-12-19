@@ -1,8 +1,8 @@
 <!--
   Roadmap-et-avancement.md — Application « MonAppart » (ex-Rangement)
-  Version appli : V034
-  Horodatage : 2026-12-18 20:02 (heure de Paris)
-  Résumé : avancement du projet et étapes futures ; V034 : position en clair des équipements ; V033 : cartouche par case, suppression des liens, « Retour » partout, bouton « Modifier » collant ; V032 : circuits, panneau d'édition compact, prises 2P+T, bandeau déplié sur une ligne ; V031 : couche Électricité (édition + calque sur le plan du logement).
+  Version appli : V035
+  Horodatage : 2026-12-19 02:26 (heure de Paris)
+  Résumé : V035 : couche Eau livrée (raccordements et appareils, réseaux imposés par le type). avancement du projet et étapes futures ; V034 : position en clair des équipements ; V033 : cartouche par case, suppression des liens, « Retour » partout, bouton « Modifier » collant ; V032 : circuits, panneau d'édition compact, prises 2P+T, bandeau déplié sur une ligne ; V031 : couche Électricité (édition + calque sur le plan du logement).
 -->
 
 # MonAppart — Roadmap et avancement
@@ -14,6 +14,7 @@
 - Éléments de couche (nœuds) **sans rattachement explicite à une pièce** : la pièce se déduit de leur position dans le logement. Une prise est « 2P+T », « 2P (sans terre) » ou « sortie de câble ».
 - Éléments de couche posés **contre un mur** d'une case (ou au centre) ; plusieurs éléments au même endroit (ex. interrupteur et prise) sont dessinés côte à côte, et l'élément sélectionné affiche des repères d'alignement.
 - **Circuits** : un équipement est « Hors circuit » par défaut ; deux équipements ne peuvent être reliés que s'ils sont sur le même circuit (le sans-circuit prend celui de l'autre, une alerte demande confirmation pour changer un circuit existant) ; tableaux et boîtes de dérivation peuvent avoir plusieurs circuits.
+- **Eau** : on distingue les **raccordements** (arrivée générale, vanne, point d'eau froide / chaude = piquage, point d'évacuation) des **appareils** (lavabo, douche, baignoire, WC, évier, lave-linge, lave-vaisselle, chauffe-eau). Les **réseaux** (eau froide, eau chaude, évacuation) sont imposés par le type de raccordement ; un appareil est multi-réseaux ; une liaison n'est possible qu'entre équipements ayant un réseau en commun.
 - Barre des couches placée en haut (la barre Android masque le bas de l'écran). Vue 3D = menu de sélection, jamais un écran d'édition.
 
 ## Fait
@@ -29,10 +30,17 @@
 | V032 | Circuits : champ « Circuit » (liste des circuits existants, « Hors circuit » par défaut), liaison refusée entre circuits différents (alerte pour changer le circuit, menu de choix pour un tableau / une boîte de dérivation), tableau et boîte de dérivation multi-circuits ; prises 2P+T / 2P (remplace « classique ») / sortie de câble ; panneau d'édition compact (liste déroulante des équipements, aide ⓘ) ; équipements d'un même cartouche plus espacés ; bandeau du volet détail sur une seule ligne en écran déplié. |
 | V033 | Tous les équipements d'une même case dans un seul cartouche (rangée ordonnée selon le mur) ; suppression d'un lien : menu « Liens (n) » et cercle autour des équipements déjà reliés en mode Relier ; « Retour » dans tous les panneaux (plus de « Terminer ») ; le bouton « Modifier l'électricité » ouvre et ferme le mode et reste visible au défilement (barre collante sous l'en-tête figé). |
 | V034 | Position en clair d'un équipement (menu « Liens », info-bulles) : un mur n'est nommé que si le bord de la case est une vraie limite de la pièce (mitoyenneté indiquée), sinon « dans la pièce (côté …) » ; « regroupé avec n autres » quand le cartouche mélange des murs. |
+| V035 | Couche Eau sélectionnable : raccordements (arrivée générale, vanne froide / chaude, point d'eau froide / chaude, point d'évacuation) et 8 appareils ; réseaux imposés par le type ; liaison refusée sans réseau commun (choix du réseau s'il y en a plusieurs) ; eau chaude en rouge et en forme pleine, évacuation en tirets-points ; changer d'équipement supprime après confirmation les liens devenus impossibles ; pas de champ Circuit pour l'eau. |
 
 ## À faire — étapes principales
-1. **Couche Eau** (prochaine étape) : arrivées, vannes, appareils, évacuations ; même mécanique que l'électricité (`available: true`, symboles, libellés).
+1. **Statut existant / projet** des équipements (eau d'abord, électricité ensuite si pertinent) pour étudier des modifications (ex. salle de bains).
 2. **Comportement entre couches** : fond de plan en transparence, affichage de plusieurs couches à la fois, report logement ↔ pièce pour les éléments de couche (dont leur affichage dans le plan d'une pièce).
+
+## Points de vigilance (V035)
+- Anciens nœuds d'eau V030 (types `appareil` / `vanne` sans variante) : aucune interface ne permettait de les créer ; s'il en existait dans un export, ils prennent la première variante.
+- Une liaison appareil ↔ appareil est acceptée s'ils ont un réseau en commun (ex. lavabo – WC sur l'évacuation) ; à restreindre si cela gêne.
+- Rien n'empêche encore deux liens de même réseau sur un appareil (ex. lavabo relié à deux points d'eau froide).
+- À contrôler sur l'appareil : lisibilité des pictogrammes d'appareils (18 px), liste déroulante groupée, hauteur du panneau sans champ Circuit (64 px réservés).
 
 ## Points de vigilance (V032)
 - Bandeau du détail en écran déplié : règles CSS ajoutées dans `layout.css` sans avoir vu `components.css` (où sont les règles `.detail-bar*`) : à contrôler sur l'appareil, sinon fournir `components.css`.
@@ -48,6 +56,7 @@
 - Messages d'import « Rangement » devenus « MonAppart » : adapter les tests Python s'ils les vérifient.
 
 ## Idées à trancher
+- Libellés de position du menu « Liens » parfois erronés (V034 n'a pas réglé le problème) : désigner chaque équipement par un nom (voire un identifiant affiché) plutôt que par sa position.
 - Interrupteurs : variantes (simple, double, va-et-vient, variateur) avec symbole propre, ou plusieurs interrupteurs dans un cartouche ; recommandation : variantes.
 
 - Désigner chaque équipement par un identifiant unique ou un nom plutôt que par sa position, si la description reste ambiguë.
