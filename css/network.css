@@ -1,8 +1,8 @@
 /*
   css/network.css — Application « MonAppart »
-  Version : V036
-  Horodatage : 2026-12-19 11:00 (heure de Paris)
-  Résumé : V036 : coude : aucun style propre (réutilise les classes de symboles). V035 : couche Eau — eau chaude en rouge (formes pleines), liens d'évacuation en tirets-points, texte « WC ». V033 : barre collante du bouton « Modifier », repère des équipements déjà reliés. V032 : liste de suggestions des circuits, pastilles de circuits, indication de mode ; V031 : création — calque des éléments et liens des couches techniques (Électricité) : symboles, cartouches d'éléments superposés, repères d'alignement, champs du panneau.
+  Version : V037
+  Horodatage : 2026-12-20 12:00 (heure de Paris)
+  Résumé : V037 : navigation des couches techniques — fenêtres d'ajout et de modification flottantes (plan non redimensionné, à demi-largeur et à gauche en 2 volets), bouton « Ok » vert qui ferme la fenêtre sans quitter le mode (seul « Modifier » le quitte), bouton « + » pour rouvrir la fenêtre d'ajout, plan défilé juste assez pour ne pas masquer l'équipement sélectionné. V036 : coude : aucun style propre (réutilise les classes de symboles). V035 : couche Eau — eau chaude en rouge (formes pleines), liens d'évacuation en tirets-points, texte « WC ». V033 : barre collante du bouton « Modifier », repère des équipements déjà reliés. V032 : liste de suggestions des circuits, pastilles de circuits, indication de mode ; V031 : création — calque des éléments et liens des couches techniques (Électricité) : symboles, cartouches d'éléments superposés, repères d'alignement, champs du panneau.
 */
 
 /* Le calque se superpose à celui des ouvertures (z-index 3) ; il ne capte les appuis qu'en mode « Modifier » */
@@ -65,3 +65,14 @@
 .net-link[data-net="chaude"] { stroke: #B91C1C; }
 .net-link[data-net="evac"] { stroke-dasharray: 8 3 2 3; }
 .net-link.is-sel[data-net] { stroke-width: 2.5; opacity: 1; }
+
+/* V037 : fenêtres d'ajout / de modification flottantes (position fixe en bas, alignées à gauche ; --net-left et --net-w posés par furniture.js :
+   pleine largeur du volet en écran replié, moitié en écran déplié) ; le plan n'est ni redimensionné ni déplacé à leur ouverture. */
+.furn-sel.net-panel { position: fixed; z-index: 20; left: var(--net-left, 0px); width: var(--net-w, 100%); box-sizing: border-box; margin: 0; bottom: calc(var(--bottom-extra, 16px) + env(safe-area-inset-bottom, 0px)); }
+.furn-net-spacer { flex: none; }
+/* « Ok » écrit en vert ; « + » blanc dans un rond vert (devant la liste d'ajout, et bouton pour rouvrir la fenêtre d'ajout) */
+.net-panel .button.net-ok { color: #15803D; font-weight: 700; }
+.net-plus, .net-plus-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: #15803D; color: #FFFFFF; font-weight: 700; line-height: 1; }
+.net-plus { width: 28px; height: 28px; font-size: 1.3rem; }
+.net-plus-btn { width: var(--tap); height: var(--tap); margin-left: var(--space-2); border: 0; font-size: 1.8rem; cursor: pointer; pointer-events: auto; box-shadow: 0 1px 6px rgba(22, 34, 42, 0.25); }
+.furn-netbar { align-items: center; }

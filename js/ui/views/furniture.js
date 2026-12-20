@@ -1,8 +1,8 @@
 /*
   js/ui/views/furniture.js — Application « MonAppart »
-  Version : V035
-  Horodatage : 2026-12-19 02:26 (heure de Paris)
-  Résumé : V035 : couche Eau — un outil de pose par couche (`netTools`), message d'aide de la couche Eau, hauteur réservée au panneau sans champ Circuit. V033 : le bouton « Modifier l'électricité » ouvre et ferme le mode, reste visible au défilement (barre collante sous l'en-tête figé). V032 : panneau d'édition des équipements compact (hauteur réservée selon l'état), circuit du prochain équipement, prise 2P+T par défaut ; V031 : couche Électricité — calque des éléments sur le plan du logement (network.js), bouton et panneau « Modifier l'électricité » ; V028 : vue graphique filtrée par couche (objets visibles seulement sur « Objets »).
+  Version : V037
+  Horodatage : 2026-12-20 12:00 (heure de Paris)
+  Résumé : V037 : navigation des couches techniques — fenêtres d'ajout et de modification flottantes (plan non redimensionné, à demi-largeur et à gauche en 2 volets), bouton « Ok » vert qui ferme la fenêtre sans quitter le mode (seul « Modifier » le quitte), bouton « + » pour rouvrir la fenêtre d'ajout, plan défilé juste assez pour ne pas masquer l'équipement sélectionné. V035 : couche Eau — un outil de pose par couche (`netTools`), message d'aide de la couche Eau, hauteur réservée au panneau sans champ Circuit. V033 : le bouton « Modifier l'électricité » ouvre et ferme le mode, reste visible au défilement (barre collante sous l'en-tête figé). V032 : panneau d'édition des équipements compact (hauteur réservée selon l'état), circuit du prochain équipement, prise 2P+T par défaut ; V031 : couche Électricité — calque des éléments sur le plan du logement (network.js), bouton et panneau « Modifier l'électricité » ; V028 : vue graphique filtrée par couche (objets visibles seulement sur « Objets »).
 */
 (function () {
   'use strict';
@@ -28,6 +28,8 @@
   var moving = false;     // V025 : l'ouverture sélectionnée attend son nouveau trait
   var netMode = false;    // V031 : mode « Modifier » d'une couche technique (Électricité) sur le plan du logement
   var netSel = null;      // V031 : élément sélectionné
+  var netPalette = true;  // V037 : fenêtre d'ajout ouverte (le mode reste actif quand elle est fermée par « Ok »)
+  var netRevealed = null; // V037 : sélection pour laquelle le plan a déjà été défilé
   var netMoving = false;  // V031 : l'élément sélectionné attend son nouvel emplacement
   var netLinking = false; // V031 : l'élément sélectionné attend l'élément à relier
   var netTools = { electricite: { type: 'prise', variant: 'p2t' }, eau: { type: 'piquage', variant: 'froide' } };   // V031 / V035 : type posé par un appui sur le plan, par couche
@@ -50,7 +52,7 @@
   // V031 : identifiant de la couche technique active (Électricité, Eau), ou null (Plan, Objets).
   function netLayer() { var a = R.layers.active(); return R.models.layerIds().indexOf(a) >= 0 ? a : null; }
 
-  function resetNet() { netMode = false; netSel = null; netMoving = false; netLinking = false; }
+  function resetNet() { netMode = false; netSel = null; netMoving = false; netLinking = false; netPalette = true; netRevealed = null; }
 
   // Plan « taille réelle » (défilement) ou « ajusté à l'écran » (choix mémorisé sur l'appareil).
   function zoomReal() { return R.storage.getAux('planzoom') === 'real'; }
@@ -336,6 +338,7 @@
     var p = wrap._plan;
     var frame = body.parentNode;
     var pane = wrap.closest('.pane');
+    placeNetPanel(wrap);
     var nb = wrap.querySelector('.furn-netbar');      // V033 : barre collante du bouton « Modifier l'électricité » : juste sous l'en-tête figé
     if (nb && pane) {
       var hd = pane.querySelector('.detail-sticky');
@@ -424,6 +427,35 @@
     fitLegs(wrap);
   }
 
+  // V037 : fenêtre flottante (position fixe, en bas) : alignée à gauche du volet de détail ; moitié de la largeur en écran déplié (2 volets).
+  function placeNetPanel(wrap) {
+    var pn = wrap.querySelector('.net-panel');
+    var pane = wrap.closest ? wrap.closest('.pane') : null;
+    if (!pn || !pane) { return; }
+    var r = pane.getBoundingClientRect(), cs = window.getComputedStyle(pane);
+    var padL = parseFloat(cs.paddingLeft) || 0, padR = parseFloat(cs.paddingRight) || 0;
+    var w = r.width - padL - padR;
+    if (document.documentElement.getAttribute('data-panes') === '2') { w = Math.floor(w / 2); }
+    pn.style.setProperty('--net-left', Math.round(r.left + padL) + 'px');
+    pn.style.setProperty('--net-w', Math.max(240, Math.round(w)) + 'px');
+    var sp = wrap.querySelector('.furn-net-spacer');
+    if (sp) { sp.style.height = (pn.offsetHeight + 16) + 'px'; }
+  }
+
+  // V037 : à la sélection d'un équipement, le plan défile juste assez pour qu'il reste visible, à bonne distance de la fenêtre.
+  function revealNet(wrap) {
+    var pn = wrap.querySelector('.net-panel');
+    var pane = wrap.closest ? wrap.closest('.pane') : null;
+    if (!pn || !pane || !netSel || netRevealed === netSel) { return; }
+    var h = wrap.querySelector('.net-hit[data-hit="' + netSel + '"]');
+    if (!h) { return; }
+    placeNetPanel(wrap);
+    var hr = h.getBoundingClientRect(), pr = pn.getBoundingClientRect();
+    var need = hr.bottom + 40 - pr.top;
+    if (need > 0) { pane.scrollTop += need; }
+    netRevealed = netSel;
+  }
+
   function schedule(wrap) {
     fit(wrap);
     fitFurn(wrap);
@@ -478,7 +510,10 @@
           message = null;
           R.events.emit('view:changed', {});
         }
-      }, [NET_EDIT[net] || 'Modifier'])]));
+      }, [NET_EDIT[net] || 'Modifier'])].concat(netOn && !netPalette ? [el('button', {
+        class: 'net-plus-btn', type: 'button', id: 'net-add', 'aria-label': 'Ajouter un \u00e9quipement',
+        onclick: function () { netPalette = true; netSel = null; netMoving = false; netLinking = false; R.events.emit('view:changed', {}); }
+      }, ['+'])] : [])));
     }
     if (bar.length) { wrap.appendChild(el('div', { class: 'furn-bar' }, bar)); }
     if (net && !atRoot) { wrap.appendChild(el('p', { class: 'hint furn-net-hint' }, ['Les \u00e9quipements de cette couche se placent et s\u2019affichent sur le plan du logement.'])); }
@@ -570,6 +605,10 @@
     var netCfg = (net && atRoot) ? {
       layerId: net, active: netOn, selected: netOn ? netSel : null,
       moving: netOn && netMoving && !!netSel, linking: netOn && netLinking && !!netSel,
+      palette: netPalette, done: function () {
+        if (netSel) { netSel = null; netMoving = false; netLinking = false; } else { netPalette = false; }
+        R.events.emit('view:changed', {});
+      },
       tool: netTools[net], get circuit() { return netCircuit; },      // relu à chaque pose : la saisie du circuit ne redessine pas le panneau
       select: function (id) { netSel = id; netMoving = false; netLinking = false; R.events.emit('view:changed', {}); },
       setTool: function (type, variant) { netTools[net] = { type: type, variant: variant }; R.events.emit('view:changed', {}); },
@@ -603,7 +642,8 @@
     });
     if (sel) { wrap.appendChild(selectionPanel(sel, lay, redraw, planLike, shownId)); }
     if (opnOn) { wrap.appendChild(R.ui.views.openings.panel(opnCfg)); }
-    if (netOn) { wrap.appendChild(R.ui.views.network.panel(netCfg)); }
+    var netPanelEl = netOn ? R.ui.views.network.panel(netCfg) : null;      // V037 : null quand la fenêtre d'ajout est fermée
+    if (netPanelEl) { wrap.appendChild(netPanelEl); }
     if (net && atRoot && !netOn && !editing && NET && !NET.list(net).length) {
       wrap.appendChild(el('p', { class: 'hint furn-net-hint' }, [NET_HINT[net] || '']));
     }
@@ -612,7 +652,7 @@
     }
 
     var items = (atRoot || !objectsOn()) ? [] : R.store.itemsIn(shownId);
-    wrap._plan = planLike ? { C: lay.C, L: lay.L, real: zoomReal(), reserve: (editing ? 230 : (netOn ? netReserve : 40)) + BOTTOM_EXTRA } : null;
+    wrap._plan = planLike ? { C: lay.C, L: lay.L, real: zoomReal(), reserve: (editing ? 230 : 40) + BOTTOM_EXTRA } : null;
     wrap._furn = planLike ? null : { ratio: g.ratio, rows: lay.L, tall: g.feet === 'grands' || g.feet === 'tres-grands', reserve: (editing ? 230 : 40) + BOTTOM_EXTRA };
     if (items.length) {
       wrap.appendChild(el('section', { class: 'section' }, [
@@ -625,8 +665,13 @@
         }))
       ]));
     }
+    if (netPanelEl) { wrap.appendChild(el('div', { class: 'furn-net-spacer', 'aria-hidden': 'true' })); }     // V037 : laisse le plan défiler au-dessus de la fenêtre flottante
+    if (!netSel) { netRevealed = null; }
     if (pane) { pane.scrollTop = scrollTop; }
     schedule(wrap);
+    if (netPanelEl && netSel && window.requestAnimationFrame) {
+      window.requestAnimationFrame(function () { window.requestAnimationFrame(function () { revealNet(wrap); }); });
+    }
   }
 
   // Vue graphique du meuble `furnId` (emplacement de premier niveau).

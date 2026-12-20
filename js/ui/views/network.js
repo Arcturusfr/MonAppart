@@ -1,8 +1,8 @@
 /*
   js/ui/views/network.js — Application « MonAppart »
-  Version : V036
-  Horodatage : 2026-12-19 11:00 (heure de Paris)
-  Résumé : V036 : coude : petit point plein dessiné à son propre ancrage (hors cartouche), zone tactile et anneaux réduits, sans position dans les libellés. V035 : couche Eau — symboles (raccordements, appareils), liaison par réseau (rouge = eau chaude, tirets-points = évacuation), liste déroulante groupée, plus de champ Circuit pour l'eau, confirmation si un changement d'équipement supprime des liens. V034 : position en clair selon la pièce (describe avec la couche). V033 : tous les équipements d'une même case dans un seul cartouche (disposés selon leur mur), menu « Liens » pour supprimer un lien, équipements déjà reliés repérés en mode Relier, bouton « Retour » partout (plus de « Terminer »). V032 : panneau compact (liste déroulante des équipements, aide ⓘ, champ Circuit avec liste des circuits existants, alertes et choix de circuit à la liaison), prises 2P+T / 2P / sortie de câble, équipements d'un même cartouche plus espacés. V031 : création — calque SVG des éléments et liens d'une couche technique sur le plan du logement.
+  Version : V037
+  Horodatage : 2026-12-20 12:00 (heure de Paris)
+  Résumé : V037 : navigation des couches techniques — fenêtres d'ajout et de modification flottantes (plan non redimensionné, à demi-largeur et à gauche en 2 volets), bouton « Ok » vert qui ferme la fenêtre sans quitter le mode (seul « Modifier » le quitte), bouton « + » pour rouvrir la fenêtre d'ajout, plan défilé juste assez pour ne pas masquer l'équipement sélectionné. V036 : coude : petit point plein dessiné à son propre ancrage (hors cartouche), zone tactile et anneaux réduits, sans position dans les libellés. V035 : couche Eau — symboles (raccordements, appareils), liaison par réseau (rouge = eau chaude, tirets-points = évacuation), liste déroulante groupée, plus de champ Circuit pour l'eau, confirmation si un changement d'équipement supprime des liens. V034 : position en clair selon la pièce (describe avec la couche). V033 : tous les équipements d'une même case dans un seul cartouche (disposés selon leur mur), menu « Liens » pour supprimer un lien, équipements déjà reliés repérés en mode Relier, bouton « Retour » partout (plus de « Terminer »). V032 : panneau compact (liste déroulante des équipements, aide ⓘ, champ Circuit avec liste des circuits existants, alertes et choix de circuit à la liaison), prises 2P+T / 2P / sortie de câble, équipements d'un même cartouche plus espacés. V031 : création — calque SVG des éléments et liens d'une couche technique sur le plan du logement.
 */
 (function () {
   'use strict';
@@ -344,7 +344,7 @@
           return spotAt(m, ev.clientX - r.left, ev.clientY - r.top);
         };
         pad.addEventListener('click', function (ev) { tapPad(cfg, spotOf(ev)); });
-        hits.appendChild(pad);
+        if (cfg.palette || cfg.selected) { hits.appendChild(pad); }       // V037 : sans fenêtre, un appui à vide n'est plus capté (il ouvre la pièce, comme sur les autres couches)
         nodes.forEach(function (n) {
           var p = pos[n.id];
           var h = s('circle', {
@@ -489,30 +489,37 @@
     return { node: wrap, input: input };
   }
 
-  // cfg : { layerId, selected, moving, linking, tool: { type, variant }, circuit, select(id), setTool(type, variant), setMoving(b), setLinking(b), setNewCircuit(v), fail(message), end() }
+  // cfg : { layerId, selected, palette, done(), moving, linking, tool: { type, variant }, circuit, select(id), setTool(type, variant), setMoving(b), setLinking(b), setNewCircuit(v), fail(message), end() }
   function panel(cfg) {
     var N = R.features.network;
     var plural = R.ui.dom.plural;
     var networked = R.models.layerNetworks(cfg.layerId).length > 0;       // V035 : eau (réseaux imposés par le type, pas de champ Circuit)
-    var back = button('Retour', 'secondary', function () { cfg.end(); }, { id: 'net-back', 'aria-label': 'Retour : fermer le mode de modification' });
+    // V037 : « Ok » ferme la fenêtre (sélection ou fenêtre d'ajout) sans quitter le mode de modification, que seul le bouton « Modifier » désactive.
+    function okBtn(label) {
+      var b = button('Ok', 'secondary', function () { cfg.done(); }, { id: 'net-back', 'aria-label': label });
+      b.classList.add('net-ok');
+      return b;
+    }
+    var back = okBtn('Ok : fermer la fen\u00eatre d\u2019ajout');
     var node = cfg.selected ? N.find(cfg.layerId, cfg.selected) : null;
     var attrs = { class: 'furn-sel opn-panel net-panel', id: 'net-panel', role: 'group' };
 
     // ----- aucun équipement sélectionné : choix de l'équipement à poser et de son circuit -----
     if (!node) {
+      if (!cfg.palette) { return null; }       // V037 : fenêtre d'ajout fermée (« + » dans la barre du haut pour la rouvrir)
       var tool = equipChoices(cfg.layerId).filter(function (c) { return c.type === cfg.tool.type && c.variant === (cfg.tool.variant || null); })[0] || equipChoices(cfg.layerId)[0];
       var helpPalette = [
         'Choisissez l\u2019\u00e9quipement dans la liste, puis touchez le plan : pr\u00e8s d\u2019un bord, il se pose contre ce mur ; au milieu d\u2019une case, il se pose au centre.',
         'Circuit (facultatif) : touchez le champ pour choisir un circuit d\u00e9j\u00e0 cr\u00e9\u00e9 ou saisir un nouveau nom. Sans circuit, l\u2019\u00e9quipement est \u00ab ' + R.models.noCircuit + ' \u00bb.',
         'Touchez un \u00e9quipement du plan pour le modifier, le d\u00e9placer, le relier ou le supprimer.',
-        '\u00ab Retour \u00bb (ou le bouton \u00ab Modifier \u00bb en haut) ferme le mode de modification.'
+        '\u00ab Ok \u00bb ferme cette fen\u00eatre (le bouton \u00ab + \u00bb en haut la rouvre) ; seul le bouton \u00ab Modifier \u00bb en haut quitte le mode de modification.'
       ];
       if (networked) {
         helpPalette = [
           'Choisissez dans la liste un raccordement (arriv\u00e9e g\u00e9n\u00e9rale, vanne, point d\u2019eau, point d\u2019\u00e9vacuation) ou un appareil, puis touchez le plan : pr\u00e8s d\u2019un bord, il se pose contre ce mur ; au milieu d\u2019une case, au centre.',
           'Le r\u00e9seau (eau froide, eau chaude, \u00e9vacuation) est impos\u00e9 par le type : \u00ab Point d\u2019eau chaude \u00bb est sur l\u2019eau chaude. Un appareil se raccorde \u00e0 plusieurs r\u00e9seaux. Sur le plan : rouge = eau chaude, tirets-points = \u00e9vacuation.',
           'Touchez un \u00e9quipement du plan pour le modifier, le d\u00e9placer, le relier ou le supprimer.',
-          '\u00ab Retour \u00bb (ou le bouton \u00ab Modifier \u00bb en haut) ferme le mode de modification.'
+          '\u00ab Ok \u00bb ferme cette fen\u00eatre (le bouton \u00ab + \u00bb en haut la rouvre) ; seul le bouton \u00ab Modifier \u00bb en haut quitte le mode de modification.'
         ];
       }
       var cf = circuitField(cfg, {
@@ -521,7 +528,7 @@
       });
       attrs['aria-label'] = '\u00c9quipements \u00e0 poser';
       return el('div', attrs, [
-        row([equipSelect(cfg.layerId, tool.type, tool.variant, function (t, v) { cfg.setTool(t, v); }), infoButton(cfg.layerId, helpPalette), back]),
+        row([el('span', { class: 'net-plus', 'aria-hidden': 'true' }, ['+']), equipSelect(cfg.layerId, tool.type, tool.variant, function (t, v) { cfg.setTool(t, v); }), infoButton(cfg.layerId, helpPalette), back]),
         networked ? null : row([cf.node])
       ].filter(Boolean));
     }
@@ -539,7 +546,7 @@
       networked ? 'Relier : touchez ensuite l\u2019\u00e9quipement \u00e0 relier. Les deux doivent avoir un r\u00e9seau en commun (un appareil se relie \u00e0 un point de chaque r\u00e9seau qu\u2019il utilise).'
         : 'Relier : touchez ensuite l\u2019\u00e9quipement \u00e0 relier. Les deux \u00e9quipements doivent \u00eatre sur le m\u00eame circuit.',
       'Supprimer un lien : bouton \u00ab Liens \u00bb (il liste les \u00e9quipements reli\u00e9s), ou en mode \u00ab Relier \u00bb un nouvel appui sur un \u00e9quipement d\u00e9j\u00e0 reli\u00e9 (entour\u00e9 d\u2019un cercle).',
-      'Un appui sur le plan, hors \u00e9quipement, ou \u00ab Retour \u00bb referme la s\u00e9lection.'
+      'Un appui sur le plan, hors \u00e9quipement, ou \u00ab Ok \u00bb referme la s\u00e9lection (le mode de modification reste actif).'
     ];
     if (multi) { helpSel.push('Un tableau ou une bo\u00eete de d\u00e9rivation peut \u00eatre rattach\u00e9 \u00e0 plusieurs circuits : saisissez un nom pour en ajouter un, touchez un circuit pour le retirer.'); }
 
@@ -620,7 +627,7 @@
         var r = N.remove(cfg.layerId, node.id);
         if (!r.ok) { cfg.fail(r.error); }
       }, { id: 'net-delete', 'aria-label': 'Supprimer l\u2019\u00e9quipement et ses liens' }),
-      button('Retour', 'secondary', function () { cfg.select(null); }, { id: 'net-back', 'aria-label': 'Retour : fermer la s\u00e9lection' })
+      okBtn('Ok : fermer la fen\u00eatre de modification')
     ]));
 
     attrs['aria-label'] = '\u00c9quipement s\u00e9lectionn\u00e9';
