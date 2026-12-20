@@ -1,8 +1,8 @@
 <!--
   Roadmap-et-avancement.md — Application « MonAppart » (ex-Rangement)
-  Version appli : V037
-  Horodatage : 2026-12-20 12:00 (heure de Paris)
-  Résumé : V037 : navigation des couches techniques — fenêtres d'ajout et de modification flottantes (plan non redimensionné, à demi-large… V036 : coudes (électricité et eau). V035 : couche Eau livrée (raccordements et appareils, réseaux imposés par le type). avancement du projet et étapes futures ; V034 : position en clair des équipements ; V033 : cartouche par case, suppression des liens, « Retour » partout, bouton « Modifier » collant ; V032 : circuits, panneau d'édition compact, prises 2P+T, bandeau déplié sur une ligne ; V031 : couche Électricité (édition + calque sur le plan du logement).
+  Version appli : V037a
+  Horodatage : 2026-12-20 14:00 (heure de Paris)
+  Résumé : V037a : plan en taille réelle (« Agrandir ») — le défilement horizontal du cadre est conservé à chaque redessin (il re… V037 : navigation des couches techniques — fenêtres d'ajout et de modification flottantes (plan non redimensionné, à demi-large… V036 : coudes (électricité et eau). V035 : couche Eau livrée (raccordements et appareils, réseaux imposés par le type). avancement du projet et étapes futures ; V034 : position en clair des équipements ; V033 : cartouche par case, suppression des liens, « Retour » partout, bouton « Modifier » collant ; V032 : circuits, panneau d'édition compact, prises 2P+T, bandeau déplié sur une ligne ; V031 : couche Électricité (édition + calque sur le plan du logement).
 -->
 
 # MonAppart — Roadmap et avancement
@@ -33,6 +33,7 @@
 | V035 | Couche Eau sélectionnable : raccordements (arrivée générale, vanne froide / chaude, point d'eau froide / chaude, point d'évacuation) et 8 appareils ; réseaux imposés par le type ; liaison refusée sans réseau commun (choix du réseau s'il y en a plusieurs) ; eau chaude en rouge et en forme pleine, évacuation en tirets-points ; changer d'équipement supprime après confirmation les liens devenus impossibles ; pas de champ Circuit pour l'eau. |
 | V036 | Équipement « Coude » (point de passage) pour l'électricité et l'eau (eau : froide / chaude / évacuation) : petit point plein hors cartouche, sans position dans les libellés ; sert aussi de piquage. |
 | V037 | Navigation des couches Électricité / Eau : « Modifier » seul ouvre et ferme le mode ; fenêtres d'ajout (rond vert « + ») et de modification flottantes, sans déplacer ni redimensionner le plan (défilement minimal pour ne pas masquer l'équipement sélectionné) ; moitié de largeur et alignées à gauche en écran déplié ; « Retour » remplacé par « Ok » vert (ferme la fenêtre, annule Déplacer / Relier en cours, garde le mode) ; bouton « + » dans la barre du haut pour rouvrir la fenêtre d'ajout. |
+| V037a | Plan en taille réelle (« Agrandir ») : le défilement horizontal du plan n'est plus perdu quand on sélectionne un équipement ; l'équipement sélectionné est ramené dans la zone visible, hors de la fenêtre flottante. |
 
 ## À faire — étapes principales
 1. **Statut existant / projet** des équipements (eau d'abord, électricité ensuite si pertinent) pour étudier des modifications (ex. salle de bains).

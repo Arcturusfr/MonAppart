@@ -1,12 +1,12 @@
 <!--
   ARCHITECTURE_LIGHT.md — Application « MonAppart » (ex-Rangement)
-  Version : V037
-  Horodatage : 2026-12-20 12:00 (heure de Paris)
-  Résumé : V037 : navigation des couches techniques — fenêtres d'ajout et de modification flottantes (plan non redimensionné, à demi-largeur et à gauche en 2 volets), bouton « Ok » vert qui ferme la fenêtre sans quitte… V036 : type « coude » (point de passage) pour l'électricité et l'eau, dessiné hors cartouche. V035 : couche Eau (types « raccordements » et « appareils », réseaux froide / chaude / évacuation imposés par le type, liaison refusée entre réseaux différents). V034 : position en clair des équipements selon la pièce (mur réel, mitoyenneté, regroupement). V033 : un seul cartouche par case, menu « Liens », « Retour » partout, bouton « Modifier » collant. V032 : circuits des équipements (liaison refusée entre circuits différents), panneau d'édition compact, prises 2P+T / 2P / sortie de câble, bandeau du détail sur une ligne (écran déplié). V031 : couche Électricité (module network, calque sur le plan du logement, éléments posés contre un mur). V030 : modèle de données v2 (couches : nœuds et liens, migration v1 → v2). V029 : vue d'ensemble 3D des couches. V028 : vue graphique filtrée par couche. V027a : recherche sur sa propre ligne en écran déplié. V027 : sélecteur de couches. Cartographie synthétique pour le pilotage multi-couches avec économie de tokens.
+  Version : V037a
+  Horodatage : 2026-12-20 14:00 (heure de Paris)
+  Résumé : V037a : plan en taille réelle (« Agrandir ») — le défilement horizontal du cadre est conservé à chaque redessin (il re… V037 : navigation des couches techniques — fenêtres d'ajout et de modification flottantes (plan non redimensionné, à demi-largeur et à gauche en 2 volets), bouton « Ok » vert qui ferme la fenêtre sans quitte… V036 : type « coude » (point de passage) pour l'électricité et l'eau, dessiné hors cartouche. V035 : couche Eau (types « raccordements » et « appareils », réseaux froide / chaude / évacuation imposés par le type, liaison refusée entre réseaux différents). V034 : position en clair des équipements selon la pièce (mur réel, mitoyenneté, regroupement). V033 : un seul cartouche par case, menu « Liens », « Retour » partout, bouton « Modifier » collant. V032 : circuits des équipements (liaison refusée entre circuits différents), panneau d'édition compact, prises 2P+T / 2P / sortie de câble, bandeau du détail sur une ligne (écran déplié). V031 : couche Électricité (module network, calque sur le plan du logement, éléments posés contre un mur). V030 : modèle de données v2 (couches : nœuds et liens, migration v1 → v2). V029 : vue d'ensemble 3D des couches. V028 : vue graphique filtrée par couche. V027a : recherche sur sa propre ligne en écran déplié. V027 : sélecteur de couches. Cartographie synthétique pour le pilotage multi-couches avec économie de tokens.
   §1 « Espace de noms » : storageKey (rangement.data) et CACHE_PREFIX (rangement-) restent inchangés volontairement pour conserver les données et purger les anciens caches.
 -->
 
-# ARCHITECTURE LÉGÈRE — MonAppart `V037`
+# ARCHITECTURE LÉGÈRE — MonAppart `V037a`
 
 ## 1. Nature et contraintes
 - **Application** : PWA statique HTML/CSS/JS vanilla (`index.html` racine, `manifest.webmanifest`, `sw.js`), sans build ni serveur, hébergée sur GitHub Pages.

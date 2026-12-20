@@ -1,8 +1,8 @@
 /*
   js/ui/views/furniture.js — Application « MonAppart »
-  Version : V037
-  Horodatage : 2026-12-20 12:00 (heure de Paris)
-  Résumé : V037 : navigation des couches techniques — fenêtres d'ajout et de modification flottantes (plan non redimensionné, à demi-largeur et à gauche en 2 volets), bouton « Ok » vert qui ferme la fenêtre sans quitter le mode (seul « Modifier » le quitte), bouton « + » pour rouvrir la fenêtre d'ajout, plan défilé juste assez pour ne pas masquer l'équipement sélectionné. V035 : couche Eau — un outil de pose par couche (`netTools`), message d'aide de la couche Eau, hauteur réservée au panneau sans champ Circuit. V033 : le bouton « Modifier l'électricité » ouvre et ferme le mode, reste visible au défilement (barre collante sous l'en-tête figé). V032 : panneau d'édition des équipements compact (hauteur réservée selon l'état), circuit du prochain équipement, prise 2P+T par défaut ; V031 : couche Électricité — calque des éléments sur le plan du logement (network.js), bouton et panneau « Modifier l'électricité » ; V028 : vue graphique filtrée par couche (objets visibles seulement sur « Objets »).
+  Version : V037a
+  Horodatage : 2026-12-20 14:00 (heure de Paris)
+  Résumé : V037a : plan en taille réelle (« Agrandir ») — le défilement horizontal du cadre est conservé à chaque redessin (il revenait à gauche) et l'équipement sélectionné est ramené dans la zone visible, hors de la fenêtre flottante. V037 : navigation des couches techniques — fenêtres d'ajout et de modification flottantes (plan non redimensionné, à demi-largeur et à gauche en 2 volets), bouton « Ok » vert qui ferme la fenêtre sans quitter le mode (seul « Modifier » le quitte), bouton « + » pour rouvrir la fenêtre d'ajout, plan défilé juste assez pour ne pas masquer l'équipement sélectionné. V035 : couche Eau — un outil de pose par couche (`netTools`), message d'aide de la couche Eau, hauteur réservée au panneau sans champ Circuit. V033 : le bouton « Modifier l'électricité » ouvre et ferme le mode, reste visible au défilement (barre collante sous l'en-tête figé). V032 : panneau d'édition des équipements compact (hauteur réservée selon l'état), circuit du prochain équipement, prise 2P+T par défaut ; V031 : couche Électricité — calque des éléments sur le plan du logement (network.js), bouton et panneau « Modifier l'électricité » ; V028 : vue graphique filtrée par couche (objets visibles seulement sur « Objets »).
 */
 (function () {
   'use strict';
@@ -453,6 +453,16 @@
     var hr = h.getBoundingClientRect(), pr = pn.getBoundingClientRect();
     var need = hr.bottom + 40 - pr.top;
     if (need > 0) { pane.scrollTop += need; }
+    // V037a : plan en taille réelle (cadre défilant horizontalement) : l'équipement reste dans la zone visible et hors de la fenêtre
+    var fr = wrap.querySelector('.furn-frame--plan');
+    if (fr && fr.scrollWidth > fr.clientWidth + 1) {
+      hr = h.getBoundingClientRect(); pr = pn.getBoundingClientRect();
+      var fb = fr.getBoundingClientRect(), dx = 0;
+      if (hr.left < fb.left + 24) { dx = hr.left - (fb.left + 24); }
+      else if (hr.right > fb.right - 24) { dx = hr.right - (fb.right - 24); }
+      else if (hr.bottom + 40 > pr.top && hr.right > pr.left - 24 && hr.left < pr.right + 24) { dx = hr.left - (pr.right + 24); }   // encore sous la fenêtre : pousse le plan à droite de celle-ci
+      if (dx) { fr.scrollLeft += dx; }
+    }
     netRevealed = netSel;
   }
 
@@ -474,6 +484,8 @@
     var redraw = function () { draw(wrap, furnId); };
     var pane = wrap.closest ? wrap.closest('.pane') : null;     // le défilement ne doit pas remonter à chaque action
     var scrollTop = pane ? pane.scrollTop : 0;
+    var oldFrame = wrap.querySelector('.furn-frame--plan');       // V037a : défilement horizontal du plan en taille réelle, conservé d'un redessin à l'autre
+    var scrollLeft = oldFrame && wrap._frameFurn === furnId ? oldFrame.scrollLeft : 0;
     R.ui.dom.clear(wrap);
     wrap.setAttribute('data-editing', editing ? 'true' : 'false');
     var rootMode = F.isRoot(furnId);          // plan du logement : les pièces sont les cases
@@ -668,6 +680,9 @@
     if (netPanelEl) { wrap.appendChild(el('div', { class: 'furn-net-spacer', 'aria-hidden': 'true' })); }     // V037 : laisse le plan défiler au-dessus de la fenêtre flottante
     if (!netSel) { netRevealed = null; }
     if (pane) { pane.scrollTop = scrollTop; }
+    wrap._frameFurn = furnId;
+    var newFrame = wrap.querySelector('.furn-frame--plan');
+    if (newFrame && scrollLeft) { newFrame.scrollLeft = scrollLeft; }
     schedule(wrap);
     if (netPanelEl && netSel && window.requestAnimationFrame) {
       window.requestAnimationFrame(function () { window.requestAnimationFrame(function () { revealNet(wrap); }); });
