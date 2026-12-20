@@ -1,8 +1,8 @@
 <!--
   Roadmap-et-avancement.md — Application « MonAppart » (ex-Rangement)
-  Version appli : V037a
-  Horodatage : 2026-12-20 14:00 (heure de Paris)
-  Résumé : V037a : plan en taille réelle (« Agrandir ») — le défilement horizontal du cadre est conservé à chaque redessin (il re… V037 : navigation des couches techniques — fenêtres d'ajout et de modification flottantes (plan non redimensionné, à demi-large… V036 : coudes (électricité et eau). V035 : couche Eau livrée (raccordements et appareils, réseaux imposés par le type). avancement du projet et étapes futures ; V034 : position en clair des équipements ; V033 : cartouche par case, suppression des liens, « Retour » partout, bouton « Modifier » collant ; V032 : circuits, panneau d'édition compact, prises 2P+T, bandeau déplié sur une ligne ; V031 : couche Électricité (édition + calque sur le plan du logement).
+  Version appli : V038
+  Horodatage : 2026-12-20 22:34 (heure de Paris)
+  Résumé : V038 : grille des cases visible en modification des couches techniques, zones tactiles agrandies avec sélection de l'équipement le plus proche, appui à vide neutralisé (plus de navigation vers la pièce). V037a : plan en taille réelle (« Agrandir ») — le défilement horizontal du cadre est conservé à chaque redessin (il re… V037 : navigation des couches techniques — fenêtres d'ajout et de modification flottantes (plan non redimensionné, à demi-large… V036 : coudes (électricité et eau). V035 : couche Eau livrée (raccordements et appareils, réseaux imposés par le type). avancement du projet et étapes futures ; V034 : position en clair des équipements ; V033 : cartouche par case, suppression des liens, « Retour » partout, bouton « Modifier » collant ; V032 : circuits, panneau d'édition compact, prises 2P+T, bandeau déplié sur une ligne ; V031 : couche Électricité (édition + calque sur le plan du logement).
 -->
 
 # MonAppart — Roadmap et avancement
@@ -34,6 +34,11 @@
 | V036 | Équipement « Coude » (point de passage) pour l'électricité et l'eau (eau : froide / chaude / évacuation) : petit point plein hors cartouche, sans position dans les libellés ; sert aussi de piquage. |
 | V037 | Navigation des couches Électricité / Eau : « Modifier » seul ouvre et ferme le mode ; fenêtres d'ajout (rond vert « + ») et de modification flottantes, sans déplacer ni redimensionner le plan (défilement minimal pour ne pas masquer l'équipement sélectionné) ; moitié de largeur et alignées à gauche en écran déplié ; « Retour » remplacé par « Ok » vert (ferme la fenêtre, annule Déplacer / Relier en cours, garde le mode) ; bouton « + » dans la barre du haut pour rouvrir la fenêtre d'ajout. |
 | V037a | Plan en taille réelle (« Agrandir ») : le défilement horizontal du plan n'est plus perdu quand on sélectionne un équipement ; l'équipement sélectionné est ramené dans la zone visible, hors de la fenêtre flottante. |
+| V038 | Précision des couches techniques, palier 1 (lisibilité) : grille des cases visible en mode « Modifier » (pointillés, croix au centre) ; zones tactiles de 44 px (réduites si la case est petite) avec sélection de l'équipement le plus proche du doigt, un nouvel appui sur la sélection passant à un voisin ; appui à vide sans effet quand la fenêtre d'ajout est fermée, et les cases du plan du logement n'ouvrent plus la pièce pendant la modification d'une couche technique. |
+
+## Précision des couches techniques (décisions)
+- La grille de cases est conservée. Palier 1 = V038 (lisibilité). **Palier 2** (modèle de position, `schemaVersion` 3) : position continue dans la case (`fx`, `fy`), aimantation sur murs / centre / tiers, micro-déplacements par flèches, repères d'alignement étendus aux cases voisines, migration de `side` vers les coordonnées. **Palier 3** : couches Électricité / Eau affichées dans le plan d'une pièce (lecture seule d'abord).
+- Chevauchements inacceptables (sauf pendant un déplacement) : le cartouche est conservé seulement quand on ne peut pas faire autrement (ex. interrupteur au-dessus d'une prise) ; un cartouche d'aspect différent regrouperait des équipements connexes (ex. vannes EC et EF d'un robinet). Réseaux longeant un mur : à étudier au palier 2 si le dessin reste simple.
 
 ## À faire — étapes principales
 1. **Statut existant / projet** des équipements (eau d'abord, électricité ensuite si pertinent) pour étudier des modifications (ex. salle de bains).
@@ -41,7 +46,11 @@
 
 ## Points de vigilance (V037)
 - Fenêtres en position fixe : contrôler sur l'appareil le bas de l'écran (barre Android), la largeur en écran déplié, la liste de suggestions des circuits et le clavier à l'écran.
-- Appui à vide sans fenêtre d'ajout ni sélection : ouvre la pièce (comportement des autres couches) ; neutralisation prévue dans une demande ultérieure pour les couches techniques en mode de modification.
+- (V038) Appui à vide sans fenêtre d'ajout ni sélection : ne fait plus rien (il ouvrait la pièce) ; pour ouvrir une pièce, quitter le mode avec « Modifier ».
+
+## Points de vigilance (V038)
+- À contrôler sur l'appareil : lisibilité de la grille (trop dense en plan ajusté à l'écran ?), zones tactiles dans un cartouche de plusieurs équipements (le plus proche gagne), pose d'un équipement près d'un autre (rayon réduit selon la taille de la case), défilement du plan au doigt avec le fond tactile (en taille réelle).
+- Le cercle `net-hit` ne reçoit plus d'appui (clavier seulement) : le survol à la souris n'est plus surligné.
 
 ## Points de vigilance (V035)
 - Anciens nœuds d'eau V030 (types `appareil` / `vanne` sans variante) : aucune interface ne permettait de les créer ; s'il en existait dans un export, ils prennent la première variante.

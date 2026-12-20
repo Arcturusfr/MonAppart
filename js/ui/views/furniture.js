@@ -1,8 +1,8 @@
 /*
   js/ui/views/furniture.js — Application « MonAppart »
-  Version : V037a
-  Horodatage : 2026-12-20 14:00 (heure de Paris)
-  Résumé : V037a : plan en taille réelle (« Agrandir ») — le défilement horizontal du cadre est conservé à chaque redessin (il revenait à gauche) et l'équipement sélectionné est ramené dans la zone visible, hors de la fenêtre flottante. V037 : navigation des couches techniques — fenêtres d'ajout et de modification flottantes (plan non redimensionné, à demi-largeur et à gauche en 2 volets), bouton « Ok » vert qui ferme la fenêtre sans quitter le mode (seul « Modifier » le quitte), bouton « + » pour rouvrir la fenêtre d'ajout, plan défilé juste assez pour ne pas masquer l'équipement sélectionné. V035 : couche Eau — un outil de pose par couche (`netTools`), message d'aide de la couche Eau, hauteur réservée au panneau sans champ Circuit. V033 : le bouton « Modifier l'électricité » ouvre et ferme le mode, reste visible au défilement (barre collante sous l'en-tête figé). V032 : panneau d'édition des équipements compact (hauteur réservée selon l'état), circuit du prochain équipement, prise 2P+T par défaut ; V031 : couche Électricité — calque des éléments sur le plan du logement (network.js), bouton et panneau « Modifier l'électricité » ; V028 : vue graphique filtrée par couche (objets visibles seulement sur « Objets »).
+  Version : V038
+  Horodatage : 2026-12-20 22:34 (heure de Paris)
+  Résumé : V038 : couches techniques — grille des cases visible pendant la modification (contours en pointillés, croix au centre), zones tactiles agrandies avec sélection de l'équipement le plus proche du doigt (un nouvel appui sur la sélection passe à l'équipement voisin), appui à vide neutralisé (plus de navigation « logement vers pièce » en mode de modification). V037a : plan en taille réelle (« Agrandir ») — le défilement horizontal du cadre est conservé à chaque redessin (il revenait à gauche) et l'équipement sélectionné est ramené dans la zone visible, hors de la fenêtre flottante. V037 : navigation des couches techniques — fenêtres d'ajout et de modification flottantes (plan non redimensionné, à demi-largeur et à gauche en 2 volets), bouton « Ok » vert qui ferme la fenêtre sans quitter le mode (seul « Modifier » le quitte), bouton « + » pour rouvrir la fenêtre d'ajout, plan défilé juste assez pour ne pas masquer l'équipement sélectionné. V035 : couche Eau — un outil de pose par couche (`netTools`), message d'aide de la couche Eau, hauteur réservée au panneau sans champ Circuit. V033 : le bouton « Modifier l'électricité » ouvre et ferme le mode, reste visible au défilement (barre collante sous l'en-tête figé). V032 : panneau d'édition des équipements compact (hauteur réservée selon l'état), circuit du prochain équipement, prise 2P+T par défaut ; V031 : couche Électricité — calque des éléments sur le plan du logement (network.js), bouton et panneau « Modifier l'électricité » ; V028 : vue graphique filtrée par couche (objets visibles seulement sur « Objets »).
 */
 (function () {
   'use strict';
@@ -307,6 +307,7 @@
     var n = R.store.countIn(k.id);
     var subs = R.store.childLocations(k.id).length;
     var isSel = editing && selected === k.id;
+    var netBlock = depth < 0 && !editing && netMode && !!netLayer();      // V038 : mode « Modifier » d'une couche technique sur le plan du logement : une case n'ouvre plus la pièce
     var withObjects = objectsOn();
     var inner = [
       el('span', { class: 'furn-name' + (c.h > 1 ? ' furn-name--wrap' : '') }, [k.name]),
@@ -321,7 +322,7 @@
     }
     var node = el('div', { class: 'furn-cell' + (isSel ? ' is-selected' : ''), 'data-level': R.models.levelOf(kidDepth), title: withObjects ? k.name + ' \u2014 ' + plural(n.items, 'objet', 'objets') : k.name }, parts);
     R.ui.components.longpress.attach(node, {
-      onShort: function () { if (editing) { if (openMode) { return; } selected = k.id; redraw(); } else { R.ui.router.navigate(k.id); } },
+      onShort: function () { if (editing) { if (openMode) { return; } selected = k.id; redraw(); } else if (netBlock) { return; } else { R.ui.router.navigate(k.id); } },
       onLong: function () { openCellMenu(node, open, k); }
     });
     place(node, c);

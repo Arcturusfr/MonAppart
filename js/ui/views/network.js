@@ -1,8 +1,8 @@
 /*
   js/ui/views/network.js — Application « MonAppart »
-  Version : V037
-  Horodatage : 2026-12-20 12:00 (heure de Paris)
-  Résumé : V037 : navigation des couches techniques — fenêtres d'ajout et de modification flottantes (plan non redimensionné, à demi-largeur et à gauche en 2 volets), bouton « Ok » vert qui ferme la fenêtre sans quitter le mode (seul « Modifier » le quitte), bouton « + » pour rouvrir la fenêtre d'ajout, plan défilé juste assez pour ne pas masquer l'équipement sélectionné. V036 : coude : petit point plein dessiné à son propre ancrage (hors cartouche), zone tactile et anneaux réduits, sans position dans les libellés. V035 : couche Eau — symboles (raccordements, appareils), liaison par réseau (rouge = eau chaude, tirets-points = évacuation), liste déroulante groupée, plus de champ Circuit pour l'eau, confirmation si un changement d'équipement supprime des liens. V034 : position en clair selon la pièce (describe avec la couche). V033 : tous les équipements d'une même case dans un seul cartouche (disposés selon leur mur), menu « Liens » pour supprimer un lien, équipements déjà reliés repérés en mode Relier, bouton « Retour » partout (plus de « Terminer »). V032 : panneau compact (liste déroulante des équipements, aide ⓘ, champ Circuit avec liste des circuits existants, alertes et choix de circuit à la liaison), prises 2P+T / 2P / sortie de câble, équipements d'un même cartouche plus espacés. V031 : création — calque SVG des éléments et liens d'une couche technique sur le plan du logement.
+  Version : V038
+  Horodatage : 2026-12-20 22:34 (heure de Paris)
+  Résumé : V038 : couches techniques — grille des cases visible pendant la modification (contours en pointillés, croix au centre), zones tactiles agrandies avec sélection de l'équipement le plus proche du doigt (un nouvel appui sur la sélection passe à l'équipement voisin), appui à vide neutralisé (plus de navigation « logement vers pièce » en mode de modification). V037 : navigation des couches techniques — fenêtres d'ajout et de modification flottantes (plan non redimensionné, à demi-largeur et à gauche en 2 volets), bouton « Ok » vert qui ferme la fenêtre sans quitter le mode (seul « Modifier » le quitte), bouton « + » pour rouvrir la fenêtre d'ajout, plan défilé juste assez pour ne pas masquer l'équipement sélectionné. V036 : coude : petit point plein dessiné à son propre ancrage (hors cartouche), zone tactile et anneaux réduits, sans position dans les libellés. V035 : couche Eau — symboles (raccordements, appareils), liaison par réseau (rouge = eau chaude, tirets-points = évacuation), liste déroulante groupée, plus de champ Circuit pour l'eau, confirmation si un changement d'équipement supprime des liens. V034 : position en clair selon la pièce (describe avec la couche). V033 : tous les équipements d'une même case dans un seul cartouche (disposés selon leur mur), menu « Liens » pour supprimer un lien, équipements déjà reliés repérés en mode Relier, bouton « Retour » partout (plus de « Terminer »). V032 : panneau compact (liste déroulante des équipements, aide ⓘ, champ Circuit avec liste des circuits existants, alertes et choix de circuit à la liaison), prises 2P+T / 2P / sortie de câble, équipements d'un même cartouche plus espacés. V031 : création — calque SVG des éléments et liens d'une couche technique sur le plan du logement.
 */
 (function () {
   'use strict';
@@ -12,7 +12,8 @@
   var NS = 'http://www.w3.org/2000/svg';
   var SYM = 9;          // rayon d'un symbole (px)
   var INSET = 13;       // retrait du centre d'un symbole contre un mur (px) : le symbole touche le mur sans le recouvrir
-  var HITR = 16;        // rayon de la zone tactile d'un équipement (px)
+  var HITR = 22;        // V038 : rayon de la zone tactile d'un équipement (px) : 44 px de diamètre, réduit si la case est petite (voir `reach`)
+  var HITR_COUDE = 14;  // V038 : rayon de la zone tactile d'un coude (px)
   var STEP = 34;        // écart entre équipements d'un même emplacement (px) ; MIN_STEP quand la place manque
   var MIN_STEP = 25;
   var PILL_PAD = SYM + 8;   // marge du cartouche autour des symboles (px)
@@ -222,6 +223,7 @@
     }
     if (cfg.selected && cfg.linking) { cfg.setLinking(false); return; }
     if (cfg.selected) { cfg.select(null); return; }       // un appui à vide referme la sélection : pas de pose par erreur
+    if (!cfg.palette) { return; }                         // V038 : sans fenêtre d'ajout, un appui à vide ne fait rien (il n'ouvre plus la pièce)
     var res = N.create(cfg.layerId, { type: cfg.tool.type, variant: cfg.tool.variant, circuit: cfg.circuit, row: spot.row, col: spot.col, side: spot.side });
     if (!res.ok) { cfg.fail(res.error); }
   }
@@ -261,6 +263,17 @@
       svg.setAttribute('height', Math.max(1, m.H));
       svg.style.left = (gr.left - br.left - body.clientLeft) + 'px';
       svg.style.top = (gr.top - br.top - body.clientTop) + 'px';
+
+      if (cfg.active) {      // V038 : grille des cases visible pendant la modification : un seul tracé (contours + croix au centre)
+        var gd = '';
+        for (var gi = 0; gi < m.L; gi++) {
+          for (var gj = 0; gj < m.C; gj++) {
+            var gx0 = m.x[gj], gy0 = m.y[gi], gw = m.w[gj], gh = m.h[gi], gcx = gx0 + gw / 2, gcy = gy0 + gh / 2;
+            gd += 'M' + gx0 + ' ' + gy0 + 'h' + gw + 'v' + gh + 'h' + (-gw) + 'z M' + (gcx - 3) + ' ' + gcy + 'h6 M' + gcx + ' ' + (gcy - 3) + 'v6 ';
+          }
+        }
+        svg.appendChild(s('path', { 'class': 'net-grid', d: gd }));
+      }
 
       var typeIdx = {};
       R.models.nodeTypes(cfg.layerId).forEach(function (t, i) { typeIdx[t.id] = i; });
@@ -339,19 +352,35 @@
       if (cfg.active) {
         var hits = s('g', { 'class': 'net-hits' });
         var pad = s('rect', { 'class': 'net-pad', x: 0, y: 0, width: m.W, height: m.H });
-        var spotOf = function (ev) {
-          var r = svg.getBoundingClientRect();
-          return spotAt(m, ev.clientX - r.left, ev.clientY - r.top);
+        var hitEls = Object.create(null);
+        // V038 : zone tactile d'un équipement, réduite quand la case est petite (sinon elle recouvrirait la case entière et empêcherait d'y poser autre chose).
+        var reach = function (n) {
+          return Math.min(n.type === 'coude' ? HITR_COUDE : HITR, Math.max(12, Math.min(m.w[n.col], m.h[n.row]) * 0.4));
         };
-        pad.addEventListener('click', function (ev) { tapPad(cfg, spotOf(ev)); });
-        if (cfg.palette || cfg.selected) { hits.appendChild(pad); }       // V037 : sans fenêtre, un appui à vide n'est plus capté (il ouvre la pièce, comme sur les autres couches)
+        // V038 : le fond reçoit tous les appuis (aucun appui ne traverse vers les cases : pas de navigation vers la pièce) et choisit l'équipement
+        // le plus proche du doigt dans sa zone ; un nouvel appui sur l'équipement déjà sélectionné passe à un voisin presque aussi proche.
+        pad.addEventListener('click', function (ev) {
+          var r = svg.getBoundingClientRect(), px = ev.clientX - r.left, py = ev.clientY - r.top;
+          if (cfg.moving) { tapPad(cfg, spotAt(m, px, py)); return; }
+          var cands = [];
+          nodes.forEach(function (n) {
+            if (cfg.linking && n.id === cfg.selected) { return; }
+            var p = pos[n.id], dx = p.x - px, dy = p.y - py, d = Math.sqrt(dx * dx + dy * dy);
+            if (d <= reach(n)) { cands.push({ id: n.id, d: d }); }
+          });
+          cands.sort(function (a, b) { return a.d - b.d; });
+          var pick = cands[0];
+          if (pick && cands.length > 1 && pick.id === cfg.selected && cands[1].d - pick.d < 10) { pick = cands[1]; }
+          if (pick) { tapNode(cfg, pick.id, hitEls[pick.id]); } else { tapPad(cfg, spotAt(m, px, py)); }
+        });
+        hits.appendChild(pad);
         nodes.forEach(function (n) {
           var p = pos[n.id];
           var h = s('circle', {
-            'class': 'net-hit', cx: p.x, cy: p.y, r: n.type === 'coude' ? 11 : HITR, role: 'button', tabindex: '0', 'data-hit': n.id,
+            'class': 'net-hit', cx: p.x, cy: p.y, r: reach(n), role: 'button', tabindex: '0', 'data-hit': n.id,
             'aria-label': nodeText(cfg.layerId, n) + where(cfg.layerId, n, ', ') + ', ' + circuitText(cfg.layerId, n)
           });
-          h.addEventListener('click', function (ev) { if (cfg.moving) { tapPad(cfg, spotOf(ev)); } else { tapNode(cfg, n.id, h); } });
+          hitEls[n.id] = h;
           h.addEventListener('keydown', function (ev) {
             if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); tapNode(cfg, n.id, h); return; }
             var dr = ev.key === 'ArrowUp' ? -1 : (ev.key === 'ArrowDown' ? 1 : 0);
@@ -522,6 +551,7 @@
           '\u00ab Ok \u00bb ferme cette fen\u00eatre (le bouton \u00ab + \u00bb en haut la rouvre) ; seul le bouton \u00ab Modifier \u00bb en haut quitte le mode de modification.'
         ];
       }
+      helpPalette.push('La grille en pointill\u00e9s montre les cases ; la petite croix en marque le centre. Un appui \u00e0 vide, sans fen\u00eatre d\u2019ajout, ne fait rien (il n\u2019ouvre plus la pi\u00e8ce).');
       var cf = circuitField(cfg, {
         value: cfg.circuit, placeholder: 'Circuit (' + R.models.noCircuit + ')', label: 'Circuit du prochain \u00e9quipement', allowNone: true,
         commit: function (v) { cfg.setNewCircuit(v); }
