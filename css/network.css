@@ -1,8 +1,8 @@
 /*
   css/network.css — Application « MonAppart »
-  Version : V038
-  Horodatage : 2026-12-20 22:34 (heure de Paris)
-  Résumé : V038 : couches techniques — grille des cases visible pendant la modification (contours en pointillés, croix au centre), zones tactiles agrandies avec sélection de l'équipement le plus proche du doigt (un nouvel appui sur la sélection passe à l'équipement voisin), appui à vide neutralisé (plus de navigation « logement vers pièce » en mode de modification). V037 : navigation des couches techniques — fenêtres d'ajout et de modification flottantes (plan non redimensionné, à demi-largeur et à gauche en 2 volets), bouton « Ok » vert qui ferme la fenêtre sans quitter le mode (seul « Modifier » le quitte), bouton « + » pour rouvrir la fenêtre d'ajout, plan défilé juste assez pour ne pas masquer l'équipement sélectionné. V036 : coude : aucun style propre (réutilise les classes de symboles). V035 : couche Eau — eau chaude en rouge (formes pleines), liens d'évacuation en tirets-points, texte « WC ». V033 : barre collante du bouton « Modifier », repère des équipements déjà reliés. V032 : liste de suggestions des circuits, pastilles de circuits, indication de mode ; V031 : création — calque des éléments et liens des couches techniques (Électricité) : symboles, cartouches d'éléments superposés, repères d'alignement, champs du panneau.
+  Version : V039
+  Horodatage : 2026-12-20 23:46 (heure de Paris)
+  Résumé : V039 : couches Électricité / Eau affichées dans le plan d'une pièce (lecture seule) — équipements, liens et noms posés sur la pièce à partir de leur case du logement (mêmes cartouches), liens vers une autre pièce tronqués au bord de la pièce. V038 : couches techniques — grille des cases visible pendant la modification (contours en pointillés, croix au centre), zones tactiles agrandies avec sélection de l'équipement le plus proche du doigt (un nouvel appui sur la sélection passe à l'équipement voisin), appui à vide neutralisé (plus de navigation « logement vers pièce » en mode de modification). V037 : navigation des couches techniques — fenêtres d'ajout et de modification flottantes (plan non redimensionné, à demi-largeur et à gauche en 2 volets), bouton « Ok » vert qui ferme la fenêtre sans quitter le mode (seul « Modifier » le quitte), bouton « + » pour rouvrir la fenêtre d'ajout, plan défilé juste assez pour ne pas masquer l'équipement sélectionné. V036 : coude : aucun style propre (réutilise les classes de symboles). V035 : couche Eau — eau chaude en rouge (formes pleines), liens d'évacuation en tirets-points, texte « WC ». V033 : barre collante du bouton « Modifier », repère des équipements déjà reliés. V032 : liste de suggestions des circuits, pastilles de circuits, indication de mode ; V031 : création — calque des éléments et liens des couches techniques (Électricité) : symboles, cartouches d'éléments superposés, repères d'alignement, champs du panneau.
 */
 
 /* Le calque se superpose à celui des ouvertures (z-index 3) ; il ne capte les appuis qu'en mode « Modifier » */
@@ -78,3 +78,6 @@
 .net-plus { width: 28px; height: 28px; font-size: 1.3rem; }
 .net-plus-btn { width: var(--tap); height: var(--tap); margin-left: var(--space-2); border: 0; font-size: 1.8rem; cursor: pointer; pointer-events: auto; box-shadow: 0 1px 6px rgba(22, 34, 42, 0.25); }
 .furn-netbar { align-items: center; }
+
+/* V039 : plan d'une pièce (lecture seule) : un lien vers un équipement d'une autre pièce s'arrête au bord de la pièce (pointillés fins) */
+.net-link.net-link--out { stroke-dasharray: 2 4; opacity: 0.6; }

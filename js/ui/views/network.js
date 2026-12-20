@@ -1,8 +1,8 @@
 /*
   js/ui/views/network.js — Application « MonAppart »
-  Version : V038
-  Horodatage : 2026-12-20 22:34 (heure de Paris)
-  Résumé : V038 : couches techniques — grille des cases visible pendant la modification (contours en pointillés, croix au centre), zones tactiles agrandies avec sélection de l'équipement le plus proche du doigt (un nouvel appui sur la sélection passe à l'équipement voisin), appui à vide neutralisé (plus de navigation « logement vers pièce » en mode de modification). V037 : navigation des couches techniques — fenêtres d'ajout et de modification flottantes (plan non redimensionné, à demi-largeur et à gauche en 2 volets), bouton « Ok » vert qui ferme la fenêtre sans quitter le mode (seul « Modifier » le quitte), bouton « + » pour rouvrir la fenêtre d'ajout, plan défilé juste assez pour ne pas masquer l'équipement sélectionné. V036 : coude : petit point plein dessiné à son propre ancrage (hors cartouche), zone tactile et anneaux réduits, sans position dans les libellés. V035 : couche Eau — symboles (raccordements, appareils), liaison par réseau (rouge = eau chaude, tirets-points = évacuation), liste déroulante groupée, plus de champ Circuit pour l'eau, confirmation si un changement d'équipement supprime des liens. V034 : position en clair selon la pièce (describe avec la couche). V033 : tous les équipements d'une même case dans un seul cartouche (disposés selon leur mur), menu « Liens » pour supprimer un lien, équipements déjà reliés repérés en mode Relier, bouton « Retour » partout (plus de « Terminer »). V032 : panneau compact (liste déroulante des équipements, aide ⓘ, champ Circuit avec liste des circuits existants, alertes et choix de circuit à la liaison), prises 2P+T / 2P / sortie de câble, équipements d'un même cartouche plus espacés. V031 : création — calque SVG des éléments et liens d'une couche technique sur le plan du logement.
+  Version : V039
+  Horodatage : 2026-12-20 23:46 (heure de Paris)
+  Résumé : V039 : couches Électricité / Eau affichées dans le plan d'une pièce (lecture seule) — équipements, liens et noms posés sur la pièce à partir de leur case du logement (mêmes cartouches), liens vers une autre pièce tronqués au bord de la pièce. V038 : couches techniques — grille des cases visible pendant la modification (contours en pointillés, croix au centre), zones tactiles agrandies avec sélection de l'équipement le plus proche du doigt (un nouvel appui sur la sélection passe à l'équipement voisin), appui à vide neutralisé (plus de navigation « logement vers pièce » en mode de modification). V037 : navigation des couches techniques — fenêtres d'ajout et de modification flottantes (plan non redimensionné, à demi-largeur et à gauche en 2 volets), bouton « Ok » vert qui ferme la fenêtre sans quitter le mode (seul « Modifier » le quitte), bouton « + » pour rouvrir la fenêtre d'ajout, plan défilé juste assez pour ne pas masquer l'équipement sélectionné. V036 : coude : petit point plein dessiné à son propre ancrage (hors cartouche), zone tactile et anneaux réduits, sans position dans les libellés. V035 : couche Eau — symboles (raccordements, appareils), liaison par réseau (rouge = eau chaude, tirets-points = évacuation), liste déroulante groupée, plus de champ Circuit pour l'eau, confirmation si un changement d'équipement supprime des liens. V034 : position en clair selon la pièce (describe avec la couche). V033 : tous les équipements d'une même case dans un seul cartouche (disposés selon leur mur), menu « Liens » pour supprimer un lien, équipements déjà reliés repérés en mode Relier, bouton « Retour » partout (plus de « Terminer »). V032 : panneau compact (liste déroulante des équipements, aide ⓘ, champ Circuit avec liste des circuits existants, alertes et choix de circuit à la liaison), prises 2P+T / 2P / sortie de câble, équipements d'un même cartouche plus espacés. V031 : création — calque SVG des éléments et liens d'une couche technique sur le plan du logement.
 */
 (function () {
   'use strict';
@@ -88,6 +88,32 @@
       out.push(vertical ? { x: base.x, y: base.y + off } : { x: base.x + off, y: base.y });
     });
     return out;
+  }
+
+  // V039 : positions des équipements (centres) et cartouches des cases : tous les équipements d'une même case (quel que soit leur mur) sont répartis
+  // côte à côte et regroupés dans un cartouche ; un coude est dessiné à son ancrage, hors cartouche (V036). Renvoie { pos: { id: {x, y} }, pills: <g> }.
+  function arrange(m, nodes, typeIdx) {
+    var groups = Object.create(null), keys = [], pos = Object.create(null);
+    nodes.forEach(function (n) {
+      if (n.type === 'coude') { pos[n.id] = anchor(m, n.row, n.col, n.side); return; }
+      var k = n.row + '|' + n.col;
+      if (!groups[k]) { groups[k] = []; keys.push(k); }
+      groups[k].push(n);
+    });
+    var pills = s('g', { 'class': 'net-groups' });
+    keys.forEach(function (k) {
+      var arr = groups[k];
+      var centers = layoutCell(m, arr, typeIdx);
+      arr.forEach(function (n, i) { pos[n.id] = centers[i]; });
+      if (arr.length > 1) {
+        var p0 = pos[arr[0].id], p1 = pos[arr[arr.length - 1].id];
+        pills.appendChild(s('rect', {
+          'class': 'net-group', x: Math.min(p0.x, p1.x) - PILL_PAD, y: Math.min(p0.y, p1.y) - PILL_PAD,
+          width: Math.abs(p1.x - p0.x) + 2 * PILL_PAD, height: Math.abs(p1.y - p0.y) + 2 * PILL_PAD, rx: PILL_PAD
+        }));
+      }
+    });
+    return { pos: pos, pills: pills };
   }
 
   // Symbole d'un équipement, centré en (0, 0).
@@ -279,27 +305,7 @@
       R.models.nodeTypes(cfg.layerId).forEach(function (t, i) { typeIdx[t.id] = i; });
       var nodes = N.list(cfg.layerId).filter(function (n) { return n.row < m.L && n.col < m.C; });
 
-      // Tous les équipements d'une même case (quel que soit leur mur) : répartis côte à côte et regroupés dans un cartouche.
-      var groups = Object.create(null), keys = [], pos = Object.create(null);
-      nodes.forEach(function (n) {
-        if (n.type === 'coude') { pos[n.id] = anchor(m, n.row, n.col, n.side); return; }      // V036 : un coude est dessiné à son ancrage, hors cartouche
-        var k = n.row + '|' + n.col;
-        if (!groups[k]) { groups[k] = []; keys.push(k); }
-        groups[k].push(n);
-      });
-      var pills = s('g', { 'class': 'net-groups' });
-      keys.forEach(function (k) {
-        var arr = groups[k];
-        var centers = layoutCell(m, arr, typeIdx);
-        arr.forEach(function (n, i) { pos[n.id] = centers[i]; });
-        if (arr.length > 1) {
-          var p0 = pos[arr[0].id], p1 = pos[arr[arr.length - 1].id];
-          pills.appendChild(s('rect', {
-            'class': 'net-group', x: Math.min(p0.x, p1.x) - PILL_PAD, y: Math.min(p0.y, p1.y) - PILL_PAD,
-            width: Math.abs(p1.x - p0.x) + 2 * PILL_PAD, height: Math.abs(p1.y - p0.y) + 2 * PILL_PAD, rx: PILL_PAD
-          }));
-        }
-      });
+      var ar = arrange(m, nodes, typeIdx), pos = ar.pos, pills = ar.pills;
 
       var sel = cfg.active && cfg.selected ? pos[cfg.selected] : null;
       if (sel) {        // repères d'alignement : ce qui est sur la même verticale ou la même horizontale que l'équipement sélectionné saute aux yeux
@@ -395,6 +401,85 @@
         });
         svg.appendChild(hits);
       }
+    }
+    render();
+    if (wrap._netRo) { wrap._netRo.disconnect(); wrap._netRo = null; }
+    if (window.ResizeObserver) {      // la grille change de taille (écran, ajustement du plan) : le dessin suit
+      wrap._netRo = new window.ResizeObserver(render);
+      wrap._netRo.observe(grid);
+    }
+  }
+
+  // V039 : couche technique active dans le plan d'une pièce (lecture seule). La pièce occupe `w × h` cases du plan du logement : ces cases sont
+  // réparties sur toute la pièce (sans espaces) et les équipements y sont posés comme sur le plan du logement (mêmes murs, mêmes cartouches).
+  // Un lien vers un équipement d'une autre pièce est tronqué au bord de la pièce. Le calque ne capte aucun appui : les meubles restent cliquables.
+  function attachRoom(wrap, body, roomId, layerId) {
+    var grid = body.querySelector('.furn-grid[data-zone="body"]');
+    if (!grid) { return; }
+    var F = R.features.furniture, N = R.features.network;
+    var cell = F.layout(F.ROOT).cells.filter(function (c) { return c.id === roomId && c.zone === 'body'; })[0];
+    if (!cell) { return; }       // pièce non placée dans le plan du logement
+    var svg = s('svg', { 'class': 'net-layer net-layer--room', 'aria-hidden': 'true', focusable: 'false' });
+    svg.setAttribute('data-active', 'false');
+    body.appendChild(svg);
+
+    function render() {
+      if (!svg.isConnected) { return; }
+      var m = metrics(grid);
+      if (!m) { return; }
+      while (svg.firstChild) { svg.removeChild(svg.firstChild); }
+      var gr = grid.getBoundingClientRect(), br = body.getBoundingClientRect();
+      svg.setAttribute('width', Math.max(1, m.W));
+      svg.setAttribute('height', Math.max(1, m.H));
+      svg.style.left = (gr.left - br.left - body.clientLeft) + 'px';
+      svg.style.top = (gr.top - br.top - body.clientTop) + 'px';
+
+      var cw = m.W / cell.w, ch = m.H / cell.h, lm = { x: [], y: [], w: [], h: [] };
+      for (var i = 0; i < cell.w; i++) { lm.x[cell.col + i] = i * cw; lm.w[cell.col + i] = cw; }
+      for (var j = 0; j < cell.h; j++) { lm.y[cell.row + j] = j * ch; lm.h[cell.row + j] = ch; }
+      function inRoom(n) { return n.col >= cell.col && n.col < cell.col + cell.w && n.row >= cell.row && n.row < cell.row + cell.h; }
+
+      var all = N.list(layerId), nodes = all.filter(inRoom);
+      if (!nodes.length) { return; }
+      var typeIdx = {};
+      R.models.nodeTypes(layerId).forEach(function (t, k) { typeIdx[t.id] = k; });
+      var ar = arrange(lm, nodes, typeIdx), pos = ar.pos;
+      svg.appendChild(ar.pills);
+
+      var byId = Object.create(null), networked = R.models.layerNetworks(layerId).length > 0;
+      all.forEach(function (n) { byId[n.id] = n; });
+      var lk = s('g', { 'class': 'net-links' });
+      N.links(layerId).forEach(function (k) {
+        var a = pos[k.from], b = pos[k.to], cls = 'net-link', ex = null;
+        if (!a && !b) { return; }
+        if (!a || !b) {          // un seul côté dans la pièce : le lien part vers la case de l'autre équipement et s'arrête au bord de la pièce
+          var inside = a || b, other = byId[a ? k.to : k.from];
+          if (!other) { return; }
+          var tx = (other.col - cell.col + 0.5) * cw, ty = (other.row - cell.row + 0.5) * ch;
+          var dx = tx - inside.x, dy = ty - inside.y, f = 1;
+          if (dx > 0) { f = Math.min(f, (m.W - inside.x) / dx); } else if (dx < 0) { f = Math.min(f, -inside.x / dx); }
+          if (dy > 0) { f = Math.min(f, (m.H - inside.y) / dy); } else if (dy < 0) { f = Math.min(f, -inside.y / dy); }
+          ex = { x: inside.x + dx * f, y: inside.y + dy * f };
+          if (Math.abs(ex.x - inside.x) + Math.abs(ex.y - inside.y) < 3) { return; }
+          a = inside; b = ex; cls += ' net-link--out';
+        }
+        lk.appendChild(s('line', { 'class': cls, x1: a.x, y1: a.y, x2: b.x, y2: b.y, 'data-link': k.id, 'data-net': networked ? k.circuit : null }));
+      });
+      svg.appendChild(lk);
+
+      var ng = s('g', { 'class': 'net-nodes' });
+      nodes.forEach(function (n) {
+        var p = pos[n.id], nets = R.models.nodeNets(layerId, n.type, n.variant);
+        var g = s('g', { 'class': 'net-node', transform: 'translate(' + p.x + ',' + p.y + ')', 'data-node': n.id, 'data-type': n.type, 'data-variant': n.variant || '', 'data-net': nets.length === 1 ? nets[0] : null });
+        g.appendChild(symbol(n));
+        if (n.label) {
+          var tx = s('text', { 'class': 'net-name', x: 0, y: radius(n) + 13 });
+          tx.textContent = n.label;
+          g.appendChild(tx);
+        }
+        ng.appendChild(g);
+      });
+      svg.appendChild(ng);
     }
     render();
     if (wrap._netRo) { wrap._netRo.disconnect(); wrap._netRo = null; }
@@ -664,5 +749,5 @@
     return el('div', attrs, rows);
   }
 
-  R.ns('ui.views').network = { attach: attach, panel: panel };
+  R.ns('ui.views').network = { attach: attach, attachRoom: attachRoom, panel: panel };
 })();

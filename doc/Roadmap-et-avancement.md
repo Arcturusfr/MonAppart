@@ -1,8 +1,8 @@
 <!--
   Roadmap-et-avancement.md — Application « MonAppart » (ex-Rangement)
-  Version appli : V038
-  Horodatage : 2026-12-20 22:34 (heure de Paris)
-  Résumé : V038 : grille des cases visible en modification des couches techniques, zones tactiles agrandies avec sélection de l'équipement le plus proche, appui à vide neutralisé (plus de navigation vers la pièce). V037a : plan en taille réelle (« Agrandir ») — le défilement horizontal du cadre est conservé à chaque redessin (il re… V037 : navigation des couches techniques — fenêtres d'ajout et de modification flottantes (plan non redimensionné, à demi-large… V036 : coudes (électricité et eau). V035 : couche Eau livrée (raccordements et appareils, réseaux imposés par le type). avancement du projet et étapes futures ; V034 : position en clair des équipements ; V033 : cartouche par case, suppression des liens, « Retour » partout, bouton « Modifier » collant ; V032 : circuits, panneau d'édition compact, prises 2P+T, bandeau déplié sur une ligne ; V031 : couche Électricité (édition + calque sur le plan du logement).
+  Version appli : V039
+  Horodatage : 2026-12-20 23:47 (heure de Paris)
+  Résumé : V039 : couches Électricité / Eau affichées dans le plan d'une pièce (lecture seule). V038 : grille des cases visible en modification des couches techniques, zones tactiles agrandies avec sélection de l'équipement le plus proche, appui à vide neutralisé (plus de navigation vers la pièce). V037a : plan en taille réelle (« Agrandir ») — le défilement horizontal du cadre est conservé à chaque redessin (il re… V037 : navigation des couches techniques — fenêtres d'ajout et de modification flottantes (plan non redimensionné, à demi-large… V036 : coudes (électricité et eau). V035 : couche Eau livrée (raccordements et appareils, réseaux imposés par le type). avancement du projet et étapes futures ; V034 : position en clair des équipements ; V033 : cartouche par case, suppression des liens, « Retour » partout, bouton « Modifier » collant ; V032 : circuits, panneau d'édition compact, prises 2P+T, bandeau déplié sur une ligne ; V031 : couche Électricité (édition + calque sur le plan du logement).
 -->
 
 # MonAppart — Roadmap et avancement
@@ -35,9 +35,10 @@
 | V037 | Navigation des couches Électricité / Eau : « Modifier » seul ouvre et ferme le mode ; fenêtres d'ajout (rond vert « + ») et de modification flottantes, sans déplacer ni redimensionner le plan (défilement minimal pour ne pas masquer l'équipement sélectionné) ; moitié de largeur et alignées à gauche en écran déplié ; « Retour » remplacé par « Ok » vert (ferme la fenêtre, annule Déplacer / Relier en cours, garde le mode) ; bouton « + » dans la barre du haut pour rouvrir la fenêtre d'ajout. |
 | V037a | Plan en taille réelle (« Agrandir ») : le défilement horizontal du plan n'est plus perdu quand on sélectionne un équipement ; l'équipement sélectionné est ramené dans la zone visible, hors de la fenêtre flottante. |
 | V038 | Précision des couches techniques, palier 1 (lisibilité) : grille des cases visible en mode « Modifier » (pointillés, croix au centre) ; zones tactiles de 44 px (réduites si la case est petite) avec sélection de l'équipement le plus proche du doigt, un nouvel appui sur la sélection passant à un voisin ; appui à vide sans effet quand la fenêtre d'ajout est fermée, et les cases du plan du logement n'ouvrent plus la pièce pendant la modification d'une couche technique. |
+| V039 | Précision des couches techniques, palier 3 (lecture seule) : la couche Électricité ou Eau active s'affiche dans le plan d'une pièce (équipements, liens, noms) ; la pièce reprend ses cases du logement et les équipements y sont posés comme sur le plan du logement, avec les mêmes cartouches ; un lien vers un équipement d'une autre pièce s'arrête au bord de la pièce ; aucun appui capté (les meubles restent cliquables), la modification reste sur le plan du logement. |
 
 ## Précision des couches techniques (décisions)
-- La grille de cases est conservée. Palier 1 = V038 (lisibilité). **Palier 2** (modèle de position, `schemaVersion` 3) : position continue dans la case (`fx`, `fy`), aimantation sur murs / centre / tiers, micro-déplacements par flèches, repères d'alignement étendus aux cases voisines, migration de `side` vers les coordonnées. **Palier 3** : couches Électricité / Eau affichées dans le plan d'une pièce (lecture seule d'abord).
+- La grille de cases est conservée. Palier 1 = V038 (lisibilité). **Palier 2** (modèle de position, `schemaVersion` 3) : position continue dans la case (`fx`, `fy`), aimantation sur murs / centre / tiers, micro-déplacements par flèches, repères d'alignement étendus aux cases voisines, migration de `side` vers les coordonnées. **Palier 3** : couches Électricité / Eau affichées dans le plan d'une pièce (V039 : lecture seule livrée ; édition dans la pièce à étudier ensuite).
 - Chevauchements inacceptables (sauf pendant un déplacement) : le cartouche est conservé seulement quand on ne peut pas faire autrement (ex. interrupteur au-dessus d'une prise) ; un cartouche d'aspect différent regrouperait des équipements connexes (ex. vannes EC et EF d'un robinet). Réseaux longeant un mur : à étudier au palier 2 si le dessin reste simple.
 
 ## À faire — étapes principales
@@ -47,6 +48,12 @@
 ## Points de vigilance (V037)
 - Fenêtres en position fixe : contrôler sur l'appareil le bas de l'écran (barre Android), la largeur en écran déplié, la liste de suggestions des circuits et le clavier à l'écran.
 - (V038) Appui à vide sans fenêtre d'ajout ni sélection : ne fait plus rien (il ouvrait la pièce) ; pour ouvrir une pièce, quitter le mode avec « Modifier ».
+
+## Points de vigilance (V039)
+- Les équipements d'une pièce sont placés selon les cases du logement (proportionnellement), pas selon les cases de la pièce : un équipement peut sembler décalé par rapport à un meuble dessiné dessous (plan synoptique). À contrôler sur l'appareil.
+- Seule la couche active est affichée dans la pièce ; une pièce sans équipement n'affiche rien. Les liens vers une autre pièce sont tronqués au bord, sans indication de la destination.
+- Le calque ne capte aucun appui (pas d'info-bulle ni de sélection) : toucher un équipement ne fait rien, toucher un meuble l'ouvre comme avant.
+- Piste : édition dans le plan d'une pièce (nécessite la position continue du palier 2).
 
 ## Points de vigilance (V038)
 - À contrôler sur l'appareil : lisibilité de la grille (trop dense en plan ajusté à l'écran ?), zones tactiles dans un cartouche de plusieurs équipements (le plus proche gagne), pose d'un équipement près d'un autre (rayon réduit selon la taille de la case), défilement du plan au doigt avec le fond tactile (en taille réelle).
