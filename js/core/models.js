@@ -1,8 +1,8 @@
 /*
   js/core/models.js — Application « MonAppart »
-  Version : V036
-  Horodatage : 2026-12-19 11:00 (heure de Paris)
-  Résumé : V036 : type « coude » (point de passage) pour l'électricité et l'eau (variantes eau froide / chaude / évacuation). V035 : couche Eau — types « raccordements » (arrivée générale, vanne, point d'eau, point d'évacuation) et « appareils » (8 variantes), réseaux eau froide / eau chaude / évacuation imposés par le type (`nets`), `nodeNets`, `layerNetworks`, `netLabel`, validation des liens d'eau. V032 : circuits (nœud.circuits ; tableau et boîte de dérivation multi-circuits), prises 2P+T / 2P (« classique » devient 2P) / sortie de câble. V031 : champ « side » (mur de la case), nodeVariant, layerLimits, nodeSides. V030 : modèle v2 (plan.layers : nœuds et liens des couches Électricité/Eau), migrate v1 → v2, cleanLayers, validation des couches, newNode/newLink ; V024 : cleanOpenings.
+  Version : V040
+  Horodatage : 2026-12-21 11:25 (heure de Paris)
+  Résumé : V040 : position continue des équipements dans leur case (fx, fy ; schemaVersion 3, migration de side), aimantation sur murs / centre / tiers et alignement sur les autres équipements, micro-déplacements (flèches), cartouche seulement quand deux équipements se recouvrent, conversion exacte vers le plan d'une pièce. V036 : type « coude » (point de passage) pour l'électricité et l'eau (variantes eau froide / chaude / évacuation). V035 : couche Eau — types « raccordements » (arrivée générale, vanne, point d'eau, point d'évacuation) et « appareils » (8 variantes), réseaux eau froide / eau chaude / évacuation imposés par le type (`nets`), `nodeNets`, `layerNetworks`, `netLabel`, validation des liens d'eau. V032 : circuits (nœud.circuits ; tableau et boîte de dérivation multi-circuits), prises 2P+T / 2P (« classique » devient 2P) / sortie de câble. V031 : champ « side » (mur de la case), nodeVariant, layerLimits, nodeSides. V030 : modèle v2 (plan.layers : nœuds et liens des couches Électricité/Eau), migrate v1 → v2, cleanLayers, validation des couches, newNode/newLink ; V024 : cleanOpenings.
 */
 (function () {
   'use strict';
@@ -116,12 +116,12 @@
     return out;
   }
 
-  // ---------- Couches techniques (schemaVersion 2) ----------
+  // ---------- Couches techniques (schemaVersion 2 ; position continue depuis la version 3) ----------
   // plan.layers.<couche> = { nodes: [], links: [] }, posés sur la même grille (cols/rows) que les pièces.
-  //  - nœud : { id: 'nod_…', type, variant, side, circuits, row, col, label, note } : un équipement placé dans la case (row, col).
+  //  - nœud : { id: 'nod_…', type, variant, fx, fy, circuits, row, col, label, note } : un équipement placé dans la case (row, col).
   //    « circuits » : noms des circuits électriques auxquels il est rattaché ; [] = « Hors circuit ». Un équipement n'a qu'un circuit au plus,
   //    sauf les types « multi » (tableau, boîte de dérivation) qui peuvent en avoir plusieurs.
-  //    « side » : mur de la case contre lequel il est posé ('n' haut, 'e' droite, 's' bas, 'w' gauche) ; null = au centre de la case.
+  //    « fx », « fy » (V040) : position dans la case, de 0 (contre le mur gauche / haut) à 1 (contre le mur droit / bas) ; 0,5 / 0,5 = centre. Remplacent « side » (v2).
   //    Aucun rattachement explicite à une pièce : la pièce se déduit de la position dans le logement.
   //    « variant » précise le type quand il en a (prise : 'classique' | 'cable') ; null sinon.
   //  - lien : { id: 'lnk_…', from, to, circuit } entre deux nœuds de la même couche ; circuit = circuit commun aux deux extrémités ('' = hors circuit).
@@ -224,6 +224,27 @@
 
   function sideOf(v) { return SIDES.indexOf(v) >= 0 ? v : null; }
 
+  // V040 : position dans la case, fractions de 0 à 1 (3 décimales) ; `def` si la valeur n'est pas un nombre.
+  function posOf(v, def) { return (typeof v === 'number' && isFinite(v)) ? Math.round(Math.min(1, Math.max(0, v)) * 1000) / 1000 : def; }
+  function posValid(v) { return typeof v === 'number' && isFinite(v) && v >= 0 && v <= 1; }
+
+  // Position (fx, fy) équivalente à un ancien « side » (v2) : contre ce mur, au milieu de celui-ci ; sans mur = centre de la case.
+  function sidePos(side) {
+    if (side === 'n') { return { fx: 0.5, fy: 0 }; }
+    if (side === 's') { return { fx: 0.5, fy: 1 }; }
+    if (side === 'w') { return { fx: 0, fy: 0.5 }; }
+    if (side === 'e') { return { fx: 1, fy: 0.5 }; }
+    return { fx: 0.5, fy: 0.5 };
+  }
+
+  // Mur de la case le plus proche de la position (fx, fy), s'il est à moins de WALL_NEAR (de la plage utile) ; sinon null (dans la case, loin des murs).
+  var WALL_NEAR = 0.15;
+  function posSide(fx, fy) {
+    var d = [['w', fx], ['e', 1 - fx], ['n', fy], ['s', 1 - fy]];
+    d.sort(function (a, b) { return a[1] - b[1]; });
+    return d[0][1] <= WALL_NEAR ? d[0][0] : null;
+  }
+
   function layerIds() { return Object.keys(LAYER_NODE_TYPES); }
 
   // Types de nœuds d'une couche (copie) : [{ id, label, variants: [{ id, label }] }]. Liste vide si la couche n'en a pas.
@@ -286,11 +307,13 @@
     var f = fields || {};
     var t = findNodeType(layerId, f.type);
     if (!t) { return null; }
+    var sp = sidePos(f.fx === undefined && f.fy === undefined ? f.side : null);      // V040 : « side » accepté à la création (ancien format)
     return {
       id: R.ids.generate('nod'),
       type: t.id,
       variant: pickVariant(t, f.variant),
-      side: sideOf(f.side),
+      fx: posOf(f.fx, sp.fx),
+      fy: posOf(f.fy, sp.fy),
       circuits: cleanCircuits(t, f.circuits !== undefined ? f.circuits : (f.circuit ? [f.circuit] : [])),
       row: f.row,
       col: f.col,
@@ -316,8 +339,9 @@
       if (!t || row === null || col === null) { return; }
       var id = (typeof n.id === 'string' && n.id && !ids[n.id]) ? n.id : R.ids.generate('nod');
       ids[id] = true;
+      var sp = sidePos(n.fx === undefined && n.fy === undefined ? n.side : null);
       out.push({
-        id: id, type: t.id, variant: pickVariant(t, n.variant), side: sideOf(n.side), circuits: cleanCircuits(t, n.circuits), row: row, col: col,
+        id: id, type: t.id, variant: pickVariant(t, n.variant), fx: posOf(n.fx, sp.fx), fy: posOf(n.fy, sp.fy), circuits: cleanCircuits(t, n.circuits), row: row, col: col,
         label: shortText(n.label, 60), note: shortText(n.note, 500)
       });
     });
@@ -383,6 +407,33 @@
       var o = {};
       Object.keys(d).forEach(function (k) { o[k] = d[k]; });
       return o;
+    },
+    // v2 → v3 (V040) : position continue dans la case. « side » (mur) devient (fx, fy) : contre ce mur, au milieu ; sans mur = centre. Données d'origine inchangées.
+    2: function (d) {
+      var o = {};
+      Object.keys(d).forEach(function (k) { o[k] = d[k]; });
+      var plan = d.plan;
+      if (plan && typeof plan === 'object' && plan.layers && typeof plan.layers === 'object') {
+        var p = {}, ls = {};
+        Object.keys(plan).forEach(function (k) { p[k] = plan[k]; });
+        Object.keys(plan.layers).forEach(function (id) {
+          var l = plan.layers[id];
+          if (!l || typeof l !== 'object' || !Array.isArray(l.nodes)) { ls[id] = l; return; }
+          var c = {};
+          Object.keys(l).forEach(function (k) { c[k] = l[k]; });
+          c.nodes = l.nodes.map(function (n) {
+            if (!n || typeof n !== 'object') { return n; }
+            var q = {}, sp = sidePos(n.side);
+            Object.keys(n).forEach(function (k) { if (k !== 'side') { q[k] = n[k]; } });
+            q.fx = sp.fx; q.fy = sp.fy;
+            return q;
+          });
+          ls[id] = c;
+        });
+        p.layers = ls;
+        o.plan = p;
+      }
+      return o;
     }
   };
 
@@ -437,7 +488,7 @@
         var t = findNodeType(layerId, n.type);
         if (!t) { errors.push('Type d\u2019\u00e9l\u00e9ment inconnu : ' + n.id + '.'); }
         else if (!variantOk(t, n.variant)) { errors.push('Variante invalide pour l\u2019\u00e9l\u00e9ment ' + n.id + '.'); }
-        if (n.side !== undefined && n.side !== null && SIDES.indexOf(n.side) < 0) { errors.push('Mur invalide pour l\u2019\u00e9l\u00e9ment ' + n.id + '.'); }
+        if (!posValid(n.fx) || !posValid(n.fy)) { errors.push('Position dans la case invalide pour l\u2019\u00e9l\u00e9ment ' + n.id + '.'); }
         if (n.circuits !== undefined) {
           if (!Array.isArray(n.circuits) || n.circuits.some(function (c) { return typeof c !== 'string' || !c.trim(); })) {
             errors.push('Circuits invalides pour l\u2019\u00e9l\u00e9ment ' + n.id + '.');
@@ -542,6 +593,9 @@
     noCircuit: NO_CIRCUIT,
     circuitsMax: CIRCUITS_MAX,
     nodeSides: SIDES,
+    sidePos: sidePos,
+    posSide: posSide,
+    posOf: posOf,
     layerLimits: { nodes: NODES_MAX, links: LINKS_MAX },
     newNode: newNode,
     newLink: newLink,

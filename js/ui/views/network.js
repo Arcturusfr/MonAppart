@@ -1,8 +1,8 @@
 /*
   js/ui/views/network.js — Application « MonAppart »
-  Version : V039
-  Horodatage : 2026-12-20 23:46 (heure de Paris)
-  Résumé : V039 : couches Électricité / Eau affichées dans le plan d'une pièce (lecture seule) — équipements, liens et noms posés sur la pièce à partir de leur case du logement (mêmes cartouches), liens vers une autre pièce tronqués au bord de la pièce. V038 : couches techniques — grille des cases visible pendant la modification (contours en pointillés, croix au centre), zones tactiles agrandies avec sélection de l'équipement le plus proche du doigt (un nouvel appui sur la sélection passe à l'équipement voisin), appui à vide neutralisé (plus de navigation « logement vers pièce » en mode de modification). V037 : navigation des couches techniques — fenêtres d'ajout et de modification flottantes (plan non redimensionné, à demi-largeur et à gauche en 2 volets), bouton « Ok » vert qui ferme la fenêtre sans quitter le mode (seul « Modifier » le quitte), bouton « + » pour rouvrir la fenêtre d'ajout, plan défilé juste assez pour ne pas masquer l'équipement sélectionné. V036 : coude : petit point plein dessiné à son propre ancrage (hors cartouche), zone tactile et anneaux réduits, sans position dans les libellés. V035 : couche Eau — symboles (raccordements, appareils), liaison par réseau (rouge = eau chaude, tirets-points = évacuation), liste déroulante groupée, plus de champ Circuit pour l'eau, confirmation si un changement d'équipement supprime des liens. V034 : position en clair selon la pièce (describe avec la couche). V033 : tous les équipements d'une même case dans un seul cartouche (disposés selon leur mur), menu « Liens » pour supprimer un lien, équipements déjà reliés repérés en mode Relier, bouton « Retour » partout (plus de « Terminer »). V032 : panneau compact (liste déroulante des équipements, aide ⓘ, champ Circuit avec liste des circuits existants, alertes et choix de circuit à la liaison), prises 2P+T / 2P / sortie de câble, équipements d'un même cartouche plus espacés. V031 : création — calque SVG des éléments et liens d'une couche technique sur le plan du logement.
+  Version : V040
+  Horodatage : 2026-12-21 11:25 (heure de Paris)
+  Résumé : V040 : position continue des équipements dans leur case (fx, fy ; schemaVersion 3, migration de side), aimantation sur murs / centre / tiers et alignement sur les autres équipements, micro-déplacements (flèches), cartouche seulement quand deux équipements se recouvrent, conversion exacte vers le plan d'une pièce. V039 : couches Électricité / Eau affichées dans le plan d'une pièce (lecture seule) — équipements, liens et noms posés sur la pièce à partir de leur case du logement (mêmes cartouches), liens vers une autre pièce tronqués au bord de la pièce. V038 : couches techniques — grille des cases visible pendant la modification (contours en pointillés, croix au centre), zones tactiles agrandies avec sélection de l'équipement le plus proche du doigt (un nouvel appui sur la sélection passe à l'équipement voisin), appui à vide neutralisé (plus de navigation « logement vers pièce » en mode de modification). V037 : navigation des couches techniques — fenêtres d'ajout et de modification flottantes (plan non redimensionné, à demi-largeur et à gauche en 2 volets), bouton « Ok » vert qui ferme la fenêtre sans quitter le mode (seul « Modifier » le quitte), bouton « + » pour rouvrir la fenêtre d'ajout, plan défilé juste assez pour ne pas masquer l'équipement sélectionné. V036 : coude : petit point plein dessiné à son propre ancrage (hors cartouche), zone tactile et anneaux réduits, sans position dans les libellés. V035 : couche Eau — symboles (raccordements, appareils), liaison par réseau (rouge = eau chaude, tirets-points = évacuation), liste déroulante groupée, plus de champ Circuit pour l'eau, confirmation si un changement d'équipement supprime des liens. V034 : position en clair selon la pièce (describe avec la couche). V033 : tous les équipements d'une même case dans un seul cartouche (disposés selon leur mur), menu « Liens » pour supprimer un lien, équipements déjà reliés repérés en mode Relier, bouton « Retour » partout (plus de « Terminer »). V032 : panneau compact (liste déroulante des équipements, aide ⓘ, champ Circuit avec liste des circuits existants, alertes et choix de circuit à la liaison), prises 2P+T / 2P / sortie de câble, équipements d'un même cartouche plus espacés. V031 : création — calque SVG des éléments et liens d'une couche technique sur le plan du logement.
 */
 (function () {
   'use strict';
@@ -17,7 +17,9 @@
   var STEP = 34;        // écart entre équipements d'un même emplacement (px) ; MIN_STEP quand la place manque
   var MIN_STEP = 25;
   var PILL_PAD = SYM + 8;   // marge du cartouche autour des symboles (px)
-  var EDGE_MAX = 18;    // épaisseur de la zone « mur » d'une case (px) : un appui dedans pose l'équipement contre ce mur
+  var SNAP_PX = 4;      // V040 : distance (px) à partir de laquelle un appui s'aimante sur un mur, le centre, un tiers ou l'alignement d'un autre équipement
+  var SNAP_THIRDS = 80; // V040 : plage utile minimale (px) pour aimanter aussi sur les tiers de la case
+  var OVERLAP = 2 * SYM + 3;   // V040 : deux équipements dont les centres sont plus proches (px) se recouvrent : ils sont alors rangés dans un cartouche
 
   function s(tag, attrs) {
     var n = document.createElementNS(NS, tag);
@@ -47,71 +49,106 @@
     return starts.length - 1;
   }
 
-  // Case touchée et mur le plus proche si le doigt est dans la zone « mur » de la case (sinon null = centre). Les espaces entre cases comptent pour la case la plus proche.
-  function spotAt(m, px, py) {
-    var col = trackAt(m.x, m.w, m.gx, px), row = trackAt(m.y, m.h, m.gy, py);
-    var x0 = m.x[col], w = m.w[col], y0 = m.y[row], h = m.h[row];
-    var d = [['w', px - x0], ['e', x0 + w - px], ['n', py - y0], ['s', y0 + h - py]].map(function (a) { return [a[0], Math.max(0, a[1])]; });
-    d.sort(function (a, b) { return a[1] - b[1]; });
-    var edge = Math.min(EDGE_MAX, Math.min(w, h) * 0.3);
-    return { row: row, col: col, side: d[0][1] <= edge ? d[0][0] : null };
+  // V040 : plage utile d'une case : on garde INSET contre chaque mur (le symbole touche le mur sans le recouvrir).
+  function usable(m, row, col) {
+    var w = m.w[col], h = m.h[row], px = Math.min(INSET, w / 2), py = Math.min(INSET, h / 2);
+    return { x0: m.x[col] + px, sx: w - 2 * px, y0: m.y[row] + py, sy: h - 2 * py };
   }
 
-  // Point d'ancrage dans la case (row, col) : contre le mur `side`, ou au centre.
-  function anchor(m, row, col, side) {
-    var x0 = m.x[col], w = m.w[col], y0 = m.y[row], h = m.h[row];
-    var cx = x0 + w / 2, cy = y0 + h / 2;
-    if (side === 'n') { return { x: cx, y: y0 + INSET }; }
-    if (side === 's') { return { x: cx, y: y0 + h - INSET }; }
-    if (side === 'w') { return { x: x0 + INSET, y: cy }; }
-    if (side === 'e') { return { x: x0 + w - INSET, y: cy }; }
-    return { x: cx, y: cy };
-  }
-
-  // Place les équipements d'une même case (le tableau `arr` est trié sur place) et renvoie leurs centres, dans cet ordre.
-  // Un seul équipement : contre son mur. Plusieurs : alignés côte à côte dans un cartouche, ordonnés selon leur mur
-  // (gauche avant droite, haut avant bas), au mur commun s'ils sont tous sur le même, sinon au centre de la case.
-  function layoutCell(m, arr, typeIdx) {
-    var n = arr.length, out = [];
-    if (n === 1) { return [anchor(m, arr[0].row, arr[0].col, arr[0].side)]; }
-    var sides = [];
-    arr.forEach(function (x) { var sd = x.side || 'c'; if (sides.indexOf(sd) < 0) { sides.push(sd); } });
-    var vertical = sides.length === 1 ? (sides[0] === 'e' || sides[0] === 'w') : sides.every(function (sd) { return sd === 'n' || sd === 's'; });
-    var rank = vertical ? { n: 0, s: 2 } : { w: 0, e: 2 };
-    function rk(x) { return rank[x.side] === undefined ? 1 : rank[x.side]; }
-    arr.sort(function (a, b) { return (rk(a) - rk(b)) || ((typeIdx[a.type] || 0) - (typeIdx[b.type] || 0)) || (a.id < b.id ? -1 : 1); });
-    var base = anchor(m, arr[0].row, arr[0].col, sides.length === 1 ? arr[0].side : null);
-    var along = vertical ? m.h[arr[0].row] : m.w[arr[0].col];
-    var pitch = Math.min(STEP, Math.max(MIN_STEP, (along - 2 * SYM) / n));
-    arr.forEach(function (x, i) {
-      var off = (i - (n - 1) / 2) * pitch;
-      out.push(vertical ? { x: base.x, y: base.y + off } : { x: base.x + off, y: base.y });
+  // Fraction (0 à 1) d'une coordonnée `v` dans la plage [lo, lo + span] : aimantation d'abord sur les murs, le centre (et les tiers si la case est assez
+  // grande), puis sur la coordonnée d'un autre équipement (`refs`, alignement) ; sinon la fraction exacte.
+  function snapFrac(v, lo, span, refs) {
+    if (!(span > 0)) { return 0.5; }
+    var t = Math.min(1, Math.max(0, (v - lo) / span));
+    var marks = span >= SNAP_THIRDS ? [0, 1 / 3, 0.5, 2 / 3, 1] : [0, 0.5, 1];
+    var best = null, bd = SNAP_PX;
+    marks.forEach(function (f) { var d = Math.abs(lo + f * span - v); if (d <= bd) { bd = d; best = f; } });
+    if (best !== null) { return best; }
+    (refs || []).forEach(function (r) {
+      var d = Math.abs(r - v), f = (r - lo) / span;
+      if (d <= bd && f >= 0 && f <= 1) { bd = d; best = f; }
     });
-    return out;
+    return best !== null ? best : t;
   }
 
-  // V039 : positions des équipements (centres) et cartouches des cases : tous les équipements d'une même case (quel que soit leur mur) sont répartis
-  // côte à côte et regroupés dans un cartouche ; un coude est dessiné à son ancrage, hors cartouche (V036). Renvoie { pos: { id: {x, y} }, pills: <g> }.
+  // Case touchée et position (fx, fy) dans cette case. Les espaces entre cases comptent pour la case la plus proche.
+  // `refs` (facultatif) : { xs, ys } coordonnées des autres équipements, pour l'alignement.
+  function spotAt(m, px, py, refs) {
+    var col = trackAt(m.x, m.w, m.gx, px), row = trackAt(m.y, m.h, m.gy, py);
+    var u = usable(m, row, col);
+    return { row: row, col: col, fx: snapFrac(px, u.x0, u.sx, refs && refs.xs), fy: snapFrac(py, u.y0, u.sy, refs && refs.ys) };
+  }
+
+  // Point d'ancrage dans la case (row, col) pour la position (fx, fy) : 0 = contre le mur gauche / haut, 1 = contre le mur droit / bas, 0,5 = milieu.
+  function anchor(m, row, col, fx, fy) {
+    var u = usable(m, row, col);
+    return { x: u.x0 + (typeof fx === 'number' ? fx : 0.5) * u.sx, y: u.y0 + (typeof fy === 'number' ? fy : 0.5) * u.sy };
+  }
+
+  // Groupes d'équipements qui se recouvrent (distance entre centres < OVERLAP, de proche en proche), d'après leurs positions `pos`.
+  function overlapGroups(arr, pos) {
+    var parent = arr.map(function (x, i) { return i; });
+    function find(i) { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; }
+    for (var i = 0; i < arr.length; i++) {
+      for (var j = i + 1; j < arr.length; j++) {
+        var a = pos[arr[i].id], b = pos[arr[j].id];
+        if (Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)) < OVERLAP) { parent[find(i)] = find(j); }
+      }
+    }
+    var out = Object.create(null), list = [];
+    arr.forEach(function (x, i) { var r = find(i); if (!out[r]) { out[r] = []; list.push(out[r]); } out[r].push(x); });
+    return list;
+  }
+
+  // Range un groupe d'équipements qui se recouvrent (le tableau `c` est trié sur place) en une rangée côte à côte, centrée sur leur centre commun
+  // et ramenée dans la case ; verticale si leurs positions s'étalent plus en hauteur qu'en largeur. Renvoie les centres, dans l'ordre de `c`.
+  function layoutCluster(m, c, pos, typeIdx) {
+    var n = c.length, cx = 0, cy = 0, x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    c.forEach(function (x) {
+      var p = pos[x.id];
+      cx += p.x; cy += p.y; x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
+    });
+    cx /= n; cy /= n;
+    var vertical = (y1 - y0) > (x1 - x0);
+    c.sort(function (a, b) {
+      var pa = pos[a.id], pb = pos[b.id];
+      return ((vertical ? pa.y - pb.y : pa.x - pb.x) || ((typeIdx[a.type] || 0) - (typeIdx[b.type] || 0))) || (a.id < b.id ? -1 : 1);
+    });
+    var row = c[0].row, col = c[0].col;
+    var along = vertical ? m.h[row] : m.w[col];
+    var pitch = Math.min(STEP, Math.max(MIN_STEP, (along - 2 * SYM) / n));
+    var half = (n - 1) * pitch / 2;
+    var lo = (vertical ? m.y[row] : m.x[col]) + SYM, hi = lo - SYM + along - SYM;
+    var mid = Math.max(lo + half, Math.min(hi - half, vertical ? cy : cx));
+    return c.map(function (x, i) {
+      var off = (i - (n - 1) / 2) * pitch;
+      return vertical ? { x: cx, y: mid + off } : { x: mid + off, y: cy };
+    });
+  }
+
+  // Positions des équipements (centres) et cartouches. Chaque équipement est dessiné à sa position dans sa case ; seuls ceux qui se recouvrent sont
+  // rangés côte à côte dans un cartouche (V040). Un coude est toujours dessiné à sa position, hors cartouche (V036). Renvoie { pos: { id: {x, y} }, pills: <g> }.
   function arrange(m, nodes, typeIdx) {
     var groups = Object.create(null), keys = [], pos = Object.create(null);
     nodes.forEach(function (n) {
-      if (n.type === 'coude') { pos[n.id] = anchor(m, n.row, n.col, n.side); return; }
+      pos[n.id] = anchor(m, n.row, n.col, n.fx, n.fy);
+      if (n.type === 'coude') { return; }
       var k = n.row + '|' + n.col;
       if (!groups[k]) { groups[k] = []; keys.push(k); }
       groups[k].push(n);
     });
     var pills = s('g', { 'class': 'net-groups' });
     keys.forEach(function (k) {
-      var arr = groups[k];
-      var centers = layoutCell(m, arr, typeIdx);
-      arr.forEach(function (n, i) { pos[n.id] = centers[i]; });
-      if (arr.length > 1) {
-        var p0 = pos[arr[0].id], p1 = pos[arr[arr.length - 1].id];
+      overlapGroups(groups[k], pos).forEach(function (c) {
+        if (c.length < 2) { return; }
+        var pts = layoutCluster(m, c, pos, typeIdx);
+        c.forEach(function (n, i) { pos[n.id] = pts[i]; });
+        var p0 = pts[0], p1 = pts[pts.length - 1];
         pills.appendChild(s('rect', {
           'class': 'net-group', x: Math.min(p0.x, p1.x) - PILL_PAD, y: Math.min(p0.y, p1.y) - PILL_PAD,
           width: Math.abs(p1.x - p0.x) + 2 * PILL_PAD, height: Math.abs(p1.y - p0.y) + 2 * PILL_PAD, rx: PILL_PAD
         }));
-      }
+      });
     });
     return { pos: pos, pills: pills };
   }
@@ -242,7 +279,7 @@
   function tapPad(cfg, spot) {
     var N = R.features.network;
     if (cfg.selected && cfg.moving) {
-      var mv = N.move(cfg.layerId, cfg.selected, spot.row, spot.col, spot.side);
+      var mv = N.move(cfg.layerId, cfg.selected, spot.row, spot.col, spot.fx, spot.fy);
       if (!mv.ok) { cfg.fail(mv.error); return; }
       cfg.setMoving(false);
       return;
@@ -250,7 +287,7 @@
     if (cfg.selected && cfg.linking) { cfg.setLinking(false); return; }
     if (cfg.selected) { cfg.select(null); return; }       // un appui à vide referme la sélection : pas de pose par erreur
     if (!cfg.palette) { return; }                         // V038 : sans fenêtre d'ajout, un appui à vide ne fait rien (il n'ouvre plus la pièce)
-    var res = N.create(cfg.layerId, { type: cfg.tool.type, variant: cfg.tool.variant, circuit: cfg.circuit, row: spot.row, col: spot.col, side: spot.side });
+    var res = N.create(cfg.layerId, { type: cfg.tool.type, variant: cfg.tool.variant, circuit: cfg.circuit, row: spot.row, col: spot.col, fx: spot.fx, fy: spot.fy });
     if (!res.ok) { cfg.fail(res.error); }
   }
 
@@ -342,7 +379,8 @@
         title.textContent = nodeText(cfg.layerId, n) + where(cfg.layerId, n, ' \u2014 ') + ' \u2014 ' + circuitText(cfg.layerId, n);
         g.appendChild(title);
         g.appendChild(symbol(n));
-        if (linkedTo.indexOf(n.id) >= 0) { g.appendChild(s('circle', { 'class': 'net-linked', r: radius(n) + 4 })); }      // déjà relié à la sélection : un appui supprime le lien
+        if (linkedTo.indexOf(n.id) >= 0) { g.appendChild(s('circle', { 'class': 'net-linked', r: radius(n) + 4 })); }
+        if (sel && !isSel && (Math.abs(p.x - sel.x) < 1.5 || Math.abs(p.y - sel.y) < 1.5)) { g.appendChild(s('circle', { 'class': 'net-align', r: radius(n) + 4 })); }      // V040 : aligné avec la sélection      // déjà relié à la sélection : un appui supprime le lien
         if (isSel) {
           g.appendChild(s('circle', { 'class': 'net-sel', r: radius(n) + 5 }));
           if (n.label) {
@@ -367,7 +405,10 @@
         // le plus proche du doigt dans sa zone ; un nouvel appui sur l'équipement déjà sélectionné passe à un voisin presque aussi proche.
         pad.addEventListener('click', function (ev) {
           var r = svg.getBoundingClientRect(), px = ev.clientX - r.left, py = ev.clientY - r.top;
-          if (cfg.moving) { tapPad(cfg, spotAt(m, px, py)); return; }
+          // V040 : alignement sur les autres équipements (celui qu'on déplace est exclu)
+          var refs = { xs: [], ys: [] };
+          nodes.forEach(function (n) { if (!(cfg.moving && n.id === cfg.selected)) { refs.xs.push(pos[n.id].x); refs.ys.push(pos[n.id].y); } });
+          if (cfg.moving) { tapPad(cfg, spotAt(m, px, py, refs)); return; }
           var cands = [];
           nodes.forEach(function (n) {
             if (cfg.linking && n.id === cfg.selected) { return; }
@@ -377,7 +418,7 @@
           cands.sort(function (a, b) { return a.d - b.d; });
           var pick = cands[0];
           if (pick && cands.length > 1 && pick.id === cfg.selected && cands[1].d - pick.d < 10) { pick = cands[1]; }
-          if (pick) { tapNode(cfg, pick.id, hitEls[pick.id]); } else { tapPad(cfg, spotAt(m, px, py)); }
+          if (pick) { tapNode(cfg, pick.id, hitEls[pick.id]); } else { tapPad(cfg, spotAt(m, px, py, refs)); }
         });
         hits.appendChild(pad);
         nodes.forEach(function (n) {
@@ -391,9 +432,9 @@
             if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); tapNode(cfg, n.id, h); return; }
             var dr = ev.key === 'ArrowUp' ? -1 : (ev.key === 'ArrowDown' ? 1 : 0);
             var dc = ev.key === 'ArrowLeft' ? -1 : (ev.key === 'ArrowRight' ? 1 : 0);
-            if (dr || dc) {        // flèches : décale l'équipement d'une case (même mur)
+            if (dr || dc) {        // flèches : décale l'équipement d'une case (même position dans la case)
               ev.preventDefault();
-              var r = N.move(cfg.layerId, n.id, n.row + dr, n.col + dc, n.side);
+              var r = N.move(cfg.layerId, n.id, n.row + dr, n.col + dc, n.fx, n.fy);
               if (!r.ok) { cfg.fail(r.error); }
             }
           });
@@ -623,14 +664,14 @@
       if (!cfg.palette) { return null; }       // V037 : fenêtre d'ajout fermée (« + » dans la barre du haut pour la rouvrir)
       var tool = equipChoices(cfg.layerId).filter(function (c) { return c.type === cfg.tool.type && c.variant === (cfg.tool.variant || null); })[0] || equipChoices(cfg.layerId)[0];
       var helpPalette = [
-        'Choisissez l\u2019\u00e9quipement dans la liste, puis touchez le plan : pr\u00e8s d\u2019un bord, il se pose contre ce mur ; au milieu d\u2019une case, il se pose au centre.',
+        'Choisissez l\u2019\u00e9quipement dans la liste, puis touchez le plan \u00e0 l\u2019endroit voulu : la position est libre dans la case, avec aimantation sur les murs, le centre, les tiers et l\u2019alignement des autres \u00e9quipements. Les fl\u00e8ches de la fen\u00eatre de modification d\u00e9placent d\u2019un cran.',
         'Circuit (facultatif) : touchez le champ pour choisir un circuit d\u00e9j\u00e0 cr\u00e9\u00e9 ou saisir un nouveau nom. Sans circuit, l\u2019\u00e9quipement est \u00ab ' + R.models.noCircuit + ' \u00bb.',
         'Touchez un \u00e9quipement du plan pour le modifier, le d\u00e9placer, le relier ou le supprimer.',
         '\u00ab Ok \u00bb ferme cette fen\u00eatre (le bouton \u00ab + \u00bb en haut la rouvre) ; seul le bouton \u00ab Modifier \u00bb en haut quitte le mode de modification.'
       ];
       if (networked) {
         helpPalette = [
-          'Choisissez dans la liste un raccordement (arriv\u00e9e g\u00e9n\u00e9rale, vanne, point d\u2019eau, point d\u2019\u00e9vacuation) ou un appareil, puis touchez le plan : pr\u00e8s d\u2019un bord, il se pose contre ce mur ; au milieu d\u2019une case, au centre.',
+          'Choisissez dans la liste un raccordement (arriv\u00e9e g\u00e9n\u00e9rale, vanne, point d\u2019eau, point d\u2019\u00e9vacuation) ou un appareil, puis touchez le plan \u00e0 l\u2019endroit voulu : la position est libre dans la case, avec aimantation sur les murs, le centre, les tiers et l\u2019alignement des autres \u00e9quipements. Les fl\u00e8ches de la fen\u00eatre de modification d\u00e9placent d\u2019un cran.',
           'Le r\u00e9seau (eau froide, eau chaude, \u00e9vacuation) est impos\u00e9 par le type : \u00ab Point d\u2019eau chaude \u00bb est sur l\u2019eau chaude. Un appareil se raccorde \u00e0 plusieurs r\u00e9seaux. Sur le plan : rouge = eau chaude, tirets-points = \u00e9vacuation.',
           'Touchez un \u00e9quipement du plan pour le modifier, le d\u00e9placer, le relier ou le supprimer.',
           '\u00ab Ok \u00bb ferme cette fen\u00eatre (le bouton \u00ab + \u00bb en haut la rouvre) ; seul le bouton \u00ab Modifier \u00bb en haut quitte le mode de modification.'
@@ -657,7 +698,7 @@
     var nLinks = N.linksOf(cfg.layerId, node.id).length;
     var helpSel = [
       nodeText(cfg.layerId, node) + where(cfg.layerId, node, ' \u2014 ') + ' \u2014 ' + (networked ? 'r\u00e9seaux : ' : 'circuit : ') + circuitText(cfg.layerId, node) + (nLinks ? ' \u2014 ' + plural(nLinks, 'lien', 'liens') : '') + '.',
-      'D\u00e9placer : touchez ensuite le nouvel emplacement sur le plan (contre un mur, ou au centre d\u2019une case).',
+      'D\u00e9placer : touchez ensuite le nouvel emplacement sur le plan (position libre dans la case, aimant\u00e9e sur les murs, le centre et les autres \u00e9quipements).',
       networked ? 'Relier : touchez ensuite l\u2019\u00e9quipement \u00e0 relier. Les deux doivent avoir un r\u00e9seau en commun (un appareil se relie \u00e0 un point de chaque r\u00e9seau qu\u2019il utilise).'
         : 'Relier : touchez ensuite l\u2019\u00e9quipement \u00e0 relier. Les deux \u00e9quipements doivent \u00eatre sur le m\u00eame circuit.',
       'Supprimer un lien : bouton \u00ab Liens \u00bb (il liste les \u00e9quipements reli\u00e9s), ou en mode \u00ab Relier \u00bb un nouvel appui sur un \u00e9quipement d\u00e9j\u00e0 reli\u00e9 (entour\u00e9 d\u2019un cercle).',
@@ -733,6 +774,15 @@
         }), 'net-chips'));
       }
     }
+
+    function nudgeBtn(sym, label, dx, dy) {      // V040 : micro-déplacement dans la case (5 % de la plage utile)
+      return button(sym, 'secondary', function () { var r = N.nudge(cfg.layerId, node.id, dx, dy); if (!r.ok) { cfg.fail(r.error); } }, { 'aria-label': label, 'class': 'button button--secondary net-nudge' });
+    }
+    rows.push(row([
+      el('span', { class: 'net-nudge-label' }, ['Ajuster']),
+      nudgeBtn('\u2190', 'D\u00e9caler \u00e0 gauche d\u2019un cran', -0.05, 0), nudgeBtn('\u2191', 'D\u00e9caler vers le haut d\u2019un cran', 0, -0.05),
+      nudgeBtn('\u2193', 'D\u00e9caler vers le bas d\u2019un cran', 0, 0.05), nudgeBtn('\u2192', 'D\u00e9caler \u00e0 droite d\u2019un cran', 0.05, 0)
+    ], 'net-nudges'));
 
     rows.push(row([
       pressed('D\u00e9placer', !!cfg.moving, function () { cfg.setMoving(!cfg.moving); }, { id: 'net-move', 'aria-label': 'D\u00e9placer l\u2019\u00e9quipement : touchez ensuite le nouvel emplacement' }),

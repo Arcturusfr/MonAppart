@@ -1,8 +1,8 @@
 /*
   js/features/network.js — Application « MonAppart »
-  Version : V036
-  Horodatage : 2026-12-19 11:00 (heure de Paris)
-  Résumé : V036 : `describe` : un coude n'est jamais « regroupé » avec les équipements de sa case. V035 : couche Eau — réseaux imposés par le type (`networked`, `netsOf`), `connectNet` (liaison refusée entre réseaux différents, choix du réseau si plusieurs en commun), `update` supprime après confirmation les liens devenus impossibles, pas de circuits pour l'eau. V034 : `describe` nomme un mur seulement si le bord de la case est une vraie limite de la pièce (mitoyenneté indiquée) et signale le regroupement en cartouche. V032 : circuits — rattachement des équipements (« Hors circuit » par défaut ; tableau et boîte de dérivation multi-circuits), liaison refusée entre circuits différents (`connect`), changement de circuit avec les équipements reliés. V031 : création — nœuds et liens des couches techniques.
+  Version : V040
+  Horodatage : 2026-12-21 11:25 (heure de Paris)
+  Résumé : V040 : position continue des équipements dans leur case (fx, fy ; schemaVersion 3, migration de side), aimantation sur murs / centre / tiers et alignement sur les autres équipements, micro-déplacements (flèches), cartouche seulement quand deux équipements se recouvrent, conversion exacte vers le plan d'une pièce. V036 : `describe` : un coude n'est jamais « regroupé » avec les équipements de sa case. V035 : couche Eau — réseaux imposés par le type (`networked`, `netsOf`), `connectNet` (liaison refusée entre réseaux différents, choix du réseau si plusieurs en commun), `update` supprime après confirmation les liens devenus impossibles, pas de circuits pour l'eau. V034 : `describe` nomme un mur seulement si le bord de la case est une vraie limite de la pièce (mitoyenneté indiquée) et signale le regroupement en cartouche. V032 : circuits — rattachement des équipements (« Hors circuit » par défaut ; tableau et boîte de dérivation multi-circuits), liaison refusée entre circuits différents (`connect`), changement de circuit avec les équipements reliés. V031 : création — nœuds et liens des couches techniques.
 */
 (function () {
   'use strict';
@@ -59,22 +59,16 @@
     var room = roomAt(node.row, node.col);
     var text;
     if (!room) { text = 'hors pi\u00e8ce'; }
-    else if (!node.side) { text = room.name + ', dans la pi\u00e8ce'; }
+    else if (!M().posSide(node.fx, node.fy)) { text = room.name + ', dans la pi\u00e8ce'; }
     else {
-      var lay = F().layout(F().ROOT), d = DELTA[node.side];
+      var side = M().posSide(node.fx, node.fy);      // V040 : mur le plus proche de la position dans la case
+      var lay = F().layout(F().ROOT), d = DELTA[side];
       var r = node.row + d[0], c = node.col + d[1];
       var inPlan = r >= 0 && c >= 0 && r < lay.L && c < lay.C;
       var other = inPlan ? roomAt(r, c) : null;
       text = (other && other.id === room.id)
-        ? room.name + ', dans la pi\u00e8ce (c\u00f4t\u00e9 ' + EDGES[node.side] + ')'
-        : room.name + ', ' + WALLS[node.side] + (other ? ' (mitoyen avec ' + other.name + ')' : '');
-    }
-    if (layerId) {
-      var mates = list(layerId).filter(function (n) { return n.row === node.row && n.col === node.col && n.type !== 'coude'; });      // V036 : un coude est dessiné à part
-      if (node.type === 'coude') { mates = []; }
-      if (mates.length > 1 && mates.some(function (n) { return (n.side || null) !== (node.side || null); })) {
-        text += ' ; regroup\u00e9 avec ' + plural(mates.length - 1, 'autre', 'autres');
-      }
+        ? room.name + ', dans la pi\u00e8ce (c\u00f4t\u00e9 ' + EDGES[side] + ')'
+        : room.name + ', ' + WALLS[side] + (other ? ' (mitoyen avec ' + other.name + ')' : '');
     }
     return text;
   }
@@ -173,7 +167,7 @@
     }
   }
 
-  // fields : { type, variant?, side?, row, col, label?, circuit? } — fige d'abord la disposition du plan du logement (la grille ne bouge plus ensuite).
+  // fields : { type, variant?, fx?, fy?, row, col, label?, circuit? } (fx, fy : position dans la case, 0 à 1 ; 0,5 = milieu) — fige d'abord la disposition du plan du logement (la grille ne bouge plus ensuite).
   function create(layerId, fields) {
     if (!known(layerId)) { return fail('Cette couche n\u2019existe pas.'); }
     var f = Object.assign({}, fields || {});
@@ -225,17 +219,24 @@
     return saved(res);
   }
 
-  // Déplace l'équipement dans la case (row, col), contre le mur `side` (null = au centre).
-  function move(layerId, id, row, col, side) {
+  // Déplace l'équipement dans la case (row, col), à la position (fx, fy) de la case (0 à 1 ; 0,5 = milieu).
+  function move(layerId, id, row, col, fx, fy) {
     var node = find(layerId, id);
     if (!node) { return gone(); }
     if (!inGrid(F().layout(F().ROOT), row, col)) { return fail('Cette position est hors du plan.'); }
-    var s = M().nodeSides.indexOf(side) >= 0 ? side : null;
-    if (node.row === row && node.col === col && (node.side || null) === s) { return { ok: true, unchanged: true }; }
+    var x = M().posOf(fx, 0.5), y = M().posOf(fy, 0.5);
+    if (node.row === row && node.col === col && node.fx === x && node.fy === y) { return { ok: true, unchanged: true }; }
     var res = write(layerId, function (l) {
-      l.nodes = l.nodes.map(function (n) { return n.id === id ? Object.assign({}, n, { row: row, col: col, side: s }) : n; });
+      l.nodes = l.nodes.map(function (n) { return n.id === id ? Object.assign({}, n, { row: row, col: col, fx: x, fy: y }) : n; });
     });
     return saved(res);
+  }
+
+  // V040 : micro-déplacement dans la case : (dx, dy) en fractions de la case (ex. 0,05), borné aux murs de la case (pour changer de case : `move`).
+  function nudge(layerId, id, dx, dy) {
+    var node = find(layerId, id);
+    if (!node) { return gone(); }
+    return move(layerId, id, node.row, node.col, node.fx + (dx || 0), node.fy + (dy || 0));
   }
 
   // Supprime l'équipement et ses liens (dans la même opération, sinon la validation refuserait des liens orphelins).
@@ -413,7 +414,7 @@
     roomAt: roomAt, describe: describe, outside: outside,
     networked: networked, netsOf: netsOf,
     circuits: circuits, canon: canon,
-    create: create, update: update, move: move, remove: remove,
+    create: create, update: update, move: move, nudge: nudge, remove: remove,
     setCircuit: setCircuit, addCircuit: addCircuit, removeCircuit: removeCircuit,
     unlink: unlink, connect: connect
   };
