@@ -1,8 +1,8 @@
 /*
   js/ui/views/network.js — Application « MonAppart »
-  Version : V040
-  Horodatage : 2026-12-21 11:25 (heure de Paris)
-  Résumé : V040 : position continue des équipements dans leur case (fx, fy ; schemaVersion 3, migration de side), aimantation sur murs / centre / tiers et alignement sur les autres équipements, micro-déplacements (flèches), cartouche seulement quand deux équipements se recouvrent, conversion exacte vers le plan d'une pièce. V039 : couches Électricité / Eau affichées dans le plan d'une pièce (lecture seule) — équipements, liens et noms posés sur la pièce à partir de leur case du logement (mêmes cartouches), liens vers une autre pièce tronqués au bord de la pièce. V038 : couches techniques — grille des cases visible pendant la modification (contours en pointillés, croix au centre), zones tactiles agrandies avec sélection de l'équipement le plus proche du doigt (un nouvel appui sur la sélection passe à l'équipement voisin), appui à vide neutralisé (plus de navigation « logement vers pièce » en mode de modification). V037 : navigation des couches techniques — fenêtres d'ajout et de modification flottantes (plan non redimensionné, à demi-largeur et à gauche en 2 volets), bouton « Ok » vert qui ferme la fenêtre sans quitter le mode (seul « Modifier » le quitte), bouton « + » pour rouvrir la fenêtre d'ajout, plan défilé juste assez pour ne pas masquer l'équipement sélectionné. V036 : coude : petit point plein dessiné à son propre ancrage (hors cartouche), zone tactile et anneaux réduits, sans position dans les libellés. V035 : couche Eau — symboles (raccordements, appareils), liaison par réseau (rouge = eau chaude, tirets-points = évacuation), liste déroulante groupée, plus de champ Circuit pour l'eau, confirmation si un changement d'équipement supprime des liens. V034 : position en clair selon la pièce (describe avec la couche). V033 : tous les équipements d'une même case dans un seul cartouche (disposés selon leur mur), menu « Liens » pour supprimer un lien, équipements déjà reliés repérés en mode Relier, bouton « Retour » partout (plus de « Terminer »). V032 : panneau compact (liste déroulante des équipements, aide ⓘ, champ Circuit avec liste des circuits existants, alertes et choix de circuit à la liaison), prises 2P+T / 2P / sortie de câble, équipements d'un même cartouche plus espacés. V031 : création — calque SVG des éléments et liens d'une couche technique sur le plan du logement.
+  Version : V040a
+  Horodatage : 2026-12-21 12:41 (heure de Paris)
+  Résumé : V040a : micro-déplacement — cran fixe d'environ 6 px à l'écran (divisé par le zoom du navigateur), répétition en appui prolongé, plus de limite aux murs (le centre de l'équipement reste seulement dans sa case) ; la fenêtre flottante ne cache plus l'équipement sélectionné (le plan défile à chaque changement de position, pas seulement à la sélection). V040 : position continue des équipements dans leur case (fx, fy ; schemaVersion 3, migration de side), aimantation sur murs / centre / tiers et alignement sur les autres équipements, micro-déplacements (flèches), cartouche seulement quand deux équipements se recouvrent, conversion exacte vers le plan d'une pièce. V039 : couches Électricité / Eau affichées dans le plan d'une pièce (lecture seule) — équipements, liens et noms posés sur la pièce à partir de leur case du logement (mêmes cartouches), liens vers une autre pièce tronqués au bord de la pièce. V038 : couches techniques — grille des cases visible pendant la modification (contours en pointillés, croix au centre), zones tactiles agrandies avec sélection de l'équipement le plus proche du doigt (un nouvel appui sur la sélection passe à l'équipement voisin), appui à vide neutralisé (plus de navigation « logement vers pièce » en mode de modification). V037 : navigation des couches techniques — fenêtres d'ajout et de modification flottantes (plan non redimensionné, à demi-largeur et à gauche en 2 volets), bouton « Ok » vert qui ferme la fenêtre sans quitter le mode (seul « Modifier » le quitte), bouton « + » pour rouvrir la fenêtre d'ajout, plan défilé juste assez pour ne pas masquer l'équipement sélectionné. V036 : coude : petit point plein dessiné à son propre ancrage (hors cartouche), zone tactile et anneaux réduits, sans position dans les libellés. V035 : couche Eau — symboles (raccordements, appareils), liaison par réseau (rouge = eau chaude, tirets-points = évacuation), liste déroulante groupée, plus de champ Circuit pour l'eau, confirmation si un changement d'équipement supprime des liens. V034 : position en clair selon la pièce (describe avec la couche). V033 : tous les équipements d'une même case dans un seul cartouche (disposés selon leur mur), menu « Liens » pour supprimer un lien, équipements déjà reliés repérés en mode Relier, bouton « Retour » partout (plus de « Terminer »). V032 : panneau compact (liste déroulante des équipements, aide ⓘ, champ Circuit avec liste des circuits existants, alertes et choix de circuit à la liaison), prises 2P+T / 2P / sortie de câble, équipements d'un même cartouche plus espacés. V031 : création — calque SVG des éléments et liens d'une couche technique sur le plan du logement.
 */
 (function () {
   'use strict';
@@ -19,6 +19,10 @@
   var PILL_PAD = SYM + 8;   // marge du cartouche autour des symboles (px)
   var SNAP_PX = 4;      // V040 : distance (px) à partir de laquelle un appui s'aimante sur un mur, le centre, un tiers ou l'alignement d'un autre équipement
   var SNAP_THIRDS = 80; // V040 : plage utile minimale (px) pour aimanter aussi sur les tiers de la case
+  var NUDGE_PX = 6;     // V040a : cran des flèches « Ajuster » (px à l'écran, divisé par le zoom du navigateur)
+  var HOLD_MS = 400;    // V040a : appui prolongé sur une flèche : délai avant répétition, puis intervalle (ms) et nombre maximal de répétitions
+  var REPEAT_MS = 90;
+  var REPEAT_MAX = 60;
   var OVERLAP = 2 * SYM + 3;   // V040 : deux équipements dont les centres sont plus proches (px) se recouvrent : ils sont alors rangés dans un cartouche
 
   function s(tag, attrs) {
@@ -315,10 +319,23 @@
       svg.addEventListener(t, function (ev) { if (cfg.active) { ev.stopPropagation(); if (t === 'contextmenu') { ev.preventDefault(); } } });
     });
 
+    var lastM = null;
+    // V040a : micro-déplacement de l'équipement `id` de (dxPx, dyPx) pixels : aucune limite aux murs, seul le centre doit rester dans la case.
+    cfg.nudge = function (id, dxPx, dyPx) {
+      var N = R.features.network, node = N.find(cfg.layerId, id), m = lastM;
+      if (!node || !m || node.row >= m.L || node.col >= m.C) { return { ok: true, unchanged: true }; }
+      var u = usable(m, node.row, node.col);
+      if (!(u.sx > 0) || !(u.sy > 0)) { return { ok: true, unchanged: true }; }
+      var px = (m.w[node.col] - u.sx) / 2 / u.sx, py = (m.h[node.row] - u.sy) / 2 / u.sy;
+      var fx = Math.min(1 + px, Math.max(-px, node.fx + dxPx / u.sx)), fy = Math.min(1 + py, Math.max(-py, node.fy + dyPx / u.sy));
+      return N.move(cfg.layerId, id, node.row, node.col, fx, fy);
+    };
+
     function render() {
       if (!svg.isConnected) { return; }
       var m = metrics(grid);
       if (!m) { return; }
+      lastM = m;
       var N = R.features.network;
       while (svg.firstChild) { svg.removeChild(svg.firstChild); }
       var gr = grid.getBoundingClientRect(), br = body.getBoundingClientRect();
@@ -775,13 +792,41 @@
       }
     }
 
-    function nudgeBtn(sym, label, dx, dy) {      // V040 : micro-déplacement dans la case (5 % de la plage utile)
-      return button(sym, 'secondary', function () { var r = N.nudge(cfg.layerId, node.id, dx, dy); if (!r.ok) { cfg.fail(r.error); } }, { 'aria-label': label, 'class': 'button button--secondary net-nudge' });
+    // V040a : flèche « Ajuster » : un cran de NUDGE_PX pixels à l'écran (divisé par le zoom du navigateur) ; un appui prolongé répète le mouvement.
+    function nudgeBtn(sym, label, ux, uy) {
+      function step() {
+        if (!cfg.nudge) { return false; }
+        var sc = (window.visualViewport && window.visualViewport.scale) || 1;
+        var r = cfg.nudge(node.id, ux * NUDGE_PX / sc, uy * NUDGE_PX / sc);
+        if (!r.ok) { cfg.fail(r.error); return false; }
+        return true;
+      }
+      var b = button(sym, 'secondary', function (ev) { if (ev && ev.detail === 0) { step(); } },      // clavier : un cran
+        { 'aria-label': label, 'class': 'button button--secondary net-nudge' });
+      var timer = null, rep = null, count = 0;
+      function stop() {
+        clearTimeout(timer); clearInterval(rep); timer = rep = null;
+        ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(function (t) { document.removeEventListener(t, stop, true); });
+        window.removeEventListener('blur', stop);
+      }
+      b.addEventListener('pointerdown', function (ev) {
+        if (ev.button > 0) { return; }
+        ev.preventDefault();          // pas de sélection de texte ni de menu pendant l'appui prolongé
+        stop(); count = 0;
+        step();
+        ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(function (t) { document.addEventListener(t, stop, true); });
+        window.addEventListener('blur', stop);
+        timer = setTimeout(function () {
+          rep = setInterval(function () { count += 1; if (count > REPEAT_MAX || !step()) { stop(); } }, REPEAT_MS);
+        }, HOLD_MS);
+      });
+      b.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+      return b;
     }
     rows.push(row([
       el('span', { class: 'net-nudge-label' }, ['Ajuster']),
-      nudgeBtn('\u2190', 'D\u00e9caler \u00e0 gauche d\u2019un cran', -0.05, 0), nudgeBtn('\u2191', 'D\u00e9caler vers le haut d\u2019un cran', 0, -0.05),
-      nudgeBtn('\u2193', 'D\u00e9caler vers le bas d\u2019un cran', 0, 0.05), nudgeBtn('\u2192', 'D\u00e9caler \u00e0 droite d\u2019un cran', 0.05, 0)
+      nudgeBtn('\u2190', 'D\u00e9caler \u00e0 gauche d\u2019un cran', -1, 0), nudgeBtn('\u2191', 'D\u00e9caler vers le haut d\u2019un cran', 0, -1),
+      nudgeBtn('\u2193', 'D\u00e9caler vers le bas d\u2019un cran', 0, 1), nudgeBtn('\u2192', 'D\u00e9caler \u00e0 droite d\u2019un cran', 1, 0)
     ], 'net-nudges'));
 
     rows.push(row([

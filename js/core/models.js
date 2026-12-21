@@ -1,8 +1,8 @@
 /*
   js/core/models.js — Application « MonAppart »
-  Version : V040
-  Horodatage : 2026-12-21 11:25 (heure de Paris)
-  Résumé : V040 : position continue des équipements dans leur case (fx, fy ; schemaVersion 3, migration de side), aimantation sur murs / centre / tiers et alignement sur les autres équipements, micro-déplacements (flèches), cartouche seulement quand deux équipements se recouvrent, conversion exacte vers le plan d'une pièce. V036 : type « coude » (point de passage) pour l'électricité et l'eau (variantes eau froide / chaude / évacuation). V035 : couche Eau — types « raccordements » (arrivée générale, vanne, point d'eau, point d'évacuation) et « appareils » (8 variantes), réseaux eau froide / eau chaude / évacuation imposés par le type (`nets`), `nodeNets`, `layerNetworks`, `netLabel`, validation des liens d'eau. V032 : circuits (nœud.circuits ; tableau et boîte de dérivation multi-circuits), prises 2P+T / 2P (« classique » devient 2P) / sortie de câble. V031 : champ « side » (mur de la case), nodeVariant, layerLimits, nodeSides. V030 : modèle v2 (plan.layers : nœuds et liens des couches Électricité/Eau), migrate v1 → v2, cleanLayers, validation des couches, newNode/newLink ; V024 : cleanOpenings.
+  Version : V040a
+  Horodatage : 2026-12-21 12:41 (heure de Paris)
+  Résumé : V040a : micro-déplacement — cran fixe d'environ 6 px à l'écran (divisé par le zoom du navigateur), répétition en appui prolongé, plus de limite aux murs (le centre de l'équipement reste seulement dans sa case) ; la fenêtre flottante ne cache plus l'équipement sélectionné (le plan défile à chaque changement de position, pas seulement à la sélection). V040 : position continue des équipements dans leur case (fx, fy ; schemaVersion 3, migration de side), aimantation sur murs / centre / tiers et alignement sur les autres équipements, micro-déplacements (flèches), cartouche seulement quand deux équipements se recouvrent, conversion exacte vers le plan d'une pièce. V036 : type « coude » (point de passage) pour l'électricité et l'eau (variantes eau froide / chaude / évacuation). V035 : couche Eau — types « raccordements » (arrivée générale, vanne, point d'eau, point d'évacuation) et « appareils » (8 variantes), réseaux eau froide / eau chaude / évacuation imposés par le type (`nets`), `nodeNets`, `layerNetworks`, `netLabel`, validation des liens d'eau. V032 : circuits (nœud.circuits ; tableau et boîte de dérivation multi-circuits), prises 2P+T / 2P (« classique » devient 2P) / sortie de câble. V031 : champ « side » (mur de la case), nodeVariant, layerLimits, nodeSides. V030 : modèle v2 (plan.layers : nœuds et liens des couches Électricité/Eau), migrate v1 → v2, cleanLayers, validation des couches, newNode/newLink ; V024 : cleanOpenings.
 */
 (function () {
   'use strict';
@@ -121,7 +121,7 @@
   //  - nœud : { id: 'nod_…', type, variant, fx, fy, circuits, row, col, label, note } : un équipement placé dans la case (row, col).
   //    « circuits » : noms des circuits électriques auxquels il est rattaché ; [] = « Hors circuit ». Un équipement n'a qu'un circuit au plus,
   //    sauf les types « multi » (tableau, boîte de dérivation) qui peuvent en avoir plusieurs.
-  //    « fx », « fy » (V040) : position dans la case, de 0 (contre le mur gauche / haut) à 1 (contre le mur droit / bas) ; 0,5 / 0,5 = centre. Remplacent « side » (v2).
+  //    « fx », « fy » (V040) : position dans la case, de 0 (contre le mur gauche / haut) à 1 (contre le mur droit / bas) ; 0,5 / 0,5 = centre ; V040a : peut sortir de [0, 1] jusqu'au bord de la case. Remplacent « side » (v2).
   //    Aucun rattachement explicite à une pièce : la pièce se déduit de la position dans le logement.
   //    « variant » précise le type quand il en a (prise : 'classique' | 'cable') ; null sinon.
   //  - lien : { id: 'lnk_…', from, to, circuit } entre deux nœuds de la même couche ; circuit = circuit commun aux deux extrémités ('' = hors circuit).
@@ -224,9 +224,12 @@
 
   function sideOf(v) { return SIDES.indexOf(v) >= 0 ? v : null; }
 
-  // V040 : position dans la case, fractions de 0 à 1 (3 décimales) ; `def` si la valeur n'est pas un nombre.
-  function posOf(v, def) { return (typeof v === 'number' && isFinite(v)) ? Math.round(Math.min(1, Math.max(0, v)) * 1000) / 1000 : def; }
-  function posValid(v) { return typeof v === 'number' && isFinite(v) && v >= 0 && v <= 1; }
+  // V040 : position dans la case en fractions de la plage utile (0 = contre le mur gauche / haut, 1 = contre le mur droit / bas ; 3 décimales). V040a : bornée à
+  // [POS_MIN, POS_MAX] seulement ; l'interface garde le centre de l'équipement dans sa case (il peut donc dépasser la plage utile, jusqu'au bord de la case).
+  // `def` si la valeur n'est pas un nombre.
+  var POS_MIN = -1, POS_MAX = 2;
+  function posOf(v, def) { return (typeof v === 'number' && isFinite(v)) ? Math.round(Math.min(POS_MAX, Math.max(POS_MIN, v)) * 1000) / 1000 : def; }
+  function posValid(v) { return typeof v === 'number' && isFinite(v) && v >= POS_MIN && v <= POS_MAX; }
 
   // Position (fx, fy) équivalente à un ancien « side » (v2) : contre ce mur, au milieu de celui-ci ; sans mur = centre de la case.
   function sidePos(side) {
