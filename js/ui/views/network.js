@@ -1,8 +1,8 @@
 /*
   js/ui/views/network.js — Application « MonAppart »
-  Version : V040a
-  Horodatage : 2026-12-21 12:41 (heure de Paris)
-  Résumé : V040a : micro-déplacement — cran fixe d'environ 6 px à l'écran (divisé par le zoom du navigateur), répétition en appui prolongé, plus de limite aux murs (le centre de l'équipement reste seulement dans sa case) ; la fenêtre flottante ne cache plus l'équipement sélectionné (le plan défile à chaque changement de position, pas seulement à la sélection). V040 : position continue des équipements dans leur case (fx, fy ; schemaVersion 3, migration de side), aimantation sur murs / centre / tiers et alignement sur les autres équipements, micro-déplacements (flèches), cartouche seulement quand deux équipements se recouvrent, conversion exacte vers le plan d'une pièce. V039 : couches Électricité / Eau affichées dans le plan d'une pièce (lecture seule) — équipements, liens et noms posés sur la pièce à partir de leur case du logement (mêmes cartouches), liens vers une autre pièce tronqués au bord de la pièce. V038 : couches techniques — grille des cases visible pendant la modification (contours en pointillés, croix au centre), zones tactiles agrandies avec sélection de l'équipement le plus proche du doigt (un nouvel appui sur la sélection passe à l'équipement voisin), appui à vide neutralisé (plus de navigation « logement vers pièce » en mode de modification). V037 : navigation des couches techniques — fenêtres d'ajout et de modification flottantes (plan non redimensionné, à demi-largeur et à gauche en 2 volets), bouton « Ok » vert qui ferme la fenêtre sans quitter le mode (seul « Modifier » le quitte), bouton « + » pour rouvrir la fenêtre d'ajout, plan défilé juste assez pour ne pas masquer l'équipement sélectionné. V036 : coude : petit point plein dessiné à son propre ancrage (hors cartouche), zone tactile et anneaux réduits, sans position dans les libellés. V035 : couche Eau — symboles (raccordements, appareils), liaison par réseau (rouge = eau chaude, tirets-points = évacuation), liste déroulante groupée, plus de champ Circuit pour l'eau, confirmation si un changement d'équipement supprime des liens. V034 : position en clair selon la pièce (describe avec la couche). V033 : tous les équipements d'une même case dans un seul cartouche (disposés selon leur mur), menu « Liens » pour supprimer un lien, équipements déjà reliés repérés en mode Relier, bouton « Retour » partout (plus de « Terminer »). V032 : panneau compact (liste déroulante des équipements, aide ⓘ, champ Circuit avec liste des circuits existants, alertes et choix de circuit à la liaison), prises 2P+T / 2P / sortie de câble, équipements d'un même cartouche plus espacés. V031 : création — calque SVG des éléments et liens d'une couche technique sur le plan du logement.
+  Version : V041
+  Horodatage : 2026-12-21 22:59 (heure de Paris)
+  Résumé : V041 : positions indépendantes de l'échelle (cause du mauvais report vers les pièces et des alignements impossibles) — `fx`, `fy` = fraction de la case entière, sans marge en pixels ; `schemaVersion` 4 (migration de la plage utile vers la case entière) ; micro-déplacement continu d'une case à l'autre ; aimantation sur les murs, le centre et les tiers de la case. V040a : micro-déplacement — cran fixe d'environ 6 px à l'écran (divisé par le zoom du navigateur), répétition en appui prolongé, plus de limite aux murs (le centre de l'équipement reste seulement dans sa case) ; la fenêtre flottante ne cache plus l'équipement sélectionné (le plan défile à chaque changement de position, pas seulement à la sélection). V040 : position continue des équipements dans leur case (fx, fy ; schemaVersion 3, migration de side), aimantation sur murs / centre / tiers et alignement sur les autres équipements, micro-déplacements (flèches), cartouche seulement quand deux équipements se recouvrent, conversion exacte vers le plan d'une pièce. V039 : couches Électricité / Eau affichées dans le plan d'une pièce (lecture seule) — équipements, liens et noms posés sur la pièce à partir de leur case du logement (mêmes cartouches), liens vers une autre pièce tronqués au bord de la pièce. V038 : couches techniques — grille des cases visible pendant la modification (contours en pointillés, croix au centre), zones tactiles agrandies avec sélection de l'équipement le plus proche du doigt (un nouvel appui sur la sélection passe à l'équipement voisin), appui à vide neutralisé (plus de navigation « logement vers pièce » en mode de modification). V037 : navigation des couches techniques — fenêtres d'ajout et de modification flottantes (plan non redimensionné, à demi-largeur et à gauche en 2 volets), bouton « Ok » vert qui ferme la fenêtre sans quitter le mode (seul « Modifier » le quitte), bouton « + » pour rouvrir la fenêtre d'ajout, plan défilé juste assez pour ne pas masquer l'équipement sélectionné. V036 : coude : petit point plein dessiné à son propre ancrage (hors cartouche), zone tactile et anneaux réduits, sans position dans les libellés. V035 : couche Eau — symboles (raccordements, appareils), liaison par réseau (rouge = eau chaude, tirets-points = évacuation), liste déroulante groupée, plus de champ Circuit pour l'eau, confirmation si un changement d'équipement supprime des liens. V034 : position en clair selon la pièce (describe avec la couche). V033 : tous les équipements d'une même case dans un seul cartouche (disposés selon leur mur), menu « Liens » pour supprimer un lien, équipements déjà reliés repérés en mode Relier, bouton « Retour » partout (plus de « Terminer »). V032 : panneau compact (liste déroulante des équipements, aide ⓘ, champ Circuit avec liste des circuits existants, alertes et choix de circuit à la liaison), prises 2P+T / 2P / sortie de câble, équipements d'un même cartouche plus espacés. V031 : création — calque SVG des éléments et liens d'une couche technique sur le plan du logement.
 */
 (function () {
   'use strict';
@@ -11,7 +11,6 @@
   var el = R.ui.dom.el;
   var NS = 'http://www.w3.org/2000/svg';
   var SYM = 9;          // rayon d'un symbole (px)
-  var INSET = 13;       // retrait du centre d'un symbole contre un mur (px) : le symbole touche le mur sans le recouvrir
   var HITR = 22;        // V038 : rayon de la zone tactile d'un équipement (px) : 44 px de diamètre, réduit si la case est petite (voir `reach`)
   var HITR_COUDE = 14;  // V038 : rayon de la zone tactile d'un coude (px)
   var STEP = 34;        // écart entre équipements d'un même emplacement (px) ; MIN_STEP quand la place manque
@@ -53,13 +52,11 @@
     return starts.length - 1;
   }
 
-  // V040 : plage utile d'une case : on garde INSET contre chaque mur (le symbole touche le mur sans le recouvrir).
-  function usable(m, row, col) {
-    var w = m.w[col], h = m.h[row], px = Math.min(INSET, w / 2), py = Math.min(INSET, h / 2);
-    return { x0: m.x[col] + px, sx: w - 2 * px, y0: m.y[row] + py, sy: h - 2 * py };
-  }
+  // V041 : une case entière sert de repère (fx, fy = 0 sur le mur gauche / haut, 1 sur le mur droit / bas) : aucune marge en pixels, donc les positions
+  // ne dépendent pas de l'échelle d'affichage (plan du logement, plan en taille réelle, plan d'une pièce).
+  function usable(m, row, col) { return { x0: m.x[col], sx: m.w[col], y0: m.y[row], sy: m.h[row] }; }
 
-  // Fraction (0 à 1) d'une coordonnée `v` dans la plage [lo, lo + span] : aimantation d'abord sur les murs, le centre (et les tiers si la case est assez
+  // Fraction (0 à 1) d'une coordonnée `v` dans la case [lo, lo + span] : aimantation d'abord sur les murs, le centre (et les tiers si la case est assez
   // grande), puis sur la coordonnée d'un autre équipement (`refs`, alignement) ; sinon la fraction exacte.
   function snapFrac(v, lo, span, refs) {
     if (!(span > 0)) { return 0.5; }
@@ -83,7 +80,7 @@
     return { row: row, col: col, fx: snapFrac(px, u.x0, u.sx, refs && refs.xs), fy: snapFrac(py, u.y0, u.sy, refs && refs.ys) };
   }
 
-  // Point d'ancrage dans la case (row, col) pour la position (fx, fy) : 0 = contre le mur gauche / haut, 1 = contre le mur droit / bas, 0,5 = milieu.
+  // Point d'ancrage dans la case (row, col) pour la position (fx, fy) : 0 = sur le mur gauche / haut, 1 = sur le mur droit / bas, 0,5 = milieu.
   function anchor(m, row, col, fx, fy) {
     var u = usable(m, row, col);
     return { x: u.x0 + (typeof fx === 'number' ? fx : 0.5) * u.sx, y: u.y0 + (typeof fy === 'number' ? fy : 0.5) * u.sy };
@@ -320,15 +317,17 @@
     });
 
     var lastM = null;
-    // V040a : micro-déplacement de l'équipement `id` de (dxPx, dyPx) pixels : aucune limite aux murs, seul le centre doit rester dans la case.
+    // V040a / V041 : micro-déplacement de l'équipement `id` de (dxPx, dyPx) pixels : sans limite aux murs ; au-delà d'un mur, l'équipement passe dans la case
+    // voisine (la position reste continue sur tout le plan).
     cfg.nudge = function (id, dxPx, dyPx) {
       var N = R.features.network, node = N.find(cfg.layerId, id), m = lastM;
       if (!node || !m || node.row >= m.L || node.col >= m.C) { return { ok: true, unchanged: true }; }
       var u = usable(m, node.row, node.col);
       if (!(u.sx > 0) || !(u.sy > 0)) { return { ok: true, unchanged: true }; }
-      var px = (m.w[node.col] - u.sx) / 2 / u.sx, py = (m.h[node.row] - u.sy) / 2 / u.sy;
-      var fx = Math.min(1 + px, Math.max(-px, node.fx + dxPx / u.sx)), fy = Math.min(1 + py, Math.max(-py, node.fy + dyPx / u.sy));
-      return N.move(cfg.layerId, id, node.row, node.col, fx, fy);
+      var fx = node.fx + dxPx / u.sx, fy = node.fy + dyPx / u.sy, col = node.col, row = node.row;
+      if (fx > 1 && col + 1 < m.C) { col += 1; fx -= 1; } else if (fx < 0 && col > 0) { col -= 1; fx += 1; }
+      if (fy > 1 && row + 1 < m.L) { row += 1; fy -= 1; } else if (fy < 0 && row > 0) { row -= 1; fy += 1; }
+      return N.move(cfg.layerId, id, row, col, Math.min(1, Math.max(0, fx)), Math.min(1, Math.max(0, fy)));
     };
 
     function render() {

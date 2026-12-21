@@ -1,8 +1,8 @@
 /*
   js/core/models.js — Application « MonAppart »
-  Version : V040a
-  Horodatage : 2026-12-21 12:41 (heure de Paris)
-  Résumé : V040a : micro-déplacement — cran fixe d'environ 6 px à l'écran (divisé par le zoom du navigateur), répétition en appui prolongé, plus de limite aux murs (le centre de l'équipement reste seulement dans sa case) ; la fenêtre flottante ne cache plus l'équipement sélectionné (le plan défile à chaque changement de position, pas seulement à la sélection). V040 : position continue des équipements dans leur case (fx, fy ; schemaVersion 3, migration de side), aimantation sur murs / centre / tiers et alignement sur les autres équipements, micro-déplacements (flèches), cartouche seulement quand deux équipements se recouvrent, conversion exacte vers le plan d'une pièce. V036 : type « coude » (point de passage) pour l'électricité et l'eau (variantes eau froide / chaude / évacuation). V035 : couche Eau — types « raccordements » (arrivée générale, vanne, point d'eau, point d'évacuation) et « appareils » (8 variantes), réseaux eau froide / eau chaude / évacuation imposés par le type (`nets`), `nodeNets`, `layerNetworks`, `netLabel`, validation des liens d'eau. V032 : circuits (nœud.circuits ; tableau et boîte de dérivation multi-circuits), prises 2P+T / 2P (« classique » devient 2P) / sortie de câble. V031 : champ « side » (mur de la case), nodeVariant, layerLimits, nodeSides. V030 : modèle v2 (plan.layers : nœuds et liens des couches Électricité/Eau), migrate v1 → v2, cleanLayers, validation des couches, newNode/newLink ; V024 : cleanOpenings.
+  Version : V041
+  Horodatage : 2026-12-21 22:59 (heure de Paris)
+  Résumé : V041 : positions indépendantes de l'échelle (cause du mauvais report vers les pièces et des alignements impossibles) — `fx`, `fy` = fraction de la case entière, sans marge en pixels ; `schemaVersion` 4 (migration de la plage utile vers la case entière) ; micro-déplacement continu d'une case à l'autre ; aimantation sur les murs, le centre et les tiers de la case. V040a : micro-déplacement — cran fixe d'environ 6 px à l'écran (divisé par le zoom du navigateur), répétition en appui prolongé, plus de limite aux murs (le centre de l'équipement reste seulement dans sa case) ; la fenêtre flottante ne cache plus l'équipement sélectionné (le plan défile à chaque changement de position, pas seulement à la sélection). V040 : position continue des équipements dans leur case (fx, fy ; schemaVersion 3, migration de side), aimantation sur murs / centre / tiers et alignement sur les autres équipements, micro-déplacements (flèches), cartouche seulement quand deux équipements se recouvrent, conversion exacte vers le plan d'une pièce. V036 : type « coude » (point de passage) pour l'électricité et l'eau (variantes eau froide / chaude / évacuation). V035 : couche Eau — types « raccordements » (arrivée générale, vanne, point d'eau, point d'évacuation) et « appareils » (8 variantes), réseaux eau froide / eau chaude / évacuation imposés par le type (`nets`), `nodeNets`, `layerNetworks`, `netLabel`, validation des liens d'eau. V032 : circuits (nœud.circuits ; tableau et boîte de dérivation multi-circuits), prises 2P+T / 2P (« classique » devient 2P) / sortie de câble. V031 : champ « side » (mur de la case), nodeVariant, layerLimits, nodeSides. V030 : modèle v2 (plan.layers : nœuds et liens des couches Électricité/Eau), migrate v1 → v2, cleanLayers, validation des couches, newNode/newLink ; V024 : cleanOpenings.
 */
 (function () {
   'use strict';
@@ -224,15 +224,24 @@
 
   function sideOf(v) { return SIDES.indexOf(v) >= 0 ? v : null; }
 
-  // V040 : position dans la case en fractions de la plage utile (0 = contre le mur gauche / haut, 1 = contre le mur droit / bas ; 3 décimales). V040a : bornée à
-  // [POS_MIN, POS_MAX] seulement ; l'interface garde le centre de l'équipement dans sa case (il peut donc dépasser la plage utile, jusqu'au bord de la case).
-  // `def` si la valeur n'est pas un nombre.
-  var POS_MIN = -1, POS_MAX = 2;
-  function posOf(v, def) { return (typeof v === 'number' && isFinite(v)) ? Math.round(Math.min(POS_MAX, Math.max(POS_MIN, v)) * 1000) / 1000 : def; }
-  function posValid(v) { return typeof v === 'number' && isFinite(v) && v >= POS_MIN && v <= POS_MAX; }
+  // V041 : position dans la case en fraction de la CASE ENTIÈRE, indépendante de l'échelle d'affichage : fx = 0 sur le mur gauche, 1 sur le mur droit,
+  // 0,5 au milieu (idem fy avec haut / bas). Le centre de l'équipement reste dans sa case (0 à 1) ; le symbole, lui, peut dépasser. 3 décimales ;
+  // `def` si la valeur n'est pas un nombre. (V040 : fraction d'une plage utile réduite d'une marge de 13 px ; migrée en version 4.)
+  function posOf(v, def) { return (typeof v === 'number' && isFinite(v)) ? Math.round(Math.min(1, Math.max(0, v)) * 1000) / 1000 : def; }
+  function posValid(v) { return typeof v === 'number' && isFinite(v) && v >= 0 && v <= 1; }
 
-  // Position (fx, fy) équivalente à un ancien « side » (v2) : contre ce mur, au milieu de celui-ci ; sans mur = centre de la case.
+  // Position (fx, fy) équivalente à un ancien « side » (v2) : près de ce mur, au milieu de celui-ci ; sans mur = centre de la case.
+  var WALL_MARGIN = 0.15;
   function sidePos(side) {
+    if (side === 'n') { return { fx: 0.5, fy: WALL_MARGIN }; }
+    if (side === 's') { return { fx: 0.5, fy: 1 - WALL_MARGIN }; }
+    if (side === 'w') { return { fx: WALL_MARGIN, fy: 0.5 }; }
+    if (side === 'e') { return { fx: 1 - WALL_MARGIN, fy: 0.5 }; }
+    return { fx: 0.5, fy: 0.5 };
+  }
+
+  // Étape v2 → v3 : position dans la plage utile de la case (sémantique de la version 3), converties ensuite en version 4 par l'étape 3.
+  function sidePosV3(side) {
     if (side === 'n') { return { fx: 0.5, fy: 0 }; }
     if (side === 's') { return { fx: 0.5, fy: 1 }; }
     if (side === 'w') { return { fx: 0, fy: 0.5 }; }
@@ -240,8 +249,8 @@
     return { fx: 0.5, fy: 0.5 };
   }
 
-  // Mur de la case le plus proche de la position (fx, fy), s'il est à moins de WALL_NEAR (de la plage utile) ; sinon null (dans la case, loin des murs).
-  var WALL_NEAR = 0.15;
+  // Mur de la case le plus proche de la position (fx, fy), s'il est à moins de WALL_NEAR (de la case) ; sinon null (dans la case, loin des murs).
+  var WALL_NEAR = 0.2;
   function posSide(fx, fy) {
     var d = [['w', fx], ['e', 1 - fx], ['n', fy], ['s', 1 - fy]];
     d.sort(function (a, b) { return a[1] - b[1]; });
@@ -426,9 +435,38 @@
           Object.keys(l).forEach(function (k) { c[k] = l[k]; });
           c.nodes = l.nodes.map(function (n) {
             if (!n || typeof n !== 'object') { return n; }
-            var q = {}, sp = sidePos(n.side);
+            var q = {}, sp = sidePosV3(n.side);
             Object.keys(n).forEach(function (k) { if (k !== 'side') { q[k] = n[k]; } });
             q.fx = sp.fx; q.fy = sp.fy;
+            return q;
+          });
+          ls[id] = c;
+        });
+        p.layers = ls;
+        o.plan = p;
+      }
+      return o;
+    },
+    // v3 → v4 (V041) : la position n'est plus une fraction d'une plage utile réduite d'une marge de 13 px (dépendante de l'échelle) mais de la case entière.
+    // Conversion approchée (la taille d'affichage d'alors n'est pas connue) : plage utile ≈ 70 % de la case, centrée. Données d'origine inchangées.
+    3: function (d) {
+      var o = {};
+      Object.keys(d).forEach(function (k) { o[k] = d[k]; });
+      var plan = d.plan;
+      function conv(v) { return posOf(WALL_MARGIN + (1 - 2 * WALL_MARGIN) * (typeof v === 'number' && isFinite(v) ? v : 0.5), 0.5); }
+      if (plan && typeof plan === 'object' && plan.layers && typeof plan.layers === 'object') {
+        var p = {}, ls = {};
+        Object.keys(plan).forEach(function (k) { p[k] = plan[k]; });
+        Object.keys(plan.layers).forEach(function (id) {
+          var l = plan.layers[id];
+          if (!l || typeof l !== 'object' || !Array.isArray(l.nodes)) { ls[id] = l; return; }
+          var c = {};
+          Object.keys(l).forEach(function (k) { c[k] = l[k]; });
+          c.nodes = l.nodes.map(function (n) {
+            if (!n || typeof n !== 'object') { return n; }
+            var q = {};
+            Object.keys(n).forEach(function (k) { q[k] = n[k]; });
+            q.fx = conv(n.fx); q.fy = conv(n.fy);
             return q;
           });
           ls[id] = c;
