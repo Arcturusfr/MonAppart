@@ -1,8 +1,8 @@
 /*
   js/core/models.js — Application « MonAppart »
-  Version : V041
-  Horodatage : 2026-12-21 22:59 (heure de Paris)
-  Résumé : V041 : positions indépendantes de l'échelle (cause du mauvais report vers les pièces et des alignements impossibles) — `fx`, `fy` = fraction de la case entière, sans marge en pixels ; `schemaVersion` 4 (migration de la plage utile vers la case entière) ; micro-déplacement continu d'une case à l'autre ; aimantation sur les murs, le centre et les tiers de la case. V040a : micro-déplacement — cran fixe d'environ 6 px à l'écran (divisé par le zoom du navigateur), répétition en appui prolongé, plus de limite aux murs (le centre de l'équipement reste seulement dans sa case) ; la fenêtre flottante ne cache plus l'équipement sélectionné (le plan défile à chaque changement de position, pas seulement à la sélection). V040 : position continue des équipements dans leur case (fx, fy ; schemaVersion 3, migration de side), aimantation sur murs / centre / tiers et alignement sur les autres équipements, micro-déplacements (flèches), cartouche seulement quand deux équipements se recouvrent, conversion exacte vers le plan d'une pièce. V036 : type « coude » (point de passage) pour l'électricité et l'eau (variantes eau froide / chaude / évacuation). V035 : couche Eau — types « raccordements » (arrivée générale, vanne, point d'eau, point d'évacuation) et « appareils » (8 variantes), réseaux eau froide / eau chaude / évacuation imposés par le type (`nets`), `nodeNets`, `layerNetworks`, `netLabel`, validation des liens d'eau. V032 : circuits (nœud.circuits ; tableau et boîte de dérivation multi-circuits), prises 2P+T / 2P (« classique » devient 2P) / sortie de câble. V031 : champ « side » (mur de la case), nodeVariant, layerLimits, nodeSides. V030 : modèle v2 (plan.layers : nœuds et liens des couches Électricité/Eau), migrate v1 → v2, cleanLayers, validation des couches, newNode/newLink ; V024 : cleanOpenings.
+  Version : V042
+  Horodatage : 2026-12-22 23:57 (heure de Paris)
+  Résumé : V042 : les couches techniques deviennent un dessin libre posé sur le plan (plus de rattachement aux cases) — position `x`, `y` en pas de 1/20 de case (entiers, `schemaVersion` 5, migration de `row`/`col`/`fx`/`fy`), alignement exact, plus de cartouche, plan d'une pièce = même dessin à une autre échelle ; pavé de flèches en croix ; confirmation avant de supprimer un équipement. V041 : positions indépendantes de l'échelle (cause du mauvais report vers les pièces et des alignements impossibles) — `fx`, `fy` = fraction de la case entière, sans marge en pixels ; `schemaVersion` 4 (migration de la plage utile vers la case entière) ; micro-déplacement continu d'une case à l'autre ; aimantation sur les murs, le centre et les tiers de la case. V040a : micro-déplacement — cran fixe d'environ 6 px à l'écran (divisé par le zoom du navigateur), répétition en appui prolongé, plus de limite aux murs (le centre de l'équipement reste seulement dans sa case) ; la fenêtre flottante ne cache plus l'équipement sélectionné (le plan défile à chaque changement de position, pas seulement à la sélection). V040 : position continue des équipements dans leur case (fx, fy ; schemaVersion 3, migration de side), aimantation sur murs / centre / tiers et alignement sur les autres équipements, micro-déplacements (flèches), cartouche seulement quand deux équipements se recouvrent, conversion exacte vers le plan d'une pièce. V036 : type « coude » (point de passage) pour l'électricité et l'eau (variantes eau froide / chaude / évacuation). V035 : couche Eau — types « raccordements » (arrivée générale, vanne, point d'eau, point d'évacuation) et « appareils » (8 variantes), réseaux eau froide / eau chaude / évacuation imposés par le type (`nets`), `nodeNets`, `layerNetworks`, `netLabel`, validation des liens d'eau. V032 : circuits (nœud.circuits ; tableau et boîte de dérivation multi-circuits), prises 2P+T / 2P (« classique » devient 2P) / sortie de câble. V031 : champ « side » (mur de la case), nodeVariant, layerLimits, nodeSides. V030 : modèle v2 (plan.layers : nœuds et liens des couches Électricité/Eau), migrate v1 → v2, cleanLayers, validation des couches, newNode/newLink ; V024 : cleanOpenings.
 */
 (function () {
   'use strict';
@@ -118,7 +118,7 @@
 
   // ---------- Couches techniques (schemaVersion 2 ; position continue depuis la version 3) ----------
   // plan.layers.<couche> = { nodes: [], links: [] }, posés sur la même grille (cols/rows) que les pièces.
-  //  - nœud : { id: 'nod_…', type, variant, fx, fy, circuits, row, col, label, note } : un équipement placé dans la case (row, col).
+  //  - nœud : { id: 'nod_…', type, variant, x, y, circuits, label, note } : un équipement posé sur le plan en (x, y), en pas de 1/20 de case (V042).
   //    « circuits » : noms des circuits électriques auxquels il est rattaché ; [] = « Hors circuit ». Un équipement n'a qu'un circuit au plus,
   //    sauf les types « multi » (tableau, boîte de dérivation) qui peuvent en avoir plusieurs.
   //    « fx », « fy » (V040) : position dans la case, de 0 (contre le mur gauche / haut) à 1 (contre le mur droit / bas) ; 0,5 / 0,5 = centre ; V040a : peut sortir de [0, 1] jusqu'au bord de la case. Remplacent « side » (v2).
@@ -230,6 +230,13 @@
   function posOf(v, def) { return (typeof v === 'number' && isFinite(v)) ? Math.round(Math.min(1, Math.max(0, v)) * 1000) / 1000 : def; }
   function posValid(v) { return typeof v === 'number' && isFinite(v) && v >= 0 && v <= 1; }
 
+  // V042 : position d'un équipement sur le plan du logement : x, y entiers en PAS de 1/20 de case, comptés depuis le coin haut gauche du plan (x = 20 : bord droit de
+  // la première colonne). Aucun rattachement aux cases : deux équipements sont alignés si leur x (ou leur y) est identique. La case se déduit de la position.
+  var POS_STEPS = 20;
+  var POS_MAX_X = (LAYER_MAX_COL + 1) * POS_STEPS, POS_MAX_Y = (LAYER_MAX_ROW + 1) * POS_STEPS;
+  function stepOf(v, max, def) { return (typeof v === 'number' && isFinite(v)) ? Math.min(max, Math.max(0, Math.round(v))) : def; }
+  function stepValid(v, max) { return typeof v === 'number' && isFinite(v) && Math.floor(v) === v && v >= 0 && v <= max; }
+
   // Position (fx, fy) équivalente à un ancien « side » (v2) : près de ce mur, au milieu de celui-ci ; sans mur = centre de la case.
   var WALL_MARGIN = 0.15;
   function sidePos(side) {
@@ -319,16 +326,13 @@
     var f = fields || {};
     var t = findNodeType(layerId, f.type);
     if (!t) { return null; }
-    var sp = sidePos(f.fx === undefined && f.fy === undefined ? f.side : null);      // V040 : « side » accepté à la création (ancien format)
     return {
       id: R.ids.generate('nod'),
       type: t.id,
       variant: pickVariant(t, f.variant),
-      fx: posOf(f.fx, sp.fx),
-      fy: posOf(f.fy, sp.fy),
+      x: stepOf(f.x, POS_MAX_X, POS_STEPS / 2),
+      y: stepOf(f.y, POS_MAX_Y, POS_STEPS / 2),
       circuits: cleanCircuits(t, f.circuits !== undefined ? f.circuits : (f.circuit ? [f.circuit] : [])),
-      row: f.row,
-      col: f.col,
       label: shortText(f.label, 60),
       note: shortText(f.note, 500)
     };
@@ -346,14 +350,16 @@
     list.forEach(function (n) {
       if (out.length >= NODES_MAX || !n || typeof n !== 'object') { return; }
       var t = findNodeType(layerId, n.type);
-      var row = intIn(n.row, 0, LAYER_MAX_ROW);
-      var col = intIn(n.col, 0, LAYER_MAX_COL);
-      if (!t || row === null || col === null) { return; }
+      var x = stepOf(n.x, POS_MAX_X, null), y = stepOf(n.y, POS_MAX_Y, null);
+      if (x === null || y === null) {       // ancien format (case + position dans la case) lu tel quel
+        var row = intIn(n.row, 0, LAYER_MAX_ROW), col = intIn(n.col, 0, LAYER_MAX_COL);
+        if (row !== null && col !== null) { x = Math.round((col + posOf(n.fx, 0.5)) * POS_STEPS); y = Math.round((row + posOf(n.fy, 0.5)) * POS_STEPS); }
+      }
+      if (!t || x === null || y === null) { return; }
       var id = (typeof n.id === 'string' && n.id && !ids[n.id]) ? n.id : R.ids.generate('nod');
       ids[id] = true;
-      var sp = sidePos(n.fx === undefined && n.fy === undefined ? n.side : null);
       out.push({
-        id: id, type: t.id, variant: pickVariant(t, n.variant), fx: posOf(n.fx, sp.fx), fy: posOf(n.fy, sp.fy), circuits: cleanCircuits(t, n.circuits), row: row, col: col,
+        id: id, type: t.id, variant: pickVariant(t, n.variant), x: x, y: y, circuits: cleanCircuits(t, n.circuits),
         label: shortText(n.label, 60), note: shortText(n.note, 500)
       });
     });
@@ -475,6 +481,34 @@
         o.plan = p;
       }
       return o;
+    },
+    // v4 → v5 (V042) : plus de rattachement aux cases : position x, y en pas de 1/20 de case sur tout le plan. x = (col + fx) × 20, y = (row + fy) × 20. Données d'origine inchangées.
+    4: function (d) {
+      var o = {};
+      Object.keys(d).forEach(function (k) { o[k] = d[k]; });
+      var plan = d.plan;
+      if (plan && typeof plan === 'object' && plan.layers && typeof plan.layers === 'object') {
+        var p = {}, ls = {};
+        Object.keys(plan).forEach(function (k) { p[k] = plan[k]; });
+        Object.keys(plan.layers).forEach(function (id) {
+          var l = plan.layers[id];
+          if (!l || typeof l !== 'object' || !Array.isArray(l.nodes)) { ls[id] = l; return; }
+          var c = {};
+          Object.keys(l).forEach(function (k) { c[k] = l[k]; });
+          c.nodes = l.nodes.map(function (n) {
+            if (!n || typeof n !== 'object') { return n; }
+            var q = {}, col = intIn(n.col, 0, LAYER_MAX_COL), row = intIn(n.row, 0, LAYER_MAX_ROW);
+            Object.keys(n).forEach(function (k) { if (k !== 'row' && k !== 'col' && k !== 'fx' && k !== 'fy') { q[k] = n[k]; } });
+            q.x = stepOf((col === null ? 0 : col + posOf(n.fx, 0.5)) * POS_STEPS, POS_MAX_X, POS_STEPS / 2);
+            q.y = stepOf((row === null ? 0 : row + posOf(n.fy, 0.5)) * POS_STEPS, POS_MAX_Y, POS_STEPS / 2);
+            return q;
+          });
+          ls[id] = c;
+        });
+        p.layers = ls;
+        o.plan = p;
+      }
+      return o;
     }
   };
 
@@ -529,7 +563,6 @@
         var t = findNodeType(layerId, n.type);
         if (!t) { errors.push('Type d\u2019\u00e9l\u00e9ment inconnu : ' + n.id + '.'); }
         else if (!variantOk(t, n.variant)) { errors.push('Variante invalide pour l\u2019\u00e9l\u00e9ment ' + n.id + '.'); }
-        if (!posValid(n.fx) || !posValid(n.fy)) { errors.push('Position dans la case invalide pour l\u2019\u00e9l\u00e9ment ' + n.id + '.'); }
         if (n.circuits !== undefined) {
           if (!Array.isArray(n.circuits) || n.circuits.some(function (c) { return typeof c !== 'string' || !c.trim(); })) {
             errors.push('Circuits invalides pour l\u2019\u00e9l\u00e9ment ' + n.id + '.');
@@ -537,7 +570,7 @@
             errors.push('Trop de circuits pour l\u2019\u00e9l\u00e9ment ' + n.id + '.');
           }
         }
-        if (intIn(n.row, 0, LAYER_MAX_ROW) === null || intIn(n.col, 0, LAYER_MAX_COL) === null) {
+        if (!stepValid(n.x, POS_MAX_X) || !stepValid(n.y, POS_MAX_Y)) {
           errors.push('Position invalide pour l\u2019\u00e9l\u00e9ment ' + n.id + '.');
         }
       });
@@ -637,6 +670,7 @@
     sidePos: sidePos,
     posSide: posSide,
     posOf: posOf,
+    posSteps: POS_STEPS,
     layerLimits: { nodes: NODES_MAX, links: LINKS_MAX },
     newNode: newNode,
     newLink: newLink,

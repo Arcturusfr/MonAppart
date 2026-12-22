@@ -1,8 +1,8 @@
 /*
   js/ui/views/network.js — Application « MonAppart »
-  Version : V041
-  Horodatage : 2026-12-21 22:59 (heure de Paris)
-  Résumé : V041 : positions indépendantes de l'échelle (cause du mauvais report vers les pièces et des alignements impossibles) — `fx`, `fy` = fraction de la case entière, sans marge en pixels ; `schemaVersion` 4 (migration de la plage utile vers la case entière) ; micro-déplacement continu d'une case à l'autre ; aimantation sur les murs, le centre et les tiers de la case. V040a : micro-déplacement — cran fixe d'environ 6 px à l'écran (divisé par le zoom du navigateur), répétition en appui prolongé, plus de limite aux murs (le centre de l'équipement reste seulement dans sa case) ; la fenêtre flottante ne cache plus l'équipement sélectionné (le plan défile à chaque changement de position, pas seulement à la sélection). V040 : position continue des équipements dans leur case (fx, fy ; schemaVersion 3, migration de side), aimantation sur murs / centre / tiers et alignement sur les autres équipements, micro-déplacements (flèches), cartouche seulement quand deux équipements se recouvrent, conversion exacte vers le plan d'une pièce. V039 : couches Électricité / Eau affichées dans le plan d'une pièce (lecture seule) — équipements, liens et noms posés sur la pièce à partir de leur case du logement (mêmes cartouches), liens vers une autre pièce tronqués au bord de la pièce. V038 : couches techniques — grille des cases visible pendant la modification (contours en pointillés, croix au centre), zones tactiles agrandies avec sélection de l'équipement le plus proche du doigt (un nouvel appui sur la sélection passe à l'équipement voisin), appui à vide neutralisé (plus de navigation « logement vers pièce » en mode de modification). V037 : navigation des couches techniques — fenêtres d'ajout et de modification flottantes (plan non redimensionné, à demi-largeur et à gauche en 2 volets), bouton « Ok » vert qui ferme la fenêtre sans quitter le mode (seul « Modifier » le quitte), bouton « + » pour rouvrir la fenêtre d'ajout, plan défilé juste assez pour ne pas masquer l'équipement sélectionné. V036 : coude : petit point plein dessiné à son propre ancrage (hors cartouche), zone tactile et anneaux réduits, sans position dans les libellés. V035 : couche Eau — symboles (raccordements, appareils), liaison par réseau (rouge = eau chaude, tirets-points = évacuation), liste déroulante groupée, plus de champ Circuit pour l'eau, confirmation si un changement d'équipement supprime des liens. V034 : position en clair selon la pièce (describe avec la couche). V033 : tous les équipements d'une même case dans un seul cartouche (disposés selon leur mur), menu « Liens » pour supprimer un lien, équipements déjà reliés repérés en mode Relier, bouton « Retour » partout (plus de « Terminer »). V032 : panneau compact (liste déroulante des équipements, aide ⓘ, champ Circuit avec liste des circuits existants, alertes et choix de circuit à la liaison), prises 2P+T / 2P / sortie de câble, équipements d'un même cartouche plus espacés. V031 : création — calque SVG des éléments et liens d'une couche technique sur le plan du logement.
+  Version : V042
+  Horodatage : 2026-12-22 23:57 (heure de Paris)
+  Résumé : V042 : les couches techniques deviennent un dessin libre posé sur le plan (plus de rattachement aux cases) — position `x`, `y` en pas de 1/20 de case (entiers, `schemaVersion` 5, migration de `row`/`col`/`fx`/`fy`), alignement exact, plus de cartouche, plan d'une pièce = même dessin à une autre échelle ; pavé de flèches en croix ; confirmation avant de supprimer un équipement. V041 : positions indépendantes de l'échelle (cause du mauvais report vers les pièces et des alignements impossibles) — `fx`, `fy` = fraction de la case entière, sans marge en pixels ; `schemaVersion` 4 (migration de la plage utile vers la case entière) ; micro-déplacement continu d'une case à l'autre ; aimantation sur les murs, le centre et les tiers de la case. V040a : micro-déplacement — cran fixe d'environ 6 px à l'écran (divisé par le zoom du navigateur), répétition en appui prolongé, plus de limite aux murs (le centre de l'équipement reste seulement dans sa case) ; la fenêtre flottante ne cache plus l'équipement sélectionné (le plan défile à chaque changement de position, pas seulement à la sélection). V040 : position continue des équipements dans leur case (fx, fy ; schemaVersion 3, migration de side), aimantation sur murs / centre / tiers et alignement sur les autres équipements, micro-déplacements (flèches), cartouche seulement quand deux équipements se recouvrent, conversion exacte vers le plan d'une pièce. V039 : couches Électricité / Eau affichées dans le plan d'une pièce (lecture seule) — équipements, liens et noms posés sur la pièce à partir de leur case du logement (mêmes cartouches), liens vers une autre pièce tronqués au bord de la pièce. V038 : couches techniques — grille des cases visible pendant la modification (contours en pointillés, croix au centre), zones tactiles agrandies avec sélection de l'équipement le plus proche du doigt (un nouvel appui sur la sélection passe à l'équipement voisin), appui à vide neutralisé (plus de navigation « logement vers pièce » en mode de modification). V037 : navigation des couches techniques — fenêtres d'ajout et de modification flottantes (plan non redimensionné, à demi-largeur et à gauche en 2 volets), bouton « Ok » vert qui ferme la fenêtre sans quitter le mode (seul « Modifier » le quitte), bouton « + » pour rouvrir la fenêtre d'ajout, plan défilé juste assez pour ne pas masquer l'équipement sélectionné. V036 : coude : petit point plein dessiné à son propre ancrage (hors cartouche), zone tactile et anneaux réduits, sans position dans les libellés. V035 : couche Eau — symboles (raccordements, appareils), liaison par réseau (rouge = eau chaude, tirets-points = évacuation), liste déroulante groupée, plus de champ Circuit pour l'eau, confirmation si un changement d'équipement supprime des liens. V034 : position en clair selon la pièce (describe avec la couche). V033 : tous les équipements d'une même case dans un seul cartouche (disposés selon leur mur), menu « Liens » pour supprimer un lien, équipements déjà reliés repérés en mode Relier, bouton « Retour » partout (plus de « Terminer »). V032 : panneau compact (liste déroulante des équipements, aide ⓘ, champ Circuit avec liste des circuits existants, alertes et choix de circuit à la liaison), prises 2P+T / 2P / sortie de câble, équipements d'un même cartouche plus espacés. V031 : création — calque SVG des éléments et liens d'une couche technique sur le plan du logement.
 */
 (function () {
   'use strict';
@@ -10,19 +10,15 @@
   var R = window.Rangement;
   var el = R.ui.dom.el;
   var NS = 'http://www.w3.org/2000/svg';
+  var STEPS = R.models.posSteps;      // V042 : pas élémentaire = 1/20 de case ; x, y des équipements sont des entiers en pas
   var SYM = 9;          // rayon d'un symbole (px)
   var HITR = 22;        // V038 : rayon de la zone tactile d'un équipement (px) : 44 px de diamètre, réduit si la case est petite (voir `reach`)
   var HITR_COUDE = 14;  // V038 : rayon de la zone tactile d'un coude (px)
-  var STEP = 34;        // écart entre équipements d'un même emplacement (px) ; MIN_STEP quand la place manque
-  var MIN_STEP = 25;
-  var PILL_PAD = SYM + 8;   // marge du cartouche autour des symboles (px)
   var SNAP_PX = 4;      // V040 : distance (px) à partir de laquelle un appui s'aimante sur un mur, le centre, un tiers ou l'alignement d'un autre équipement
-  var SNAP_THIRDS = 80; // V040 : plage utile minimale (px) pour aimanter aussi sur les tiers de la case
   var NUDGE_PX = 6;     // V040a : cran des flèches « Ajuster » (px à l'écran, divisé par le zoom du navigateur)
   var HOLD_MS = 400;    // V040a : appui prolongé sur une flèche : délai avant répétition, puis intervalle (ms) et nombre maximal de répétitions
   var REPEAT_MS = 90;
   var REPEAT_MAX = 60;
-  var OVERLAP = 2 * SYM + 3;   // V040 : deux équipements dont les centres sont plus proches (px) se recouvrent : ils sont alors rangés dans un cartouche
 
   function s(tag, attrs) {
     var n = document.createElementNS(NS, tag);
@@ -52,106 +48,32 @@
     return starts.length - 1;
   }
 
-  // V041 : une case entière sert de repère (fx, fy = 0 sur le mur gauche / haut, 1 sur le mur droit / bas) : aucune marge en pixels, donc les positions
-  // ne dépendent pas de l'échelle d'affichage (plan du logement, plan en taille réelle, plan d'une pièce).
-  function usable(m, row, col) { return { x0: m.x[col], sx: m.w[col], y0: m.y[row], sy: m.h[row] }; }
-
-  // Fraction (0 à 1) d'une coordonnée `v` dans la case [lo, lo + span] : aimantation d'abord sur les murs, le centre (et les tiers si la case est assez
-  // grande), puis sur la coordonnée d'un autre équipement (`refs`, alignement) ; sinon la fraction exacte.
-  function snapFrac(v, lo, span, refs) {
-    if (!(span > 0)) { return 0.5; }
-    var t = Math.min(1, Math.max(0, (v - lo) / span));
-    var marks = span >= SNAP_THIRDS ? [0, 1 / 3, 0.5, 2 / 3, 1] : [0, 0.5, 1];
-    var best = null, bd = SNAP_PX;
-    marks.forEach(function (f) { var d = Math.abs(lo + f * span - v); if (d <= bd) { bd = d; best = f; } });
-    if (best !== null) { return best; }
-    (refs || []).forEach(function (r) {
-      var d = Math.abs(r - v), f = (r - lo) / span;
-      if (d <= bd && f >= 0 && f <= 1) { bd = d; best = f; }
-    });
-    return best !== null ? best : t;
+  // V042 : x (ou y), en pas, → coordonnée en pixels : les cases (avec leurs éventuels espaces) servent seulement de repère d'échelle.
+  function axisPx(starts, sizes, v) {
+    var c = Math.min(starts.length - 1, Math.max(0, Math.floor(v / STEPS)));
+    return starts[c] + (v / STEPS - c) * sizes[c];
+  }
+  function anchor(m, x, y) { return { x: axisPx(m.x, m.w, x), y: axisPx(m.y, m.h, y) }; }
+  function cellOf(m, x, y) {
+    return { col: Math.min(m.C - 1, Math.max(0, Math.floor(x / STEPS))), row: Math.min(m.L - 1, Math.max(0, Math.floor(y / STEPS))) };
   }
 
-  // Case touchée et position (fx, fy) dans cette case. Les espaces entre cases comptent pour la case la plus proche.
-  // `refs` (facultatif) : { xs, ys } coordonnées des autres équipements, pour l'alignement.
+  // Coordonnée en pixels `v` → pas, au pas élémentaire près, avec aimantation (à SNAP_PX pixels) sur les murs, le centre de la case et l'abscisse (ou l'ordonnée)
+  // exacte des autres équipements (`refs`, en pas) : l'alignement est alors exact.
+  function axisSpot(starts, sizes, gap, v, refs) {
+    var c = trackAt(starts, sizes, gap, v);
+    var f = Math.min(1, Math.max(0, (v - starts[c]) / sizes[c]));
+    var best = Math.round((c + f) * STEPS), bd = SNAP_PX;
+    [c * STEPS, c * STEPS + STEPS / 2, (c + 1) * STEPS].concat(refs || []).forEach(function (k) {
+      var d = Math.abs(axisPx(starts, sizes, k) - v);
+      if (d <= bd) { bd = d; best = k; }
+    });
+    return best;
+  }
+
+  // Position (x, y), en pas, du point touché (px, py). `refs` (facultatif) : { xs, ys } coordonnées des autres équipements, en pas.
   function spotAt(m, px, py, refs) {
-    var col = trackAt(m.x, m.w, m.gx, px), row = trackAt(m.y, m.h, m.gy, py);
-    var u = usable(m, row, col);
-    return { row: row, col: col, fx: snapFrac(px, u.x0, u.sx, refs && refs.xs), fy: snapFrac(py, u.y0, u.sy, refs && refs.ys) };
-  }
-
-  // Point d'ancrage dans la case (row, col) pour la position (fx, fy) : 0 = sur le mur gauche / haut, 1 = sur le mur droit / bas, 0,5 = milieu.
-  function anchor(m, row, col, fx, fy) {
-    var u = usable(m, row, col);
-    return { x: u.x0 + (typeof fx === 'number' ? fx : 0.5) * u.sx, y: u.y0 + (typeof fy === 'number' ? fy : 0.5) * u.sy };
-  }
-
-  // Groupes d'équipements qui se recouvrent (distance entre centres < OVERLAP, de proche en proche), d'après leurs positions `pos`.
-  function overlapGroups(arr, pos) {
-    var parent = arr.map(function (x, i) { return i; });
-    function find(i) { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; }
-    for (var i = 0; i < arr.length; i++) {
-      for (var j = i + 1; j < arr.length; j++) {
-        var a = pos[arr[i].id], b = pos[arr[j].id];
-        if (Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)) < OVERLAP) { parent[find(i)] = find(j); }
-      }
-    }
-    var out = Object.create(null), list = [];
-    arr.forEach(function (x, i) { var r = find(i); if (!out[r]) { out[r] = []; list.push(out[r]); } out[r].push(x); });
-    return list;
-  }
-
-  // Range un groupe d'équipements qui se recouvrent (le tableau `c` est trié sur place) en une rangée côte à côte, centrée sur leur centre commun
-  // et ramenée dans la case ; verticale si leurs positions s'étalent plus en hauteur qu'en largeur. Renvoie les centres, dans l'ordre de `c`.
-  function layoutCluster(m, c, pos, typeIdx) {
-    var n = c.length, cx = 0, cy = 0, x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-    c.forEach(function (x) {
-      var p = pos[x.id];
-      cx += p.x; cy += p.y; x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
-    });
-    cx /= n; cy /= n;
-    var vertical = (y1 - y0) > (x1 - x0);
-    c.sort(function (a, b) {
-      var pa = pos[a.id], pb = pos[b.id];
-      return ((vertical ? pa.y - pb.y : pa.x - pb.x) || ((typeIdx[a.type] || 0) - (typeIdx[b.type] || 0))) || (a.id < b.id ? -1 : 1);
-    });
-    var row = c[0].row, col = c[0].col;
-    var along = vertical ? m.h[row] : m.w[col];
-    var pitch = Math.min(STEP, Math.max(MIN_STEP, (along - 2 * SYM) / n));
-    var half = (n - 1) * pitch / 2;
-    var lo = (vertical ? m.y[row] : m.x[col]) + SYM, hi = lo - SYM + along - SYM;
-    var mid = Math.max(lo + half, Math.min(hi - half, vertical ? cy : cx));
-    return c.map(function (x, i) {
-      var off = (i - (n - 1) / 2) * pitch;
-      return vertical ? { x: cx, y: mid + off } : { x: mid + off, y: cy };
-    });
-  }
-
-  // Positions des équipements (centres) et cartouches. Chaque équipement est dessiné à sa position dans sa case ; seuls ceux qui se recouvrent sont
-  // rangés côte à côte dans un cartouche (V040). Un coude est toujours dessiné à sa position, hors cartouche (V036). Renvoie { pos: { id: {x, y} }, pills: <g> }.
-  function arrange(m, nodes, typeIdx) {
-    var groups = Object.create(null), keys = [], pos = Object.create(null);
-    nodes.forEach(function (n) {
-      pos[n.id] = anchor(m, n.row, n.col, n.fx, n.fy);
-      if (n.type === 'coude') { return; }
-      var k = n.row + '|' + n.col;
-      if (!groups[k]) { groups[k] = []; keys.push(k); }
-      groups[k].push(n);
-    });
-    var pills = s('g', { 'class': 'net-groups' });
-    keys.forEach(function (k) {
-      overlapGroups(groups[k], pos).forEach(function (c) {
-        if (c.length < 2) { return; }
-        var pts = layoutCluster(m, c, pos, typeIdx);
-        c.forEach(function (n, i) { pos[n.id] = pts[i]; });
-        var p0 = pts[0], p1 = pts[pts.length - 1];
-        pills.appendChild(s('rect', {
-          'class': 'net-group', x: Math.min(p0.x, p1.x) - PILL_PAD, y: Math.min(p0.y, p1.y) - PILL_PAD,
-          width: Math.abs(p1.x - p0.x) + 2 * PILL_PAD, height: Math.abs(p1.y - p0.y) + 2 * PILL_PAD, rx: PILL_PAD
-        }));
-      });
-    });
-    return { pos: pos, pills: pills };
+    return { x: axisSpot(m.x, m.w, m.gx, px, refs && refs.xs), y: axisSpot(m.y, m.h, m.gy, py, refs && refs.ys) };
   }
 
   // Symbole d'un équipement, centré en (0, 0).
@@ -280,7 +202,7 @@
   function tapPad(cfg, spot) {
     var N = R.features.network;
     if (cfg.selected && cfg.moving) {
-      var mv = N.move(cfg.layerId, cfg.selected, spot.row, spot.col, spot.fx, spot.fy);
+      var mv = N.move(cfg.layerId, cfg.selected, spot.x, spot.y);
       if (!mv.ok) { cfg.fail(mv.error); return; }
       cfg.setMoving(false);
       return;
@@ -288,7 +210,7 @@
     if (cfg.selected && cfg.linking) { cfg.setLinking(false); return; }
     if (cfg.selected) { cfg.select(null); return; }       // un appui à vide referme la sélection : pas de pose par erreur
     if (!cfg.palette) { return; }                         // V038 : sans fenêtre d'ajout, un appui à vide ne fait rien (il n'ouvre plus la pièce)
-    var res = N.create(cfg.layerId, { type: cfg.tool.type, variant: cfg.tool.variant, circuit: cfg.circuit, row: spot.row, col: spot.col, fx: spot.fx, fy: spot.fy });
+    var res = N.create(cfg.layerId, { type: cfg.tool.type, variant: cfg.tool.variant, circuit: cfg.circuit, x: spot.x, y: spot.y });
     if (!res.ok) { cfg.fail(res.error); }
   }
 
@@ -317,17 +239,15 @@
     });
 
     var lastM = null;
-    // V040a / V041 : micro-déplacement de l'équipement `id` de (dxPx, dyPx) pixels : sans limite aux murs ; au-delà d'un mur, l'équipement passe dans la case
-    // voisine (la position reste continue sur tout le plan).
-    cfg.nudge = function (id, dxPx, dyPx) {
+    // V042 : micro-déplacement de l'équipement `id` d'un cran dans la direction (dirX, dirY) (-1, 0 ou 1) : environ NUDGE_PX pixels à l'écran (divisé par le zoom du
+    // navigateur), jamais moins d'un pas (1/20 de case) ; borné au plan. Les positions restent des entiers : l'alignement exact reste possible.
+    cfg.nudge = function (id, dirX, dirY) {
       var N = R.features.network, node = N.find(cfg.layerId, id), m = lastM;
-      if (!node || !m || node.row >= m.L || node.col >= m.C) { return { ok: true, unchanged: true }; }
-      var u = usable(m, node.row, node.col);
-      if (!(u.sx > 0) || !(u.sy > 0)) { return { ok: true, unchanged: true }; }
-      var fx = node.fx + dxPx / u.sx, fy = node.fy + dyPx / u.sy, col = node.col, row = node.row;
-      if (fx > 1 && col + 1 < m.C) { col += 1; fx -= 1; } else if (fx < 0 && col > 0) { col -= 1; fx += 1; }
-      if (fy > 1 && row + 1 < m.L) { row += 1; fy -= 1; } else if (fy < 0 && row > 0) { row -= 1; fy += 1; }
-      return N.move(cfg.layerId, id, row, col, Math.min(1, Math.max(0, fx)), Math.min(1, Math.max(0, fy)));
+      if (!node || !m) { return { ok: true, unchanged: true }; }
+      var c = cellOf(m, node.x, node.y);
+      var sc = (window.visualViewport && window.visualViewport.scale) || 1;
+      var sx = Math.max(1, Math.round(NUDGE_PX / sc / (m.w[c.col] / STEPS))), sy = Math.max(1, Math.round(NUDGE_PX / sc / (m.h[c.row] / STEPS)));
+      return N.nudge(cfg.layerId, id, dirX * sx, dirY * sy);
     };
 
     function render() {
@@ -354,18 +274,15 @@
         svg.appendChild(s('path', { 'class': 'net-grid', d: gd }));
       }
 
-      var typeIdx = {};
-      R.models.nodeTypes(cfg.layerId).forEach(function (t, i) { typeIdx[t.id] = i; });
-      var nodes = N.list(cfg.layerId).filter(function (n) { return n.row < m.L && n.col < m.C; });
-
-      var ar = arrange(m, nodes, typeIdx), pos = ar.pos, pills = ar.pills;
+      var nodes = N.list(cfg.layerId), pos = Object.create(null);
+      nodes.forEach(function (n) { pos[n.id] = anchor(m, n.x, n.y); });
+      var selNode = cfg.active && cfg.selected ? nodes.filter(function (n) { return n.id === cfg.selected; })[0] : null;
 
       var sel = cfg.active && cfg.selected ? pos[cfg.selected] : null;
       if (sel) {        // repères d'alignement : ce qui est sur la même verticale ou la même horizontale que l'équipement sélectionné saute aux yeux
         svg.appendChild(s('line', { 'class': 'net-guide', x1: sel.x, y1: 0, x2: sel.x, y2: m.H }));
         svg.appendChild(s('line', { 'class': 'net-guide', x1: 0, y1: sel.y, x2: m.W, y2: sel.y }));
       }
-      svg.appendChild(pills);
 
       var lk = s('g', { 'class': 'net-links' });
       N.links(cfg.layerId).forEach(function (k) {
@@ -396,7 +313,7 @@
         g.appendChild(title);
         g.appendChild(symbol(n));
         if (linkedTo.indexOf(n.id) >= 0) { g.appendChild(s('circle', { 'class': 'net-linked', r: radius(n) + 4 })); }
-        if (sel && !isSel && (Math.abs(p.x - sel.x) < 1.5 || Math.abs(p.y - sel.y) < 1.5)) { g.appendChild(s('circle', { 'class': 'net-align', r: radius(n) + 4 })); }      // V040 : aligné avec la sélection      // déjà relié à la sélection : un appui supprime le lien
+        if (selNode && !isSel && (n.x === selNode.x || n.y === selNode.y)) { g.appendChild(s('circle', { 'class': 'net-align', r: radius(n) + 4 })); }      // V040 : aligné avec la sélection      // déjà relié à la sélection : un appui supprime le lien
         if (isSel) {
           g.appendChild(s('circle', { 'class': 'net-sel', r: radius(n) + 5 }));
           if (n.label) {
@@ -415,7 +332,8 @@
         var hitEls = Object.create(null);
         // V038 : zone tactile d'un équipement, réduite quand la case est petite (sinon elle recouvrirait la case entière et empêcherait d'y poser autre chose).
         var reach = function (n) {
-          return Math.min(n.type === 'coude' ? HITR_COUDE : HITR, Math.max(12, Math.min(m.w[n.col], m.h[n.row]) * 0.4));
+          var cl = cellOf(m, n.x, n.y);
+          return Math.min(n.type === 'coude' ? HITR_COUDE : HITR, Math.max(12, Math.min(m.w[cl.col], m.h[cl.row]) * 0.4));
         };
         // V038 : le fond reçoit tous les appuis (aucun appui ne traverse vers les cases : pas de navigation vers la pièce) et choisit l'équipement
         // le plus proche du doigt dans sa zone ; un nouvel appui sur l'équipement déjà sélectionné passe à un voisin presque aussi proche.
@@ -423,7 +341,7 @@
           var r = svg.getBoundingClientRect(), px = ev.clientX - r.left, py = ev.clientY - r.top;
           // V040 : alignement sur les autres équipements (celui qu'on déplace est exclu)
           var refs = { xs: [], ys: [] };
-          nodes.forEach(function (n) { if (!(cfg.moving && n.id === cfg.selected)) { refs.xs.push(pos[n.id].x); refs.ys.push(pos[n.id].y); } });
+          nodes.forEach(function (n) { if (!(cfg.moving && n.id === cfg.selected)) { refs.xs.push(n.x); refs.ys.push(n.y); } });
           if (cfg.moving) { tapPad(cfg, spotAt(m, px, py, refs)); return; }
           var cands = [];
           nodes.forEach(function (n) {
@@ -448,9 +366,9 @@
             if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); tapNode(cfg, n.id, h); return; }
             var dr = ev.key === 'ArrowUp' ? -1 : (ev.key === 'ArrowDown' ? 1 : 0);
             var dc = ev.key === 'ArrowLeft' ? -1 : (ev.key === 'ArrowRight' ? 1 : 0);
-            if (dr || dc) {        // flèches : décale l'équipement d'une case (même position dans la case)
+            if (dr || dc) {        // flèches : décale l'équipement d'une case
               ev.preventDefault();
-              var r = N.move(cfg.layerId, n.id, n.row + dr, n.col + dc, n.fx, n.fy);
+              var r = N.nudge(cfg.layerId, n.id, dc * STEPS, dr * STEPS);
               if (!r.ok) { cfg.fail(r.error); }
             }
           });
@@ -467,9 +385,9 @@
     }
   }
 
-  // V039 : couche technique active dans le plan d'une pièce (lecture seule). La pièce occupe `w × h` cases du plan du logement : ces cases sont
-  // réparties sur toute la pièce (sans espaces) et les équipements y sont posés comme sur le plan du logement (mêmes murs, mêmes cartouches).
-  // Un lien vers un équipement d'une autre pièce est tronqué au bord de la pièce. Le calque ne capte aucun appui : les meubles restent cliquables.
+  // V039 / V042 : couche technique active dans le plan d'une pièce (lecture seule). Le dessin est le même que sur le plan du logement, à une autre échelle :
+  // la pièce occupe un rectangle du plan (`w × h` cases) qui est étiré sur toute la pièce. Un équipement sur le mur de la pièce est visible des deux côtés.
+  // Un lien vers un équipement hors de la pièce est tronqué au bord de la pièce. Le calque ne capte aucun appui : les meubles restent cliquables.
   function attachRoom(wrap, body, roomId, layerId) {
     var grid = body.querySelector('.furn-grid[data-zone="body"]');
     if (!grid) { return; }
@@ -491,32 +409,27 @@
       svg.style.left = (gr.left - br.left - body.clientLeft) + 'px';
       svg.style.top = (gr.top - br.top - body.clientTop) + 'px';
 
-      var cw = m.W / cell.w, ch = m.H / cell.h, lm = { x: [], y: [], w: [], h: [] };
-      for (var i = 0; i < cell.w; i++) { lm.x[cell.col + i] = i * cw; lm.w[cell.col + i] = cw; }
-      for (var j = 0; j < cell.h; j++) { lm.y[cell.row + j] = j * ch; lm.h[cell.row + j] = ch; }
-      function inRoom(n) { return n.col >= cell.col && n.col < cell.col + cell.w && n.row >= cell.row && n.row < cell.row + cell.h; }
+      var x0 = cell.col * STEPS, y0 = cell.row * STEPS, sw = cell.w * STEPS, sh = cell.h * STEPS;
+      function toRoom(n) { return { x: (n.x - x0) / sw * m.W, y: (n.y - y0) / sh * m.H }; }
+      function inRoom(n) { return n.x >= x0 && n.x <= x0 + sw && n.y >= y0 && n.y <= y0 + sh; }
 
       var all = N.list(layerId), nodes = all.filter(inRoom);
       if (!nodes.length) { return; }
-      var typeIdx = {};
-      R.models.nodeTypes(layerId).forEach(function (t, k) { typeIdx[t.id] = k; });
-      var ar = arrange(lm, nodes, typeIdx), pos = ar.pos;
-      svg.appendChild(ar.pills);
-
-      var byId = Object.create(null), networked = R.models.layerNetworks(layerId).length > 0;
+      var pos = Object.create(null), byId = Object.create(null), networked = R.models.layerNetworks(layerId).length > 0;
+      nodes.forEach(function (n) { pos[n.id] = toRoom(n); });
       all.forEach(function (n) { byId[n.id] = n; });
+
       var lk = s('g', { 'class': 'net-links' });
       N.links(layerId).forEach(function (k) {
-        var a = pos[k.from], b = pos[k.to], cls = 'net-link', ex = null;
+        var a = pos[k.from], b = pos[k.to], cls = 'net-link';
         if (!a && !b) { return; }
-        if (!a || !b) {          // un seul côté dans la pièce : le lien part vers la case de l'autre équipement et s'arrête au bord de la pièce
+        if (!a || !b) {          // un seul côté dans la pièce : le lien part vers l'autre équipement et s'arrête au bord de la pièce
           var inside = a || b, other = byId[a ? k.to : k.from];
           if (!other) { return; }
-          var tx = (other.col - cell.col + 0.5) * cw, ty = (other.row - cell.row + 0.5) * ch;
-          var dx = tx - inside.x, dy = ty - inside.y, f = 1;
+          var t = toRoom(other), dx = t.x - inside.x, dy = t.y - inside.y, f = 1;
           if (dx > 0) { f = Math.min(f, (m.W - inside.x) / dx); } else if (dx < 0) { f = Math.min(f, -inside.x / dx); }
           if (dy > 0) { f = Math.min(f, (m.H - inside.y) / dy); } else if (dy < 0) { f = Math.min(f, -inside.y / dy); }
-          ex = { x: inside.x + dx * f, y: inside.y + dy * f };
+          var ex = { x: inside.x + dx * f, y: inside.y + dy * f };
           if (Math.abs(ex.x - inside.x) + Math.abs(ex.y - inside.y) < 3) { return; }
           a = inside; b = ex; cls += ' net-link--out';
         }
@@ -680,7 +593,7 @@
       if (!cfg.palette) { return null; }       // V037 : fenêtre d'ajout fermée (« + » dans la barre du haut pour la rouvrir)
       var tool = equipChoices(cfg.layerId).filter(function (c) { return c.type === cfg.tool.type && c.variant === (cfg.tool.variant || null); })[0] || equipChoices(cfg.layerId)[0];
       var helpPalette = [
-        'Choisissez l\u2019\u00e9quipement dans la liste, puis touchez le plan \u00e0 l\u2019endroit voulu : la position est libre dans la case, avec aimantation sur les murs, le centre, les tiers et l\u2019alignement des autres \u00e9quipements. Les fl\u00e8ches de la fen\u00eatre de modification d\u00e9placent d\u2019un cran.',
+        'Choisissez l\u2019\u00e9quipement dans la liste, puis touchez le plan \u00e0 l\u2019endroit voulu : la position est libre sur le plan, au 1/20 de case près, avec aimantation sur les murs, le centre des cases et l\u2019alignement exact des autres \u00e9quipements. Les fl\u00e8ches de la fen\u00eatre de modification d\u00e9placent d\u2019un cran (appui prolong\u00e9 : r\u00e9p\u00e8te).',
         'Circuit (facultatif) : touchez le champ pour choisir un circuit d\u00e9j\u00e0 cr\u00e9\u00e9 ou saisir un nouveau nom. Sans circuit, l\u2019\u00e9quipement est \u00ab ' + R.models.noCircuit + ' \u00bb.',
         'Touchez un \u00e9quipement du plan pour le modifier, le d\u00e9placer, le relier ou le supprimer.',
         '\u00ab Ok \u00bb ferme cette fen\u00eatre (le bouton \u00ab + \u00bb en haut la rouvre) ; seul le bouton \u00ab Modifier \u00bb en haut quitte le mode de modification.'
@@ -714,12 +627,13 @@
     var nLinks = N.linksOf(cfg.layerId, node.id).length;
     var helpSel = [
       nodeText(cfg.layerId, node) + where(cfg.layerId, node, ' \u2014 ') + ' \u2014 ' + (networked ? 'r\u00e9seaux : ' : 'circuit : ') + circuitText(cfg.layerId, node) + (nLinks ? ' \u2014 ' + plural(nLinks, 'lien', 'liens') : '') + '.',
-      'D\u00e9placer : touchez ensuite le nouvel emplacement sur le plan (position libre dans la case, aimant\u00e9e sur les murs, le centre et les autres \u00e9quipements).',
+      'D\u00e9placer : touchez ensuite le nouvel emplacement sur le plan (position libre sur le plan, aimant\u00e9e sur les murs, le centre des cases et les autres \u00e9quipements).',
       networked ? 'Relier : touchez ensuite l\u2019\u00e9quipement \u00e0 relier. Les deux doivent avoir un r\u00e9seau en commun (un appareil se relie \u00e0 un point de chaque r\u00e9seau qu\u2019il utilise).'
         : 'Relier : touchez ensuite l\u2019\u00e9quipement \u00e0 relier. Les deux \u00e9quipements doivent \u00eatre sur le m\u00eame circuit.',
       'Supprimer un lien : bouton \u00ab Liens \u00bb (il liste les \u00e9quipements reli\u00e9s), ou en mode \u00ab Relier \u00bb un nouvel appui sur un \u00e9quipement d\u00e9j\u00e0 reli\u00e9 (entour\u00e9 d\u2019un cercle).',
       'Un appui sur le plan, hors \u00e9quipement, ou \u00ab Ok \u00bb referme la s\u00e9lection (le mode de modification reste actif).'
     ];
+    helpSel.push('Les fl\u00e8ches d\u00e9placent l\u2019\u00e9quipement d\u2019un cran (au moins 1/20 de case ; appui prolong\u00e9 : r\u00e9p\u00e8te). La corbeille, en haut, demande une confirmation avant de supprimer.');
     if (multi) { helpSel.push('Un tableau ou une bo\u00eete de d\u00e9rivation peut \u00eatre rattach\u00e9 \u00e0 plusieurs circuits : saisissez un nom pour en ajouter un, touchez un circuit pour le retirer.'); }
 
     var mine = N.linksOf(cfg.layerId, node.id);
@@ -743,10 +657,26 @@
       if (attempt.confirm) { eq.value = node.type + ':' + (node.variant || ''); }
       settle(cfg, function (force) { return N.update(cfg.layerId, node.id, { type: t, variant: v }, force); }, null, 'Changer d\u2019\u00e9quipement ?', 'Changer');
     });
+    // V042 : corbeille en haut à droite (loin des flèches) ; la suppression demande une confirmation
+    var del = button((R.ui.icons && R.ui.icons.has && R.ui.icons.has('delete')) ? R.ui.icons.create('delete', 18) : 'Suppr.', 'danger-outline', function () {
+      var nl = N.linksOf(cfg.layerId, node.id).length;
+      R.ui.components.dialog.confirm({
+        title: 'Supprimer cet \u00e9quipement ?',
+        message: nodeText(cfg.layerId, node) + (nl ? (nl === 1 ? ' et son lien seront supprim\u00e9s.' : ' et ses ' + nl + ' liens seront supprim\u00e9s.') : ' sera supprim\u00e9.'),
+        confirmLabel: 'Supprimer',
+        onConfirm: function () {
+          cfg.select(null);
+          var r = N.remove(cfg.layerId, node.id);
+          return r.ok ? { ok: true } : { ok: false, error: r.error || 'Suppression impossible.' };
+        }
+      });
+    }, { id: 'net-delete', 'aria-label': 'Supprimer l\u2019\u00e9quipement et ses liens', title: 'Supprimer' });
+    del.classList.add('net-delete');
     var rows = [row([
       eq,
       linksBtn,
-      infoButton(cfg.layerId, helpSel)
+      infoButton(cfg.layerId, helpSel),
+      del
     ])];
 
     if (cfg.moving || cfg.linking) {
@@ -791,17 +721,16 @@
       }
     }
 
-    // V040a : flèche « Ajuster » : un cran de NUDGE_PX pixels à l'écran (divisé par le zoom du navigateur) ; un appui prolongé répète le mouvement.
-    function nudgeBtn(sym, label, ux, uy) {
+    // V042 : flèche du pavé : un cran dans la direction (ux, uy) ; un appui prolongé répète le mouvement.
+    function nudgeBtn(sym, label, ux, uy, pos) {
       function step() {
         if (!cfg.nudge) { return false; }
-        var sc = (window.visualViewport && window.visualViewport.scale) || 1;
-        var r = cfg.nudge(node.id, ux * NUDGE_PX / sc, uy * NUDGE_PX / sc);
+        var r = cfg.nudge(node.id, ux, uy);
         if (!r.ok) { cfg.fail(r.error); return false; }
         return true;
       }
       var b = button(sym, 'secondary', function (ev) { if (ev && ev.detail === 0) { step(); } },      // clavier : un cran
-        { 'aria-label': label, 'class': 'button button--secondary net-nudge' });
+        { 'aria-label': label, 'class': 'button button--secondary net-nudge net-' + pos });
       var timer = null, rep = null, count = 0;
       function stop() {
         clearTimeout(timer); clearInterval(rep); timer = rep = null;
@@ -822,21 +751,21 @@
       b.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
       return b;
     }
-    rows.push(row([
-      el('span', { class: 'net-nudge-label' }, ['Ajuster']),
-      nudgeBtn('\u2190', 'D\u00e9caler \u00e0 gauche d\u2019un cran', -1, 0), nudgeBtn('\u2191', 'D\u00e9caler vers le haut d\u2019un cran', 0, -1),
-      nudgeBtn('\u2193', 'D\u00e9caler vers le bas d\u2019un cran', 0, 1), nudgeBtn('\u2192', 'D\u00e9caler \u00e0 droite d\u2019un cran', 1, 0)
-    ], 'net-nudges'));
-
-    rows.push(row([
-      pressed('D\u00e9placer', !!cfg.moving, function () { cfg.setMoving(!cfg.moving); }, { id: 'net-move', 'aria-label': 'D\u00e9placer l\u2019\u00e9quipement : touchez ensuite le nouvel emplacement' }),
-      pressed('Relier', !!cfg.linking, function () { cfg.setLinking(!cfg.linking); }, { id: 'net-link', 'aria-label': 'Relier \u00e0 un autre \u00e9quipement' }),
-      button('Supprimer', 'danger-outline', function () {
-        cfg.select(null);
-        var r = N.remove(cfg.layerId, node.id);
-        if (!r.ok) { cfg.fail(r.error); }
-      }, { id: 'net-delete', 'aria-label': 'Supprimer l\u2019\u00e9quipement et ses liens' }),
-      okBtn('Ok : fermer la fen\u00eatre de modification')
+    var pad4 = el('div', { class: 'net-pad4', role: 'group', 'aria-label': 'Ajuster la position' }, [
+      nudgeBtn('\u2191', 'D\u00e9caler vers le haut d\u2019un cran', 0, -1, 'up'),
+      nudgeBtn('\u2190', 'D\u00e9caler \u00e0 gauche d\u2019un cran', -1, 0, 'left'),
+      nudgeBtn('\u2193', 'D\u00e9caler vers le bas d\u2019un cran', 0, 1, 'down'),
+      nudgeBtn('\u2192', 'D\u00e9caler \u00e0 droite d\u2019un cran', 1, 0, 'right')
+    ]);
+    rows.push(el('div', { class: 'net-bottom' }, [
+      el('div', { class: 'net-actions' }, [
+        row([
+          pressed('D\u00e9placer', !!cfg.moving, function () { cfg.setMoving(!cfg.moving); }, { id: 'net-move', 'aria-label': 'D\u00e9placer l\u2019\u00e9quipement : touchez ensuite le nouvel emplacement' }),
+          pressed('Relier', !!cfg.linking, function () { cfg.setLinking(!cfg.linking); }, { id: 'net-link', 'aria-label': 'Relier \u00e0 un autre \u00e9quipement' })
+        ]),
+        row([okBtn('Ok : fermer la fen\u00eatre de modification')])
+      ]),
+      pad4
     ]));
 
     attrs['aria-label'] = '\u00c9quipement s\u00e9lectionn\u00e9';

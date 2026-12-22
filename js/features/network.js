@@ -1,8 +1,8 @@
 /*
   js/features/network.js — Application « MonAppart »
-  Version : V041
-  Horodatage : 2026-12-21 22:59 (heure de Paris)
-  Résumé : V041 : positions indépendantes de l'échelle (cause du mauvais report vers les pièces et des alignements impossibles) — `fx`, `fy` = fraction de la case entière, sans marge en pixels ; `schemaVersion` 4 (migration de la plage utile vers la case entière) ; micro-déplacement continu d'une case à l'autre ; aimantation sur les murs, le centre et les tiers de la case. V040a : micro-déplacement — cran fixe d'environ 6 px à l'écran (divisé par le zoom du navigateur), répétition en appui prolongé, plus de limite aux murs (le centre de l'équipement reste seulement dans sa case) ; la fenêtre flottante ne cache plus l'équipement sélectionné (le plan défile à chaque changement de position, pas seulement à la sélection). V040 : position continue des équipements dans leur case (fx, fy ; schemaVersion 3, migration de side), aimantation sur murs / centre / tiers et alignement sur les autres équipements, micro-déplacements (flèches), cartouche seulement quand deux équipements se recouvrent, conversion exacte vers le plan d'une pièce. V036 : `describe` : un coude n'est jamais « regroupé » avec les équipements de sa case. V035 : couche Eau — réseaux imposés par le type (`networked`, `netsOf`), `connectNet` (liaison refusée entre réseaux différents, choix du réseau si plusieurs en commun), `update` supprime après confirmation les liens devenus impossibles, pas de circuits pour l'eau. V034 : `describe` nomme un mur seulement si le bord de la case est une vraie limite de la pièce (mitoyenneté indiquée) et signale le regroupement en cartouche. V032 : circuits — rattachement des équipements (« Hors circuit » par défaut ; tableau et boîte de dérivation multi-circuits), liaison refusée entre circuits différents (`connect`), changement de circuit avec les équipements reliés. V031 : création — nœuds et liens des couches techniques.
+  Version : V042
+  Horodatage : 2026-12-22 23:57 (heure de Paris)
+  Résumé : V042 : les couches techniques deviennent un dessin libre posé sur le plan (plus de rattachement aux cases) — position `x`, `y` en pas de 1/20 de case (entiers, `schemaVersion` 5, migration de `row`/`col`/`fx`/`fy`), alignement exact, plus de cartouche, plan d'une pièce = même dessin à une autre échelle ; pavé de flèches en croix ; confirmation avant de supprimer un équipement. V041 : positions indépendantes de l'échelle (cause du mauvais report vers les pièces et des alignements impossibles) — `fx`, `fy` = fraction de la case entière, sans marge en pixels ; `schemaVersion` 4 (migration de la plage utile vers la case entière) ; micro-déplacement continu d'une case à l'autre ; aimantation sur les murs, le centre et les tiers de la case. V040a : micro-déplacement — cran fixe d'environ 6 px à l'écran (divisé par le zoom du navigateur), répétition en appui prolongé, plus de limite aux murs (le centre de l'équipement reste seulement dans sa case) ; la fenêtre flottante ne cache plus l'équipement sélectionné (le plan défile à chaque changement de position, pas seulement à la sélection). V040 : position continue des équipements dans leur case (fx, fy ; schemaVersion 3, migration de side), aimantation sur murs / centre / tiers et alignement sur les autres équipements, micro-déplacements (flèches), cartouche seulement quand deux équipements se recouvrent, conversion exacte vers le plan d'une pièce. V036 : `describe` : un coude n'est jamais « regroupé » avec les équipements de sa case. V035 : couche Eau — réseaux imposés par le type (`networked`, `netsOf`), `connectNet` (liaison refusée entre réseaux différents, choix du réseau si plusieurs en commun), `update` supprime après confirmation les liens devenus impossibles, pas de circuits pour l'eau. V034 : `describe` nomme un mur seulement si le bord de la case est une vraie limite de la pièce (mitoyenneté indiquée) et signale le regroupement en cartouche. V032 : circuits — rattachement des équipements (« Hors circuit » par défaut ; tableau et boîte de dérivation multi-circuits), liaison refusée entre circuits différents (`connect`), changement de circuit avec les équipements reliés. V031 : création — nœuds et liens des couches techniques.
 */
 (function () {
   'use strict';
@@ -55,15 +55,23 @@
   //   « Cuisine, mur de gauche » · « Cuisine, mur de droite (mitoyen avec Salon) » · « Cuisine, dans la pièce (côté bas) » · « hors pièce »
   // Avec `layerId`, ajoute « regroupé avec n autres » quand l'équipement est dessiné dans le cartouche de sa case avec des équipements
   // posés sur d'autres murs (sa place dessinée n'est alors pas celle de son mur).
+  // V042 : case qui contient la position d'un équipement (bornée au plan) et position dans cette case, en fractions (0 à 1).
+  function cellOf(node) {
+    var lay = F().layout(F().ROOT), S = M().posSteps;
+    var col = Math.min(lay.C - 1, Math.max(0, Math.floor(node.x / S))), row = Math.min(lay.L - 1, Math.max(0, Math.floor(node.y / S)));
+    return { row: row, col: col, fx: node.x / S - col, fy: node.y / S - row };
+  }
+
   function describe(node, layerId) {
-    var room = roomAt(node.row, node.col);
+    var cell = cellOf(node);
+    var room = roomAt(cell.row, cell.col);
     var text;
     if (!room) { text = 'hors pi\u00e8ce'; }
-    else if (!M().posSide(node.fx, node.fy)) { text = room.name + ', dans la pi\u00e8ce'; }
+    else if (!M().posSide(cell.fx, cell.fy)) { text = room.name + ', dans la pi\u00e8ce'; }
     else {
-      var side = M().posSide(node.fx, node.fy);      // V040 : mur le plus proche de la position dans la case
+      var side = M().posSide(cell.fx, cell.fy);      // mur le plus proche de la position dans la case
       var lay = F().layout(F().ROOT), d = DELTA[side];
-      var r = node.row + d[0], c = node.col + d[1];
+      var r = cell.row + d[0], c = cell.col + d[1];
       var inPlan = r >= 0 && c >= 0 && r < lay.L && c < lay.C;
       var other = inPlan ? roomAt(r, c) : null;
       text = (other && other.id === room.id)
@@ -76,7 +84,7 @@
   // Vrai si au moins un équipement (de n'importe quelle couche) sortirait d'une grille de C × L.
   function outside(C, L) {
     return M().layerIds().some(function (id) {
-      return list(id).some(function (n) { return n.row >= L || n.col >= C; });
+      return list(id).some(function (n) { return n.x > C * M().posSteps || n.y > L * M().posSteps; });
     });
   }
 
@@ -139,6 +147,9 @@
     return res.ok ? Object.assign({ ok: true }, extra || {}) : fail('Enregistrement refus\u00e9 : ' + (res.errors || []).join(' '));
   }
 
+  // V042 : la position (x, y), en pas, est-elle sur le plan ?
+  function onPlan(lay, x, y) { return x >= 0 && y >= 0 && x <= lay.C * M().posSteps && y <= lay.L * M().posSteps; }
+
   function inGrid(lay, row, col) {
     return typeof row === 'number' && typeof col === 'number' && row === Math.floor(row) && col === Math.floor(col) &&
       row >= 0 && col >= 0 && row < lay.L && col < lay.C;
@@ -167,7 +178,7 @@
     }
   }
 
-  // fields : { type, variant?, fx?, fy?, row, col, label?, circuit? } (fx, fy : position dans la case, 0 à 1 ; 0,5 = milieu) — fige d'abord la disposition du plan du logement (la grille ne bouge plus ensuite).
+  // fields : { type, variant?, x, y, label?, circuit? } (x, y : position sur le plan, en pas de 1/20 de case) — fige d'abord la disposition du plan du logement (la grille ne bouge plus ensuite).
   function create(layerId, fields) {
     if (!known(layerId)) { return fail('Cette couche n\u2019existe pas.'); }
     var f = Object.assign({}, fields || {});
@@ -178,7 +189,7 @@
     if (list(layerId).length >= M().layerLimits.nodes) { return fail('Nombre maximal d\u2019\u00e9quipements atteint pour cette couche.'); }
     var pinned = F().pin(F().ROOT);
     if (!pinned.ok) { return pinned; }
-    if (!inGrid(F().layout(F().ROOT), node.row, node.col)) { return fail('Cette position est hors du plan.'); }
+    if (!onPlan(F().layout(F().ROOT), node.x, node.y)) { return fail('Cette position est hors du plan.'); }
     var res = write(layerId, function (l) { l.nodes.push(node); });
     return saved(res, { node: node });
   }
@@ -219,24 +230,25 @@
     return saved(res);
   }
 
-  // Déplace l'équipement dans la case (row, col), à la position (fx, fy) de la case (0 à 1 ; 0,5 = milieu).
-  function move(layerId, id, row, col, fx, fy) {
+  // Déplace l'équipement en (x, y), en pas de 1/20 de case depuis le coin haut gauche du plan (V042).
+  function move(layerId, id, x, y) {
     var node = find(layerId, id);
     if (!node) { return gone(); }
-    if (!inGrid(F().layout(F().ROOT), row, col)) { return fail('Cette position est hors du plan.'); }
-    var x = M().posOf(fx, 0.5), y = M().posOf(fy, 0.5);
-    if (node.row === row && node.col === col && node.fx === x && node.fy === y) { return { ok: true, unchanged: true }; }
+    var nx = Math.round(x), ny = Math.round(y);
+    if (!(isFinite(nx) && isFinite(ny)) || !onPlan(F().layout(F().ROOT), nx, ny)) { return fail('Cette position est hors du plan.'); }
+    if (node.x === nx && node.y === ny) { return { ok: true, unchanged: true }; }
     var res = write(layerId, function (l) {
-      l.nodes = l.nodes.map(function (n) { return n.id === id ? Object.assign({}, n, { row: row, col: col, fx: x, fy: y }) : n; });
+      l.nodes = l.nodes.map(function (n) { return n.id === id ? Object.assign({}, n, { x: nx, y: ny }) : n; });
     });
     return saved(res);
   }
 
-  // V040 : micro-déplacement dans la case : (dx, dy) en fractions de la case (V040a : l'interface, qui connaît les pixels, utilise plutôt `move`, avec passage d'une case à la voisine depuis V041).
+  // Micro-déplacement : (dx, dy) en pas, borné au plan.
   function nudge(layerId, id, dx, dy) {
     var node = find(layerId, id);
     if (!node) { return gone(); }
-    return move(layerId, id, node.row, node.col, node.fx + (dx || 0), node.fy + (dy || 0));
+    var lay = F().layout(F().ROOT), S = M().posSteps;
+    return move(layerId, id, Math.min(lay.C * S, Math.max(0, node.x + (dx || 0))), Math.min(lay.L * S, Math.max(0, node.y + (dy || 0))));
   }
 
   // Supprime l'équipement et ses liens (dans la même opération, sinon la validation refuserait des liens orphelins).
@@ -411,7 +423,7 @@
 
   R.ns('features').network = {
     walls: WALLS, list: list, links: links, find: find, linksOf: linksOf, between: between, isMulti: isMulti,
-    roomAt: roomAt, describe: describe, outside: outside,
+    roomAt: roomAt, cellOf: cellOf, describe: describe, outside: outside,
     networked: networked, netsOf: netsOf,
     circuits: circuits, canon: canon,
     create: create, update: update, move: move, nudge: nudge, remove: remove,
