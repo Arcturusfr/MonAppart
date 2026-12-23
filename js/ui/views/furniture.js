@@ -1,8 +1,8 @@
 /*
   js/ui/views/furniture.js — Application « MonAppart »
-  Version : V042a
-  Horodatage : 2026-12-23 10:33 (heure de Paris)
-  Résumé : V042a : correctifs de l'alignement — l'espace entre deux cases n'est plus sauté (les cases comptent avec leur espace : repère continu), plus d'aimantation sur les murs et le centre des cases (seul l'alignement exact sur les autres équipements aimante), les flèches s'arrêtent sur l'abscisse / l'ordonnée d'un autre équipement qu'elles croisent (l'alignement est toujours atteignable). V042 : les couches techniques deviennent un dessin libre posé sur le plan (plus de rattachement aux cases) — position `x`, `y` en pas de 1/20 de case (entiers, `schemaVersion` 5, migration de `row`/`col`/`fx`/`fy`), alignement exact, plus de cartouche, plan d'une pièce = même dessin à une autre échelle ; pavé de flèches en croix ; confirmation avant de supprimer un équipement. V041 : positions indépendantes de l'échelle (cause du mauvais report vers les pièces et des alignements impossibles) — `fx`, `fy` = fraction de la case entière, sans marge en pixels ; `schemaVersion` 4 (migration de la plage utile vers la case entière) ; micro-déplacement continu d'une case à l'autre ; aimantation sur les murs, le centre et les tiers de la case. V040a : micro-déplacement — cran fixe d'environ 6 px à l'écran (divisé par le zoom du navigateur), répétition en appui prolongé, plus de limite aux murs (le centre de l'équipement reste seulement dans sa case) ; la fenêtre flottante ne cache plus l'équipement sélectionné (le plan défile à chaque changement de position, pas seulement à la sélection). V040 : position continue des équipements dans leur case (fx, fy ; schemaVersion 3, migration de side), aimantation sur murs / centre / tiers et alignement sur les autres équipements, micro-déplacements (flèches), cartouche seulement quand deux équipements se recouvrent, conversion exacte vers le plan d'une pièce. V039 : couches Électricité / Eau affichées dans le plan d'une pièce (lecture seule) — équipements, liens et noms posés sur la pièce à partir de leur case du logement (mêmes cartouches), liens vers une autre pièce tronqués au bord de la pièce. V038 : couches techniques — grille des cases visible pendant la modification (contours en pointillés, croix au centre), zones tactiles agrandies avec sélection de l'équipement le plus proche du doigt (un nouvel appui sur la sélection passe à l'équipement voisin), appui à vide neutralisé (plus de navigation « logement vers pièce » en mode de modification). V037a : plan en taille réelle (« Agrandir ») — le défilement horizontal du cadre est conservé à chaque redessin (il revenait à gauche) et l'équipement sélectionné est ramené dans la zone visible, hors de la fenêtre flottante. V037 : navigation des couches techniques — fenêtres d'ajout et de modification flottantes (plan non redimensionné, à demi-largeur et à gauche en 2 volets), bouton « Ok » vert qui ferme la fenêtre sans quitter le mode (seul « Modifier » le quitte), bouton « + » pour rouvrir la fenêtre d'ajout, plan défilé juste assez pour ne pas masquer l'équipement sélectionné. V035 : couche Eau — un outil de pose par couche (`netTools`), message d'aide de la couche Eau, hauteur réservée au panneau sans champ Circuit. V033 : le bouton « Modifier l'électricité » ouvre et ferme le mode, reste visible au défilement (barre collante sous l'en-tête figé). V032 : panneau d'édition des équipements compact (hauteur réservée selon l'état), circuit du prochain équipement, prise 2P+T par défaut ; V031 : couche Électricité — calque des éléments sur le plan du logement (network.js), bouton et panneau « Modifier l'électricité » ; V028 : vue graphique filtrée par couche (objets visibles seulement sur « Objets »).
+  Version : V043
+  Horodatage : 2026-12-23 14:00 (heure de Paris)
+  Résumé : V043 : édition dans la pièce, fenêtre d’édition déplaçable. V042a : correctifs de l'alignement — l'espace entre deux cases n'est plus sauté (les cases comptent avec leur espace : repère continu), plus d'aimantation sur les murs et le centre des cases (seul l'alignement exact sur les autres équipements aimante), les flèches s'arrêtent sur l'abscisse / l'ordonnée d'un autre équipement qu'elles croisent (l'alignement est toujours atteignable). V042 : les couches techniques deviennent un dessin libre posé sur le plan (plus de rattachement aux cases) — position `x`, `y` en pas de 1/20 de case (entiers, `schemaVersion` 5, migration de `row`/`col`/`fx`/`fy`), alignement exact, plus de cartouche, plan d'une pièce = même dessin à une autre échelle ; pavé de flèches en croix ; confirmation avant de supprimer un équipement. V041 : positions indépendantes de l'échelle (cause du mauvais report vers les pièces et des alignements impossibles) — `fx`, `fy` = fraction de la case entière, sans marge en pixels ; `schemaVersion` 4 (migration de la plage utile vers la case entière) ; micro-déplacement continu d'une case à l'autre ; aimantation sur les murs, le centre et les tiers de la case. V040a : micro-déplacement — cran fixe d'environ 6 px à l'écran (divisé par le zoom du navigateur), répétition en appui prolongé, plus de limite aux murs (le centre de l'équipement reste seulement dans sa case) ; la fenêtre flottante ne cache plus l'équipement sélectionné (le plan défile à chaque changement de position, pas seulement à la sélection). V040 : position continue des équipements dans leur case (fx, fy ; schemaVersion 3, migration de side), aimantation sur murs / centre / tiers et alignement sur les autres équipements, micro-déplacements (flèches), cartouche seulement quand deux équipements se recouvrent, conversion exacte vers le plan d'une pièce. V039 : couches Électricité / Eau affichées dans le plan d'une pièce (lecture seule) — équipements, liens et noms posés sur la pièce à partir de leur case du logement (mêmes cartouches), liens vers une autre pièce tronqués au bord de la pièce. V038 : couches techniques — grille des cases visible pendant la modification (contours en pointillés, croix au centre), zones tactiles agrandies avec sélection de l'équipement le plus proche du doigt (un nouvel appui sur la sélection passe à l'équipement voisin), appui à vide neutralisé (plus de navigation « logement vers pièce » en mode de modification). V037a : plan en taille réelle (« Agrandir ») — le défilement horizontal du cadre est conservé à chaque redessin (il revenait à gauche) et l'équipement sélectionné est ramené dans la zone visible, hors de la fenêtre flottante. V037 : navigation des couches techniques — fenêtres d'ajout et de modification flottantes (plan non redimensionné, à demi-largeur et à gauche en 2 volets), bouton « Ok » vert qui ferme la fenêtre sans quitter le mode (seul « Modifier » le quitte), bouton « + » pour rouvrir la fenêtre d'ajout, plan défilé juste assez pour ne pas masquer l'équipement sélectionné. V035 : couche Eau — un outil de pose par couche (`netTools`), message d'aide de la couche Eau, hauteur réservée au panneau sans champ Circuit. V033 : le bouton « Modifier l'électricité » ouvre et ferme le mode, reste visible au défilement (barre collante sous l'en-tête figé). V032 : panneau d'édition des équipements compact (hauteur réservée selon l'état), circuit du prochain équipement, prise 2P+T par défaut ; V031 : couche Électricité — calque des éléments sur le plan du logement (network.js), bouton et panneau « Modifier l'électricité » ; V028 : vue graphique filtrée par couche (objets visibles seulement sur « Objets »).
 */
 (function () {
   'use strict';
@@ -28,6 +28,7 @@
   var moving = false;     // V025 : l'ouverture sélectionnée attend son nouveau trait
   var netMode = false;    // V031 : mode « Modifier » d'une couche technique (Électricité) sur le plan du logement
   var netSel = null;      // V031 : élément sélectionné
+  var netPos = null;      // V043 : position choisie pour la fenêtre flottante (gardée d'une sélection à l'autre)
   var netPalette = true;  // V037 : fenêtre d'ajout ouverte (le mode reste actif quand elle est fermée par « Ok »)
   var netRevealed = null; // V037 : sélection pour laquelle le plan a déjà été défilé
   var netMoving = false;  // V031 : l'élément sélectionné attend son nouvel emplacement
@@ -429,16 +430,44 @@
   }
 
   // V037 : fenêtre flottante (position fixe, en bas) : alignée à gauche du volet de détail ; moitié de la largeur en écran déplié (2 volets).
+  // V043 : applique la position choisie, en gardant la fenêtre entière à l'écran.
+  function applyNetPos(pn) {
+    if (!netPos) { return; }
+    var x = Math.max(0, Math.min(netPos.x, window.innerWidth - pn.offsetWidth));
+    var y = Math.max(0, Math.min(netPos.y, window.innerHeight - pn.offsetHeight - 16));
+    pn.style.left = x + 'px'; pn.style.top = y + 'px'; pn.style.bottom = 'auto'; pn.style.right = 'auto';
+  }
+  // V043 : poignée en haut de la fenêtre (doigt ou souris) ; double appui : retour en bas.
+  function dragHandle(pn) {
+    if (pn.querySelector('.net-drag')) { return; }
+    var h = el('div', { class: 'net-drag', title: 'Déplacer la fenêtre', 'aria-hidden': 'true' }, ['\u2801\u2801\u2801 \u2630 \u2801\u2801\u2801']);
+    h.style.cssText = 'touch-action:none;cursor:move;text-align:center;line-height:24px;opacity:.6;user-select:none;-webkit-user-select:none;';
+    var from = null;
+    h.addEventListener('pointerdown', function (ev) {
+      var r = pn.getBoundingClientRect();
+      from = { dx: ev.clientX - r.left, dy: ev.clientY - r.top };
+      h.setPointerCapture(ev.pointerId); ev.preventDefault();
+    });
+    h.addEventListener('pointermove', function (ev) {
+      if (from) { netPos = { x: ev.clientX - from.dx, y: ev.clientY - from.dy }; applyNetPos(pn); }
+    });
+    ['pointerup', 'pointercancel'].forEach(function (t) { h.addEventListener(t, function () { from = null; }); });
+    h.addEventListener('dblclick', function () { netPos = null; pn.style.left = pn.style.top = pn.style.bottom = pn.style.right = ''; });
+    pn.insertBefore(h, pn.firstChild);
+  }
+
   function placeNetPanel(wrap) {
     var pn = wrap.querySelector('.net-panel');
     var pane = wrap.closest ? wrap.closest('.pane') : null;
     if (!pn || !pane) { return; }
+    dragHandle(pn);
     var r = pane.getBoundingClientRect(), cs = window.getComputedStyle(pane);
     var padL = parseFloat(cs.paddingLeft) || 0, padR = parseFloat(cs.paddingRight) || 0;
     var w = r.width - padL - padR;
     if (document.documentElement.getAttribute('data-panes') === '2') { w = Math.floor(w / 2); }
     pn.style.setProperty('--net-left', Math.round(r.left + padL) + 'px');
     pn.style.setProperty('--net-w', Math.max(240, Math.round(w)) + 'px');
+    applyNetPos(pn);
     var sp = wrap.querySelector('.furn-net-spacer');
     if (sp) { sp.style.height = (pn.offsetHeight + 72) + 'px'; }      // V040a : plus de marge pour que le plan puisse défiler au-dessus de la fenêtre
   }
@@ -452,6 +481,7 @@
     if (!h) { return; }
     placeNetPanel(wrap);
     var hr = h.getBoundingClientRect(), pr = pn.getBoundingClientRect();
+    if (netPos) { netRevealed = netSel; return; }   // V043 : fenêtre déplacée par l'utilisateur : le plan ne défile plus tout seul
     var need = hr.bottom + 40 - pr.top;
     if (need > 0) { pane.scrollTop += need; }
     // V037a : plan en taille réelle (cadre défilant horizontalement) : l'équipement reste dans la zone visible et hors de la fenêtre
@@ -502,7 +532,9 @@
     var sel = (editing && !opnOn) ? lay.cells.filter(function (c) { return c.id === selected; })[0] : null;
     var kidsCount = lay.cells.length;
     var net = netLayer();                                  // V031 : couche technique active
-    var netOn = !!(net && atRoot && netMode && !editing);  // V031 : mode « Modifier » de cette couche
+    var room = (net && !atRoot && depth === 0) ? R.ui.views.network.roomCell(shownId) : null;   // V043
+    var netEdit = !!(net && (atRoot || room));
+    var netOn = !!(netEdit && netMode && !editing);  // V031 : mode « Modifier » de cette couche
     var NET = R.features.network;
     // V032 : hauteur du panneau d'édition (fixé en bas ; V040 : + une rangée de flèches « Ajuster ») : 2 rangées sans sélection, 4 avec, 5 pour un tableau / une boîte de dérivation qui a des circuits
     var netNode = netOn && netSel ? NET.find(net, netSel) : null;
@@ -514,7 +546,7 @@
       bar.push(el('button', { class: 'button button--secondary', type: 'button', onclick: function () { openGrid(shownId); } }, ['Grille\u2026']));
       bar.push(el('button', { class: 'button', type: 'button', id: 'plan-done', onclick: function () { endEditing(); } }, ['Terminer']));
     }
-    if (net && atRoot && !editing) {
+    if (netEdit && !editing) {
       // V033 : le bouton ouvre et ferme le mode de modification ; la barre est collante sous l'en-tête figé (sa position est réglée dans fit()).
       wrap.appendChild(el('div', { class: 'furn-netbar' }, [el('button', {
         class: 'button button--secondary', type: 'button', id: 'net-edit', 'aria-pressed': netOn ? 'true' : 'false',
@@ -529,7 +561,7 @@
       }, ['+'])] : [])));
     }
     if (bar.length) { wrap.appendChild(el('div', { class: 'furn-bar' }, bar)); }
-    if (net && !atRoot) {
+    if (net && !atRoot && !netOn) {
       wrap.appendChild(el('p', { class: 'hint furn-net-hint' }, [depth === 0
         ? 'Lecture seule : les \u00e9quipements de cette couche se placent et se modifient sur le plan du logement.'      // V039 : affichés dans le plan d'une pièce
         : 'Les \u00e9quipements de cette couche se placent et s\u2019affichent sur le plan du logement.']));
@@ -619,8 +651,8 @@
       end: endEditing
     };
     if (planLike) { R.ui.views.openings.attach(wrap, body, opnCfg); }
-    var netCfg = (net && atRoot) ? {
-      layerId: net, active: netOn, selected: netOn ? netSel : null,
+    var netCfg = netEdit ? {
+      room: room, layerId: net, active: netOn, selected: netOn ? netSel : null,
       moving: netOn && netMoving && !!netSel, linking: netOn && netLinking && !!netSel,
       palette: netPalette, done: function () {
         if (netSel) { netSel = null; netMoving = false; netLinking = false; } else { netPalette = false; }
@@ -636,7 +668,7 @@
       end: function () { resetNet(); R.events.emit('view:changed', {}); }
     } : null;
     if (netCfg) { R.ui.views.network.attach(wrap, body, netCfg); }
-    if (net && !atRoot && depth === 0) { R.ui.views.network.attachRoom(wrap, body, shownId, net); }      // V039 : couche technique dans le plan d'une pièce (lecture seule)
+    if (room && !netOn) { R.ui.views.network.attachRoom(wrap, body, shownId, net); }      // V039 : couche technique dans le plan d'une pièce (lecture seule)
     if (wrap._legsRo) { wrap._legsRo.disconnect(); wrap._legsRo = null; }
     if ((g.feet === 'grands' || g.feet === 'tres-grands') && window.ResizeObserver) {      // le cadre change de taille (écran, volet) : les pieds suivent
       wrap._legsRo = new window.ResizeObserver(function () { fitLegs(wrap); });
