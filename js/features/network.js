@@ -1,8 +1,8 @@
 /*
   js/features/network.js — Application « MonAppart »
-  Version : V042a
-  Horodatage : 2026-12-23 10:33 (heure de Paris)
-  Résumé : V042a : correctifs de l'alignement — l'espace entre deux cases n'est plus sauté (les cases comptent avec leur espace : repère continu), plus d'aimantation sur les murs et le centre des cases (seul l'alignement exact sur les autres équipements aimante), les flèches s'arrêtent sur l'abscisse / l'ordonnée d'un autre équipement qu'elles croisent (l'alignement est toujours atteignable). V042 : les couches techniques deviennent un dessin libre posé sur le plan (plus de rattachement aux cases) — position `x`, `y` en pas de 1/20 de case (entiers, `schemaVersion` 5, migration de `row`/`col`/`fx`/`fy`), alignement exact, plus de cartouche, plan d'une pièce = même dessin à une autre échelle ; pavé de flèches en croix ; confirmation avant de supprimer un équipement. V041 : positions indépendantes de l'échelle (cause du mauvais report vers les pièces et des alignements impossibles) — `fx`, `fy` = fraction de la case entière, sans marge en pixels ; `schemaVersion` 4 (migration de la plage utile vers la case entière) ; micro-déplacement continu d'une case à l'autre ; aimantation sur les murs, le centre et les tiers de la case. V040a : micro-déplacement — cran fixe d'environ 6 px à l'écran (divisé par le zoom du navigateur), répétition en appui prolongé, plus de limite aux murs (le centre de l'équipement reste seulement dans sa case) ; la fenêtre flottante ne cache plus l'équipement sélectionné (le plan défile à chaque changement de position, pas seulement à la sélection). V040 : position continue des équipements dans leur case (fx, fy ; schemaVersion 3, migration de side), aimantation sur murs / centre / tiers et alignement sur les autres équipements, micro-déplacements (flèches), cartouche seulement quand deux équipements se recouvrent, conversion exacte vers le plan d'une pièce. V036 : `describe` : un coude n'est jamais « regroupé » avec les équipements de sa case. V035 : couche Eau — réseaux imposés par le type (`networked`, `netsOf`), `connectNet` (liaison refusée entre réseaux différents, choix du réseau si plusieurs en commun), `update` supprime après confirmation les liens devenus impossibles, pas de circuits pour l'eau. V034 : `describe` nomme un mur seulement si le bord de la case est une vraie limite de la pièce (mitoyenneté indiquée) et signale le regroupement en cartouche. V032 : circuits — rattachement des équipements (« Hors circuit » par défaut ; tableau et boîte de dérivation multi-circuits), liaison refusée entre circuits différents (`connect`), changement de circuit avec les équipements reliés. V031 : création — nœuds et liens des couches techniques.
+  Version : V045
+  Horodatage : 2026-12-23 18:00 (heure de Paris)
+  Résumé : V045 : circuits en objets avec identifiant (schemaVersion 6), tableau électrique en plein écran (lecture seule), « Ok » de la fenêtre d’infos lisible. V042a : correctifs de l'alignement — l'espace entre deux cases n'est plus sauté (les cases comptent avec leur espace : repère continu), plus d'aimantation sur les murs et le centre des cases (seul l'alignement exact sur les autres équipements aimante), les flèches s'arrêtent sur l'abscisse / l'ordonnée d'un autre équipement qu'elles croisent (l'alignement est toujours atteignable). V042 : les couches techniques deviennent un dessin libre posé sur le plan (plus de rattachement aux cases) — position `x`, `y` en pas de 1/20 de case (entiers, `schemaVersion` 5, migration de `row`/`col`/`fx`/`fy`), alignement exact, plus de cartouche, plan d'une pièce = même dessin à une autre échelle ; pavé de flèches en croix ; confirmation avant de supprimer un équipement. V041 : positions indépendantes de l'échelle (cause du mauvais report vers les pièces et des alignements impossibles) — `fx`, `fy` = fraction de la case entière, sans marge en pixels ; `schemaVersion` 4 (migration de la plage utile vers la case entière) ; micro-déplacement continu d'une case à l'autre ; aimantation sur les murs, le centre et les tiers de la case. V040a : micro-déplacement — cran fixe d'environ 6 px à l'écran (divisé par le zoom du navigateur), répétition en appui prolongé, plus de limite aux murs (le centre de l'équipement reste seulement dans sa case) ; la fenêtre flottante ne cache plus l'équipement sélectionné (le plan défile à chaque changement de position, pas seulement à la sélection). V040 : position continue des équipements dans leur case (fx, fy ; schemaVersion 3, migration de side), aimantation sur murs / centre / tiers et alignement sur les autres équipements, micro-déplacements (flèches), cartouche seulement quand deux équipements se recouvrent, conversion exacte vers le plan d'une pièce. V036 : `describe` : un coude n'est jamais « regroupé » avec les équipements de sa case. V035 : couche Eau — réseaux imposés par le type (`networked`, `netsOf`), `connectNet` (liaison refusée entre réseaux différents, choix du réseau si plusieurs en commun), `update` supprime après confirmation les liens devenus impossibles, pas de circuits pour l'eau. V034 : `describe` nomme un mur seulement si le bord de la case est une vraie limite de la pièce (mitoyenneté indiquée) et signale le regroupement en cartouche. V032 : circuits — rattachement des équipements (« Hors circuit » par défaut ; tableau et boîte de dérivation multi-circuits), liaison refusée entre circuits différents (`connect`), changement de circuit avec les équipements reliés. V031 : création — nœuds et liens des couches techniques.
 */
 (function () {
   'use strict';
@@ -94,17 +94,27 @@
   function hasName(arr, name) { return arr.some(function (c) { return sameName(c, name); }); }
   function pickName(arr, name) { return arr.filter(function (c) { return sameName(c, name); })[0] || null; }
 
-  // Noms de circuit utilisés par la couche (sans doublon, triés).
-  function circuits(layerId) {
-    var out = [];
-    list(layerId).forEach(function (n) { circuitsOf(n).forEach(function (c) { if (!hasName(out, c)) { out.push(c); } }); });
-    return out.sort(function (a, b) { return a.localeCompare(b, 'fr'); });
+  // V045 : les circuits sont des objets { id, name } ; nœuds et liens portent l'identifiant.
+  function registry(layerId) { return (known(layerId) && R.store.layerData(layerId).circuits) || []; }
+
+  function circuitName(layerId, id) {
+    var c = registry(layerId).filter(function (x) { return x.id === id; })[0];
+    return c ? c.name : '';
   }
 
-  // Nom de circuit nettoyé, avec l'orthographe d'un circuit existant de même nom ; '' = hors circuit.
-  function canon(layerId, name) {
+  // Noms des circuits de la couche, triés.
+  function circuits(layerId) {
+    return registry(layerId).map(function (c) { return c.name; }).sort(function (a, b) { return a.localeCompare(b, 'fr'); });
+  }
+
+  // Référence d'un nom saisi : { id, name, add } ; id '' = hors circuit ; `add` = circuit à créer lors de l'écriture.
+  function refOf(layerId, name) {
     var clean = M().cleanCircuitName(name);
-    return clean ? (pickName(circuits(layerId), clean) || clean) : '';
+    if (!clean) { return { id: '', name: '', add: null }; }
+    var found = registry(layerId).filter(function (c) { return M().circuitKey(c.name) === M().circuitKey(clean); })[0];
+    if (found) { return { id: found.id, name: found.name, add: null }; }
+    var made = { id: R.ids.generate('cir'), name: clean };
+    return { id: made.id, name: clean, add: made };
   }
 
   // Équipements simples reliés à `startId` par des liens du circuit `circuit` (sans traverser un tableau ni une boîte de dérivation),
@@ -130,14 +140,26 @@
   // ---------- écriture ----------
 
   // Applique `fn` à une copie { nodes, links } de la couche ; la couche et plan.layers disparaissent quand ils sont vides.
-  function write(layerId, fn) {
+  function write(layerId, fn, add) {
     return R.store.update(function (d) {
       var plan = Object.assign({}, d.plan || {});
       var layers = Object.assign({}, plan.layers || {});
       var cur = layers[layerId] || { nodes: [], links: [] };
       var l = { nodes: cur.nodes.slice(), links: cur.links.slice() };
+      var circ = (cur.circuits || []).slice();
+      if (add) { circ.push(add); }
       fn(l);
-      if (l.nodes.length || l.links.length) { layers[layerId] = l; } else { delete layers[layerId]; }
+      // V045 : un circuit sans équipement, lien ni module du tableau disparaît.
+      var used = Object.create(null);
+      l.nodes.forEach(function (n) { (n.circuits || []).forEach(function (c) { used[c] = true; }); });
+      l.links.forEach(function (k) { used[k.circuit] = true; });
+      if (cur.board) {
+        l.board = cur.board;
+        cur.board.rows.forEach(function (r) { r.modules.forEach(function (m) { used[m.circuit] = true; }); });
+      }
+      circ = circ.filter(function (c) { return used[c.id]; });
+      if (circ.length) { l.circuits = circ; }
+      if (l.nodes.length || l.links.length || l.board) { layers[layerId] = l; } else { delete layers[layerId]; }
       if (Object.keys(layers).length) { plan.layers = layers; } else { delete plan.layers; }
       d.plan = plan;
     });
@@ -183,14 +205,15 @@
     if (!known(layerId)) { return fail('Cette couche n\u2019existe pas.'); }
     var f = Object.assign({}, fields || {});
     if (networked(layerId)) { delete f.circuit; delete f.circuits; }
-    if (f.circuit !== undefined) { f.circuits = f.circuit ? [canon(layerId, f.circuit)] : []; }
+    var ref = null;
+    if (f.circuit !== undefined) { ref = refOf(layerId, f.circuit); f.circuits = ref.id ? [ref.id] : []; delete f.circuit; }
     var node = M().newNode(layerId, f);
     if (!node) { return fail('Type d\u2019\u00e9quipement inconnu.'); }
     if (list(layerId).length >= M().layerLimits.nodes) { return fail('Nombre maximal d\u2019\u00e9quipements atteint pour cette couche.'); }
     var pinned = F().pin(F().ROOT);
     if (!pinned.ok) { return pinned; }
     if (!onPlan(F().layout(F().ROOT), node.x, node.y)) { return fail('Cette position est hors du plan.'); }
-    var res = write(layerId, function (l) { l.nodes.push(node); });
+    var res = write(layerId, function (l) { l.nodes.push(node); }, ref && ref.add);
     return saved(res, { node: node });
   }
 
@@ -271,7 +294,7 @@
     var node = find(layerId, id);
     if (!node) { return gone(); }
     if (isMulti(layerId, node)) { return addCircuit(layerId, id, name, force); }
-    var next = canon(layerId, name);
+    var ref = refOf(layerId, name), next = ref.id;
     var cur = circuitsOf(node)[0] || '';
     if (sameName(cur, next)) { return { ok: true, unchanged: true }; }
     var group = groupOf(layerId, id, cur);
@@ -279,11 +302,11 @@
     var dropped = next ? 0 : group.boundary.length;
     if ((others > 0 || dropped > 0) && !force) {
       return { ok: false, confirm: { message:
-        'Passer cet \u00e9quipement du circuit \u00ab ' + (cur || M().noCircuit) + ' \u00bb au circuit \u00ab ' + (next || M().noCircuit) + ' \u00bb ?' +
+        'Passer cet \u00e9quipement du circuit \u00ab ' + (circuitName(layerId, cur) || M().noCircuit) + ' \u00bb au circuit \u00ab ' + (ref.name || M().noCircuit) + ' \u00bb ?' +
         (others > 0 ? ' ' + plural(others, 'autre \u00e9quipement reli\u00e9 change', 'autres \u00e9quipements reli\u00e9s changent') + ' aussi de circuit.' : '') +
         (dropped > 0 ? ' Les liens avec un tableau ou une bo\u00eete de d\u00e9rivation seront supprim\u00e9s.' : '') } };
     }
-    return saved(write(layerId, function (l) { applyGroupCircuit(l, group, next); }));
+    return saved(write(layerId, function (l) { applyGroupCircuit(l, group, next); }, ref.add));
   }
 
   // Tableau / boîte de dérivation : ajoute un circuit. Ses liens « hors circuit » ne sont plus valables (les deux extrémités doivent
@@ -292,19 +315,19 @@
     if (networked(layerId)) { return netFixed(); }
     var node = find(layerId, id);
     if (!node) { return gone(); }
-    var c = canon(layerId, name);
+    var ref = refOf(layerId, name), c = ref.id;
     if (!c) { return { ok: true, unchanged: true }; }
-    if (!isMulti(layerId, node)) { return setCircuit(layerId, id, c, force); }
+    if (!isMulti(layerId, node)) { return setCircuit(layerId, id, name, force); }
     if (hasName(circuitsOf(node), c)) { return { ok: true, unchanged: true }; }
     if (circuitsOf(node).length >= M().circuitsMax) { return fail('Nombre maximal de circuits atteint pour cet \u00e9quipement.'); }
     var bad = circuitsOf(node).length ? [] : linksOf(layerId, id).filter(function (k) { return !(k.circuit || ''); });
     if (bad.length && !force) {
-      return { ok: false, confirm: { message: 'Rattacher cet \u00e9quipement au circuit \u00ab ' + c + ' \u00bb supprime ' + plural(bad.length, 'lien', 'liens') + ' \u00ab hors circuit \u00bb.' } };
+      return { ok: false, confirm: { message: 'Rattacher cet \u00e9quipement au circuit \u00ab ' + ref.name + ' \u00bb supprime ' + plural(bad.length, 'lien', 'liens') + ' \u00ab hors circuit \u00bb.' } };
     }
     return saved(write(layerId, function (l) {
       mapNodes(l, [id], function (n) { return withCircuit(n, c); });
       l.links = l.links.filter(function (k) { return !bad.some(function (b) { return b.id === k.id; }); });
-    }));
+    }, ref.add));
   }
 
   // Tableau / boîte de dérivation : retire un circuit et les liens de ce circuit (confirmation si des liens disparaissent).
@@ -316,7 +339,7 @@
     if (!cur) { return { ok: true, unchanged: true }; }
     var dead = linksOf(layerId, id).filter(function (k) { return sameName(k.circuit || '', cur); });
     if (dead.length && !force) {
-      return { ok: false, confirm: { message: 'Retirer le circuit \u00ab ' + cur + ' \u00bb de cet \u00e9quipement supprime ' + plural(dead.length, 'lien', 'liens') + ' de ce circuit.' } };
+      return { ok: false, confirm: { message: 'Retirer le circuit \u00ab ' + circuitName(layerId, cur) + ' \u00bb de cet \u00e9quipement supprime ' + plural(dead.length, 'lien', 'liens') + ' de ce circuit.' } };
     }
     return saved(write(layerId, function (l) {
       mapNodes(l, [id], function (n) { return { circuits: circuitsOf(n).filter(function (c) { return !sameName(c, cur); }) }; });
@@ -359,6 +382,13 @@
   //  - deux circuits différents : { ok: false, confirm } — l'arrivée passe sur le circuit du départ si `opts.force` ;
   //  - tableau / boîte de dérivation à plusieurs circuits : { ok: false, choose: { circuits } } — rappeler avec `opts.circuit`.
   // Renvoie { ok: true, linked } ou { ok: true, removed } ou { ok: false, error | confirm | choose }.
+  // Menu de choix d'un circuit : identifiants et noms affichés.
+  function choice(layerId, ids) {
+    var labels = {};
+    ids.forEach(function (c) { labels[c] = circuitName(layerId, c); });
+    return { circuits: ids.slice(), labels: labels };
+  }
+
   function connect(layerId, aId, bId, opts) {
     var o = opts || {};
     var A = find(layerId, aId), B = find(layerId, bId);
@@ -387,7 +417,7 @@
       if (!cands.length) { target = ''; }
       else if (cands.length === 1) { target = cands[0]; }
       else if (o.circuit && hasName(cands, o.circuit)) { target = pickName(cands, o.circuit); }
-      else { return { ok: false, choose: { circuits: cands.slice() } }; }
+      else { return { ok: false, choose: choice(layerId, cands) }; }
       if (target) {
         if (!hasName(ca, target)) { addTo.push(aId); }
         if (!hasName(cb, target)) { addTo.push(bId); }
@@ -399,7 +429,7 @@
       else if (!cm.length) { target = ''; }
       else if (cm.length === 1) { target = cm[0]; retarget = X; }
       else if (o.circuit && hasName(cm, o.circuit)) { target = pickName(cm, o.circuit); retarget = X; }
-      else { return { ok: false, choose: { circuits: cm.slice() } }; }
+      else { return { ok: false, choose: choice(layerId, cm) }; }
     }
 
     var group = null;
@@ -408,7 +438,7 @@
     if (retarget && circuitsOf(retarget)[0] && !o.force) {
       var others = group.nodes.length - 1;
       return { ok: false, confirm: { message:
-        'Cet \u00e9quipement est sur le circuit \u00ab ' + circuitsOf(retarget)[0] + ' \u00bb. Le passer sur le circuit \u00ab ' + target + ' \u00bb pour le relier ?' +
+        'Cet \u00e9quipement est sur le circuit \u00ab ' + circuitName(layerId, circuitsOf(retarget)[0]) + ' \u00bb. Le passer sur le circuit \u00ab ' + circuitName(layerId, target) + ' \u00bb pour le relier ?' +
         (others > 0 ? ' ' + plural(others, 'autre \u00e9quipement reli\u00e9 change', 'autres \u00e9quipements reli\u00e9s changent') + ' aussi de circuit.' : '') } };
     }
 
@@ -425,7 +455,7 @@
     walls: WALLS, list: list, links: links, find: find, linksOf: linksOf, between: between, isMulti: isMulti,
     roomAt: roomAt, cellOf: cellOf, describe: describe, outside: outside,
     networked: networked, netsOf: netsOf,
-    circuits: circuits, canon: canon,
+    circuits: circuits, circuitName: circuitName,
     create: create, update: update, move: move, nudge: nudge, remove: remove,
     setCircuit: setCircuit, addCircuit: addCircuit, removeCircuit: removeCircuit,
     unlink: unlink, connect: connect

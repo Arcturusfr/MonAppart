@@ -1,8 +1,8 @@
 /*
   js/config.js — Application « MonAppart »
-  Version : V044
-  Horodatage : 2026-12-23 14:00 (heure de Paris)
-  Résumé : V044 : version. V043 : version. V042a : version ; sinon inchangé.
+  Version : V045
+  Horodatage : 2026-12-23 18:00 (heure de Paris)
+  Résumé : V045 : circuits en objets avec identifiant (schemaVersion 6), tableau électrique en plein écran (lecture seule), « Ok » de la fenêtre d’infos lisible. V044 : version. V043 : version. V042a : version ; sinon inchangé.
 */
 (function () {
   'use strict';
@@ -21,9 +21,9 @@
 
   R.config = Object.freeze({
     appName: 'MonAppart',
-    version: 'V044',
+    version: 'V045',
     dwellingName: '',          // précision affichée après « Logement » (plusieurs logements, plus tard)
-    schemaVersion: 5,
+    schemaVersion: 6,
     storageKey: 'rangement.data',
     twoPanesMinWidth: 720,
     kinds: Object.freeze([

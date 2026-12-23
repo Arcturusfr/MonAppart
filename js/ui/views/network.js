@@ -1,8 +1,8 @@
 /*
   js/ui/views/network.js — Application « MonAppart »
-  Version : V044
-  Horodatage : 2026-12-23 14:00 (heure de Paris)
-  Résumé : V044 : fenêtre d’infos sur les équipements hors mode « Modifier ». V043 : édition des couches dans le plan d’une pièce. V042a : correctifs de l'alignement — l'espace entre deux cases n'est plus sauté (les cases comptent avec leur espace : repère continu), plus d'aimantation sur les murs et le centre des cases (seul l'alignement exact sur les autres équipements aimante), les flèches s'arrêtent sur l'abscisse / l'ordonnée d'un autre équipement qu'elles croisent (l'alignement est toujours atteignable). V042 : les couches techniques deviennent un dessin libre posé sur le plan (plus de rattachement aux cases) — position `x`, `y` en pas de 1/20 de case (entiers, `schemaVersion` 5, migration de `row`/`col`/`fx`/`fy`), alignement exact, plus de cartouche, plan d'une pièce = même dessin à une autre échelle ; pavé de flèches en croix ; confirmation avant de supprimer un équipement. V041 : positions indépendantes de l'échelle (cause du mauvais report vers les pièces et des alignements impossibles) — `fx`, `fy` = fraction de la case entière, sans marge en pixels ; `schemaVersion` 4 (migration de la plage utile vers la case entière) ; micro-déplacement continu d'une case à l'autre ; aimantation sur les murs, le centre et les tiers de la case. V040a : micro-déplacement — cran fixe d'environ 6 px à l'écran (divisé par le zoom du navigateur), répétition en appui prolongé, plus de limite aux murs (le centre de l'équipement reste seulement dans sa case) ; la fenêtre flottante ne cache plus l'équipement sélectionné (le plan défile à chaque changement de position, pas seulement à la sélection). V040 : position continue des équipements dans leur case (fx, fy ; schemaVersion 3, migration de side), aimantation sur murs / centre / tiers et alignement sur les autres équipements, micro-déplacements (flèches), cartouche seulement quand deux équipements se recouvrent, conversion exacte vers le plan d'une pièce. V039 : couches Électricité / Eau affichées dans le plan d'une pièce (lecture seule) — équipements, liens et noms posés sur la pièce à partir de leur case du logement (mêmes cartouches), liens vers une autre pièce tronqués au bord de la pièce. V038 : couches techniques — grille des cases visible pendant la modification (contours en pointillés, croix au centre), zones tactiles agrandies avec sélection de l'équipement le plus proche du doigt (un nouvel appui sur la sélection passe à l'équipement voisin), appui à vide neutralisé (plus de navigation « logement vers pièce » en mode de modification). V037 : navigation des couches techniques — fenêtres d'ajout et de modification flottantes (plan non redimensionné, à demi-largeur et à gauche en 2 volets), bouton « Ok » vert qui ferme la fenêtre sans quitter le mode (seul « Modifier » le quitte), bouton « + » pour rouvrir la fenêtre d'ajout, plan défilé juste assez pour ne pas masquer l'équipement sélectionné. V036 : coude : petit point plein dessiné à son propre ancrage (hors cartouche), zone tactile et anneaux réduits, sans position dans les libellés. V035 : couche Eau — symboles (raccordements, appareils), liaison par réseau (rouge = eau chaude, tirets-points = évacuation), liste déroulante groupée, plus de champ Circuit pour l'eau, confirmation si un changement d'équipement supprime des liens. V034 : position en clair selon la pièce (describe avec la couche). V033 : tous les équipements d'une même case dans un seul cartouche (disposés selon leur mur), menu « Liens » pour supprimer un lien, équipements déjà reliés repérés en mode Relier, bouton « Retour » partout (plus de « Terminer »). V032 : panneau compact (liste déroulante des équipements, aide ⓘ, champ Circuit avec liste des circuits existants, alertes et choix de circuit à la liaison), prises 2P+T / 2P / sortie de câble, équipements d'un même cartouche plus espacés. V031 : création — calque SVG des éléments et liens d'une couche technique sur le plan du logement.
+  Version : V045
+  Horodatage : 2026-12-23 18:00 (heure de Paris)
+  Résumé : V045 : circuits en objets avec identifiant (schemaVersion 6), tableau électrique en plein écran (lecture seule), « Ok » de la fenêtre d’infos lisible. V044 : fenêtre d’infos sur les équipements hors mode « Modifier ». V043 : édition des couches dans le plan d’une pièce. V042a : correctifs de l'alignement — l'espace entre deux cases n'est plus sauté (les cases comptent avec leur espace : repère continu), plus d'aimantation sur les murs et le centre des cases (seul l'alignement exact sur les autres équipements aimante), les flèches s'arrêtent sur l'abscisse / l'ordonnée d'un autre équipement qu'elles croisent (l'alignement est toujours atteignable). V042 : les couches techniques deviennent un dessin libre posé sur le plan (plus de rattachement aux cases) — position `x`, `y` en pas de 1/20 de case (entiers, `schemaVersion` 5, migration de `row`/`col`/`fx`/`fy`), alignement exact, plus de cartouche, plan d'une pièce = même dessin à une autre échelle ; pavé de flèches en croix ; confirmation avant de supprimer un équipement. V041 : positions indépendantes de l'échelle (cause du mauvais report vers les pièces et des alignements impossibles) — `fx`, `fy` = fraction de la case entière, sans marge en pixels ; `schemaVersion` 4 (migration de la plage utile vers la case entière) ; micro-déplacement continu d'une case à l'autre ; aimantation sur les murs, le centre et les tiers de la case. V040a : micro-déplacement — cran fixe d'environ 6 px à l'écran (divisé par le zoom du navigateur), répétition en appui prolongé, plus de limite aux murs (le centre de l'équipement reste seulement dans sa case) ; la fenêtre flottante ne cache plus l'équipement sélectionné (le plan défile à chaque changement de position, pas seulement à la sélection). V040 : position continue des équipements dans leur case (fx, fy ; schemaVersion 3, migration de side), aimantation sur murs / centre / tiers et alignement sur les autres équipements, micro-déplacements (flèches), cartouche seulement quand deux équipements se recouvrent, conversion exacte vers le plan d'une pièce. V039 : couches Électricité / Eau affichées dans le plan d'une pièce (lecture seule) — équipements, liens et noms posés sur la pièce à partir de leur case du logement (mêmes cartouches), liens vers une autre pièce tronqués au bord de la pièce. V038 : couches techniques — grille des cases visible pendant la modification (contours en pointillés, croix au centre), zones tactiles agrandies avec sélection de l'équipement le plus proche du doigt (un nouvel appui sur la sélection passe à l'équipement voisin), appui à vide neutralisé (plus de navigation « logement vers pièce » en mode de modification). V037 : navigation des couches techniques — fenêtres d'ajout et de modification flottantes (plan non redimensionné, à demi-largeur et à gauche en 2 volets), bouton « Ok » vert qui ferme la fenêtre sans quitter le mode (seul « Modifier » le quitte), bouton « + » pour rouvrir la fenêtre d'ajout, plan défilé juste assez pour ne pas masquer l'équipement sélectionné. V036 : coude : petit point plein dessiné à son propre ancrage (hors cartouche), zone tactile et anneaux réduits, sans position dans les libellés. V035 : couche Eau — symboles (raccordements, appareils), liaison par réseau (rouge = eau chaude, tirets-points = évacuation), liste déroulante groupée, plus de champ Circuit pour l'eau, confirmation si un changement d'équipement supprime des liens. V034 : position en clair selon la pièce (describe avec la couche). V033 : tous les équipements d'une même case dans un seul cartouche (disposés selon leur mur), menu « Liens » pour supprimer un lien, équipements déjà reliés repérés en mode Relier, bouton « Retour » partout (plus de « Terminer »). V032 : panneau compact (liste déroulante des équipements, aide ⓘ, champ Circuit avec liste des circuits existants, alertes et choix de circuit à la liaison), prises 2P+T / 2P / sortie de câble, équipements d'un même cartouche plus espacés. V031 : création — calque SVG des éléments et liens d'une couche technique sur le plan du logement.
 */
 (function () {
   'use strict';
@@ -182,12 +182,12 @@
     if (R.models.layerNetworks(layerId).length) {
       return nets.map(function (x) { return R.models.netLabel(layerId, x).toLowerCase(); }).join(', ');
     }
-    return n.circuits && n.circuits.length ? n.circuits.join(', ') : R.models.noCircuit;
+    return n.circuits && n.circuits.length ? n.circuits.map(function (c) { return R.features.network.circuitName(layerId, c); }).join(', ') : R.models.noCircuit;
   }
 
   // Nom affiché d'un lien : circuit (électricité) ou réseau (eau).
   function linkName(layerId, k) {
-    return R.models.layerNetworks(layerId).length ? R.models.netLabel(layerId, k.circuit) : (k.circuit || '');
+    return R.models.layerNetworks(layerId).length ? R.models.netLabel(layerId, k.circuit) : R.features.network.circuitName(layerId, k.circuit);
   }
 
   // ---------- gestes ----------
@@ -270,6 +270,9 @@
     });
   }
 
+  // V045 : ouvre le tableau électrique en plein écran.
+  function boardButton() { return button('Voir le tableau', 'secondary', function () { R.ui.views.board.open(); }, { id: 'net-board' }); }
+
   // V044 : fenêtre d'infos (lecture seule) de l'équipement `cfg.info` ; null s'il n'existe plus.
   function infoPanel(cfg) {
     var N = R.features.network, n = N.find(cfg.layerId, cfg.info);
@@ -285,6 +288,7 @@
       line(N.describe(n, cfg.layerId)),
       line((water ? 'Réseau : ' : 'Circuit : ') + circuitText(cfg.layerId, n)),
       n.note ? line(n.note) : null,
+      n.type === 'tableau' ? row([boardButton()]) : null,
       line(links.length ? 'Relié à :' : 'Aucun lien.'),
       links.length ? el('ul', { class: 'net-info-links' }, links) : null
     ].filter(Boolean));
@@ -771,12 +775,12 @@
       name.value = node.label || '';
       name.addEventListener('change', function () { apply({ label: name.value }); });
 
-      var cur = (node.circuits || [])[0] || '';
+      var cur = N.circuitName(cfg.layerId, (node.circuits || [])[0]);
       var cf2 = null;
       if (networked) { /* V035 : réseau imposé par le type : pas de champ Circuit */ }
       else if (multi) {
         cf2 = circuitField(cfg, {
-          value: '', placeholder: 'Ajouter un circuit', label: 'Ajouter un circuit \u00e0 cet \u00e9quipement', exclude: node.circuits || [],
+          value: '', placeholder: 'Ajouter un circuit', label: 'Ajouter un circuit \u00e0 cet \u00e9quipement', exclude: (node.circuits || []).map(function (c) { return N.circuitName(cfg.layerId, c); }),
           commit: function (v) {
             if (!R.models.cleanCircuitName(v)) { return; }
             settle(cfg, function (force) { return N.addCircuit(cfg.layerId, node.id, v, force); }, cf2.input, 'Ajouter le circuit ?', 'Ajouter');
@@ -794,12 +798,14 @@
         });
       }
       rows.push(row([name, cf2 ? cf2.node : null]));
+      if (node.type === 'tableau') { rows.push(row([boardButton()])); }
 
       if (multi && (node.circuits || []).length) {
         rows.push(row(node.circuits.map(function (c) {
-          return button(c + ' \u2715', 'secondary', function () {
+          var name = N.circuitName(cfg.layerId, c);
+          return button(name + ' \u2715', 'secondary', function () {
             settle(cfg, function (force) { return N.removeCircuit(cfg.layerId, node.id, c, force); }, null, 'Retirer le circuit ?', 'Retirer');
-          }, { 'aria-label': 'Retirer le circuit ' + c, 'data-circuit': c, 'class': 'button button--secondary net-chip' });
+          }, { 'aria-label': 'Retirer le circuit ' + name, 'data-circuit': c, 'class': 'button button--secondary net-chip' });
         }), 'net-chips'));
       }
     }

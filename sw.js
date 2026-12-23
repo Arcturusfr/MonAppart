@@ -1,12 +1,12 @@
 /*
   sw.js — Application « MonAppart »
-  Version : V044
-  Horodatage : 2026-12-23 14:00 (heure de Paris)
-  Résumé : V044 : version. V043 : version. V042a : version ; aucun fichier ajouté. V042 : version ; aucun fichier ajouté. V041 : version ; aucun fichier ajouté. V040a : version ; aucun fichier ajouté. V040 : version ; aucun fichier ajouté. V039 : version ; aucun fichier ajouté. V038 : version ; aucun fichier ajouté. V037a : version ; aucun fichier ajouté. V037 : version ; aucun fichier ajouté. V036 : version ; aucun fichier ajouté. V035 : version ; aucun fichier ajouté. V034 : version ; aucun fichier ajouté. V033 : version ; aucun fichier ajouté. V032 : version ; aucun fichier ajouté. V031 : version ; network.css, features/network.js et ui/views/network.js pré-cachés.
+  Version : V045
+  Horodatage : 2026-12-23 18:00 (heure de Paris)
+  Résumé : V045 : circuits en objets avec identifiant (schemaVersion 6), tableau électrique en plein écran (lecture seule), « Ok » de la fenêtre d’infos lisible. V044 : version. V043 : version. V042a : version ; aucun fichier ajouté. V042 : version ; aucun fichier ajouté. V041 : version ; aucun fichier ajouté. V040a : version ; aucun fichier ajouté. V040 : version ; aucun fichier ajouté. V039 : version ; aucun fichier ajouté. V038 : version ; aucun fichier ajouté. V037a : version ; aucun fichier ajouté. V037 : version ; aucun fichier ajouté. V036 : version ; aucun fichier ajouté. V035 : version ; aucun fichier ajouté. V034 : version ; aucun fichier ajouté. V033 : version ; aucun fichier ajouté. V032 : version ; aucun fichier ajouté. V031 : version ; network.css, features/network.js et ui/views/network.js pré-cachés.
 */
 'use strict';
 
-var VERSION = 'V044';                       // doit être identique à js/config.js (vérifié par les tests)
+var VERSION = 'V045';                       // doit être identique à js/config.js (vérifié par les tests)
 var CACHE_PREFIX = 'rangement-';
 var CACHE = CACHE_PREFIX + VERSION;
 
@@ -60,6 +60,7 @@ var FILES = [
   'js/ui/views/searchbar.js',
   'js/ui/views/settings.js',
   'js/ui/views/openings.js',
+  'js/ui/views/board.js',
   'js/ui/views/network.js',
   'js/ui/views/furniture.js',
   'js/ui/views/overview.js',

@@ -1,8 +1,8 @@
 /*
   js/main.js — Application « MonAppart »
-  Version : V034
-  Horodatage : 2026-12-18 20:02 (heure de Paris)
-  Résumé : V034 : version ; aucun module ajouté. V033 : version ; aucun module ajouté. V032 : version ; aucun module ajouté. V031 : modules network.js (features et vue) contrôlés au démarrage ; V029 : overview.js.
+  Version : V045
+  Horodatage : 2026-12-23 18:00 (heure de Paris)
+  Résumé : V045 : circuits en objets avec identifiant (schemaVersion 6), tableau électrique en plein écran (lecture seule), « Ok » de la fenêtre d’infos lisible. V034 : version ; aucun module ajouté. V033 : version ; aucun module ajouté. V032 : version ; aucun module ajouté. V031 : modules network.js (features et vue) contrôlés au démarrage ; V029 : overview.js.
 */
 (function () {
   'use strict';
@@ -47,6 +47,7 @@
     ['ui.views.searchbar', 'js/ui/views/searchbar.js'],
     ['ui.views.settings', 'js/ui/views/settings.js'],
     ['ui.views.openings', 'js/ui/views/openings.js'],
+    ['ui.views.board', 'js/ui/views/board.js'],
     ['ui.views.network', 'js/ui/views/network.js'],
     ['ui.views.furniture', 'js/ui/views/furniture.js'],
     ['ui.views.overview', 'js/ui/views/overview.js'],

@@ -1,8 +1,8 @@
 /*
   js/core/models.js — Application « MonAppart »
-  Version : V042a
-  Horodatage : 2026-12-23 10:33 (heure de Paris)
-  Résumé : V042a : correctifs de l'alignement — l'espace entre deux cases n'est plus sauté (les cases comptent avec leur espace : repère continu), plus d'aimantation sur les murs et le centre des cases (seul l'alignement exact sur les autres équipements aimante), les flèches s'arrêtent sur l'abscisse / l'ordonnée d'un autre équipement qu'elles croisent (l'alignement est toujours atteignable). V042 : les couches techniques deviennent un dessin libre posé sur le plan (plus de rattachement aux cases) — position `x`, `y` en pas de 1/20 de case (entiers, `schemaVersion` 5, migration de `row`/`col`/`fx`/`fy`), alignement exact, plus de cartouche, plan d'une pièce = même dessin à une autre échelle ; pavé de flèches en croix ; confirmation avant de supprimer un équipement. V041 : positions indépendantes de l'échelle (cause du mauvais report vers les pièces et des alignements impossibles) — `fx`, `fy` = fraction de la case entière, sans marge en pixels ; `schemaVersion` 4 (migration de la plage utile vers la case entière) ; micro-déplacement continu d'une case à l'autre ; aimantation sur les murs, le centre et les tiers de la case. V040a : micro-déplacement — cran fixe d'environ 6 px à l'écran (divisé par le zoom du navigateur), répétition en appui prolongé, plus de limite aux murs (le centre de l'équipement reste seulement dans sa case) ; la fenêtre flottante ne cache plus l'équipement sélectionné (le plan défile à chaque changement de position, pas seulement à la sélection). V040 : position continue des équipements dans leur case (fx, fy ; schemaVersion 3, migration de side), aimantation sur murs / centre / tiers et alignement sur les autres équipements, micro-déplacements (flèches), cartouche seulement quand deux équipements se recouvrent, conversion exacte vers le plan d'une pièce. V036 : type « coude » (point de passage) pour l'électricité et l'eau (variantes eau froide / chaude / évacuation). V035 : couche Eau — types « raccordements » (arrivée générale, vanne, point d'eau, point d'évacuation) et « appareils » (8 variantes), réseaux eau froide / eau chaude / évacuation imposés par le type (`nets`), `nodeNets`, `layerNetworks`, `netLabel`, validation des liens d'eau. V032 : circuits (nœud.circuits ; tableau et boîte de dérivation multi-circuits), prises 2P+T / 2P (« classique » devient 2P) / sortie de câble. V031 : champ « side » (mur de la case), nodeVariant, layerLimits, nodeSides. V030 : modèle v2 (plan.layers : nœuds et liens des couches Électricité/Eau), migrate v1 → v2, cleanLayers, validation des couches, newNode/newLink ; V024 : cleanOpenings.
+  Version : V045
+  Horodatage : 2026-12-23 18:00 (heure de Paris)
+  Résumé : V045 : circuits en objets avec identifiant (schemaVersion 6), tableau électrique en plein écran (lecture seule), « Ok » de la fenêtre d’infos lisible. V042a : correctifs de l'alignement — l'espace entre deux cases n'est plus sauté (les cases comptent avec leur espace : repère continu), plus d'aimantation sur les murs et le centre des cases (seul l'alignement exact sur les autres équipements aimante), les flèches s'arrêtent sur l'abscisse / l'ordonnée d'un autre équipement qu'elles croisent (l'alignement est toujours atteignable). V042 : les couches techniques deviennent un dessin libre posé sur le plan (plus de rattachement aux cases) — position `x`, `y` en pas de 1/20 de case (entiers, `schemaVersion` 5, migration de `row`/`col`/`fx`/`fy`), alignement exact, plus de cartouche, plan d'une pièce = même dessin à une autre échelle ; pavé de flèches en croix ; confirmation avant de supprimer un équipement. V041 : positions indépendantes de l'échelle (cause du mauvais report vers les pièces et des alignements impossibles) — `fx`, `fy` = fraction de la case entière, sans marge en pixels ; `schemaVersion` 4 (migration de la plage utile vers la case entière) ; micro-déplacement continu d'une case à l'autre ; aimantation sur les murs, le centre et les tiers de la case. V040a : micro-déplacement — cran fixe d'environ 6 px à l'écran (divisé par le zoom du navigateur), répétition en appui prolongé, plus de limite aux murs (le centre de l'équipement reste seulement dans sa case) ; la fenêtre flottante ne cache plus l'équipement sélectionné (le plan défile à chaque changement de position, pas seulement à la sélection). V040 : position continue des équipements dans leur case (fx, fy ; schemaVersion 3, migration de side), aimantation sur murs / centre / tiers et alignement sur les autres équipements, micro-déplacements (flèches), cartouche seulement quand deux équipements se recouvrent, conversion exacte vers le plan d'une pièce. V036 : type « coude » (point de passage) pour l'électricité et l'eau (variantes eau froide / chaude / évacuation). V035 : couche Eau — types « raccordements » (arrivée générale, vanne, point d'eau, point d'évacuation) et « appareils » (8 variantes), réseaux eau froide / eau chaude / évacuation imposés par le type (`nets`), `nodeNets`, `layerNetworks`, `netLabel`, validation des liens d'eau. V032 : circuits (nœud.circuits ; tableau et boîte de dérivation multi-circuits), prises 2P+T / 2P (« classique » devient 2P) / sortie de câble. V031 : champ « side » (mur de la case), nodeVariant, layerLimits, nodeSides. V030 : modèle v2 (plan.layers : nœuds et liens des couches Électricité/Eau), migrate v1 → v2, cleanLayers, validation des couches, newNode/newLink ; V024 : cleanOpenings.
 */
 (function () {
   'use strict';
@@ -387,6 +387,51 @@
     return out;
   }
 
+  // ---------- Circuits et tableau (V045, couche Électricité) ----------
+  // circuits : [{ id: 'cir_…', name }] ; les nœuds et les liens ne portent que les identifiants.
+  // board : { rows: [ { modules: [ { id, type, label, circuit: '' | id, parent: '' | id } ] } ] } ; absent = tableau par défaut.
+  var BOARD_TYPES = { main: 'Disjoncteur g\u00e9n\u00e9ral', contactor: 'Contacteur', switch: 'Interrupteur', fuse: 'Fusible', bell: 'Sonnerie' };
+
+  function cleanRegistry(list) {
+    var out = [], ids = Object.create(null), keys = Object.create(null);
+    (Array.isArray(list) ? list : []).forEach(function (c) {
+      if (!c || typeof c.id !== 'string' || !c.id || ids[c.id]) { return; }
+      var name = cleanCircuitName(c.name);
+      if (!name || keys[normalizeText(name)]) { return; }
+      ids[c.id] = true;
+      keys[normalizeText(name)] = true;
+      out.push({ id: c.id, name: name });
+    });
+    return out;
+  }
+
+  function cleanBoard(board, circuits) {
+    if (!board || !Array.isArray(board.rows)) { return null; }
+    var known = Object.create(null);
+    circuits.forEach(function (c) { known[c.id] = true; });
+    var rows = board.rows.slice(0, 8).map(function (r) {
+      return { modules: (r && Array.isArray(r.modules) ? r.modules : []).slice(0, 24).filter(function (m) {
+        return m && typeof m.id === 'string' && m.id && hasOwn(BOARD_TYPES, m.type);
+      }).map(function (m) {
+        return { id: m.id, type: m.type, label: shortText(m.label, 40), circuit: known[m.circuit] ? m.circuit : '', parent: shortText(m.parent, 40) };
+      }) };
+    });
+    return rows.length ? { rows: rows } : null;
+  }
+
+  function defaultBoard() {
+    var mods = [];
+    function add(id, type, label, parent) { mods.push({ id: id, type: type, label: label || '', circuit: '', parent: parent || '' }); }
+    add('mod_main', 'main');
+    add('mod_contactor', 'contactor', 'Ballon');
+    add('mod_switch', 'switch', 'Commande chauffage');
+    add('mod_f1', 'fuse', 'Radiateurs', 'mod_switch');
+    add('mod_f2', 'fuse', 'S\u00e8che-serviette', 'mod_switch');
+    for (var i = 3; i <= 8; i++) { add('mod_f' + i, 'fuse'); }
+    add('mod_bell', 'bell');
+    return { rows: [{ modules: mods }] };
+  }
+
   // { electricite: { nodes, links }, … } ou null s'il n'y a aucun élément. Couches inconnues ignorées.
   function cleanLayers(layers) {
     if (!layers || typeof layers !== 'object' || Array.isArray(layers)) { return null; }
@@ -397,7 +442,20 @@
       if (!l || typeof l !== 'object') { return; }
       var nodes = cleanNodes(id, l.nodes);
       var links = cleanLinks(l.links, nodes);
-      if (nodes.length || links.length) { out[id] = { nodes: nodes, links: links }; any = true; }
+      var circuits = [], board = null;
+      if (id === 'electricite') {
+        circuits = cleanRegistry(l.circuits);
+        board = cleanBoard(l.board, circuits);
+        var known = circuits.map(function (c) { return c.id; });
+        nodes.forEach(function (n) { n.circuits = n.circuits.filter(function (c) { return known.indexOf(c) >= 0; }); });
+        links.forEach(function (k) { if (known.indexOf(k.circuit) < 0) { k.circuit = ''; } });
+      }
+      if (nodes.length || links.length || board) {
+        out[id] = { nodes: nodes, links: links };
+        if (circuits.length) { out[id].circuits = circuits; }
+        if (board) { out[id].board = board; }
+        any = true;
+      }
     });
     return any ? out : null;
   }
@@ -509,6 +567,30 @@
         o.plan = p;
       }
       return o;
+    },
+    // v5 → v6 (V045) : les circuits deviennent des objets { id, name } ; nœuds et liens portent l'identifiant. Données d'origine inchangées.
+    5: function (d) {
+      var o = Object.assign({}, d);
+      var plan = d.plan;
+      var l = plan && plan.layers && plan.layers.electricite;
+      if (!l || !Array.isArray(l.nodes)) { return o; }
+      var circuits = [], byKey = Object.create(null);
+      function idOf(name) {
+        var clean = cleanCircuitName(name);
+        if (!clean) { return ''; }
+        var key = normalizeText(clean);
+        if (!byKey[key]) { byKey[key] = R.ids.generate('cir'); circuits.push({ id: byKey[key], name: clean }); }
+        return byKey[key];
+      }
+      var nodes = l.nodes.map(function (n) {
+        if (!n || !Array.isArray(n.circuits)) { return n; }
+        return Object.assign({}, n, { circuits: n.circuits.map(idOf).filter(Boolean) });
+      });
+      var links = (Array.isArray(l.links) ? l.links : []).map(function (k) { return k ? Object.assign({}, k, { circuit: idOf(k.circuit) }) : k; });
+      var elec = Object.assign({}, l, { nodes: nodes, links: links });
+      if (circuits.length) { elec.circuits = circuits; }
+      o.plan = Object.assign({}, plan, { layers: Object.assign({}, plan.layers, { electricite: elec }) });
+      return o;
     }
   };
 
@@ -552,6 +634,11 @@
         errors.push('Couche \u00ab ' + layerId + ' \u00bb : listes \u00ab nodes \u00bb et \u00ab links \u00bb obligatoires.');
         return;
       }
+      var cir = Object.create(null);
+      cleanRegistry(l.circuits).forEach(function (c) { cir[c.id] = true; });
+      if (l.circuits !== undefined && (!Array.isArray(l.circuits) || Object.keys(cir).length !== l.circuits.length)) {
+        errors.push('Liste des circuits invalide (' + layerId + ').');
+      }
       var own = Object.create(null);
       var byId = Object.create(null);
       l.nodes.forEach(function (n) {
@@ -570,6 +657,9 @@
             errors.push('Trop de circuits pour l\u2019\u00e9l\u00e9ment ' + n.id + '.');
           }
         }
+        if (Array.isArray(n.circuits) && n.circuits.some(function (c) { return !cir[c]; })) {
+          errors.push('Circuit inconnu pour l\u2019\u00e9l\u00e9ment ' + n.id + '.');
+        }
         if (!stepValid(n.x, POS_MAX_X) || !stepValid(n.y, POS_MAX_Y)) {
           errors.push('Position invalide pour l\u2019\u00e9l\u00e9ment ' + n.id + '.');
         }
@@ -584,6 +674,7 @@
           var na = nodeNets(layerId, byId[k.from].type, byId[k.from].variant), nb = nodeNets(layerId, byId[k.to].type, byId[k.to].variant);
           if (na.indexOf(k.circuit) < 0 || nb.indexOf(k.circuit) < 0) { errors.push('Lien ' + k.id + ' : r\u00e9seau incompatible avec ses extr\u00e9mit\u00e9s.'); }
         }
+        else if (k.circuit && !cir[k.circuit]) { errors.push('Lien ' + k.id + ' : circuit inconnu.'); }
       });
     });
   }
@@ -674,6 +765,8 @@
     layerLimits: { nodes: NODES_MAX, links: LINKS_MAX },
     newNode: newNode,
     newLink: newLink,
+    boardTypes: BOARD_TYPES,
+    defaultBoard: defaultBoard,
     migrate: migrate,
     validateData: validateData,
     normalizeText: normalizeText,
