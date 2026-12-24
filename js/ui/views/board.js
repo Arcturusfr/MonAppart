@@ -1,8 +1,8 @@
 /*
   js/ui/views/board.js — Application « MonAppart »
-  Version : V046
-  Horodatage : 2026-12-24 17:34 (heure de Paris)
-  Résumé : V046 : saisie des modules (circuit, intensité, section, disjoncteur général), rappel de défilement. V045 : création.
+  Version : V046a
+  Horodatage : 2026-12-24 19:38 (heure de Paris)
+  Résumé : V046a : correction du défilement du tableau (les premiers modules étaient inaccessibles). V046 : saisie des modules (circuit, intensité, section, disjoncteur général), rappel de défilement. V045 : création.
 */
 (function () {
   'use strict';
@@ -138,7 +138,7 @@
       var mods = B().modules(), start = 0;
       rows = B().get().rows.map(function (r) {
         var items = mods.slice(start, start += r.modules.length).map(function (x) { return moduleBox(x, draw); });
-        var s = scroller(el('ul', { class: 'board-row' }, items));
+        var s = scroller(el('ul', { class: 'board-row' + (r.modules.length === 1 ? ' board-row--single' : '') }, items));
         dlg.appendChild(s.node);
         return s;
       });
