@@ -1,12 +1,12 @@
 /*
   sw.js — Application « MonAppart »
-  Version : V045a
-  Horodatage : 2026-12-24 02:38 (heure de Paris)
-  Résumé : V045a : tableau par défaut dans l’ordre réel (disjoncteur général en haut, une rangée alignée dessous, 10 fusibles). V045 : circuits en objets avec identifiant (schemaVersion 6), tableau électrique en plein écran (lecture seule), « Ok » de la fenêtre d’infos lisible. V044 : version. V043 : version. V042a : version ; aucun fichier ajouté. V042 : version ; aucun fichier ajouté. V041 : version ; aucun fichier ajouté. V040a : version ; aucun fichier ajouté. V040 : version ; aucun fichier ajouté. V039 : version ; aucun fichier ajouté. V038 : version ; aucun fichier ajouté. V037a : version ; aucun fichier ajouté. V037 : version ; aucun fichier ajouté. V036 : version ; aucun fichier ajouté. V035 : version ; aucun fichier ajouté. V034 : version ; aucun fichier ajouté. V033 : version ; aucun fichier ajouté. V032 : version ; aucun fichier ajouté. V031 : version ; network.css, features/network.js et ui/views/network.js pré-cachés.
+  Version : V046
+  Horodatage : 2026-12-24 17:34 (heure de Paris)
+  Résumé : V046 : tableau modifiable (circuit, intensité, section, disjoncteur général), rappel de défilement, bouton « Tableau ». V045a : tableau par défaut dans l’ordre réel (disjoncteur général en haut, une rangée alignée dessous, 10 fusibles). V045 : circuits en objets avec identifiant (schemaVersion 6), tableau électrique en plein écran (lecture seule), « Ok » de la fenêtre d’infos lisible. V044 : version. V043 : version. V042a : version ; aucun fichier ajouté. V042 : version ; aucun fichier ajouté. V041 : version ; aucun fichier ajouté. V040a : version ; aucun fichier ajouté. V040 : version ; aucun fichier ajouté. V039 : version ; aucun fichier ajouté. V038 : version ; aucun fichier ajouté. V037a : version ; aucun fichier ajouté. V037 : version ; aucun fichier ajouté. V036 : version ; aucun fichier ajouté. V035 : version ; aucun fichier ajouté. V034 : version ; aucun fichier ajouté. V033 : version ; aucun fichier ajouté. V032 : version ; aucun fichier ajouté. V031 : version ; network.css, features/network.js et ui/views/network.js pré-cachés.
 */
 'use strict';
 
-var VERSION = 'V045a';                       // doit être identique à js/config.js (vérifié par les tests)
+var VERSION = 'V046';                       // doit être identique à js/config.js (vérifié par les tests)
 var CACHE_PREFIX = 'rangement-';
 var CACHE = CACHE_PREFIX + VERSION;
 
@@ -38,6 +38,7 @@ var FILES = [
   'js/features/furniture.js',
   'js/features/openings.js',
   'js/features/network.js',
+  'js/features/board.js',
   'js/ui/dom.js',
   'js/ui/icons.js',
   'js/ui/router.js',

@@ -1,8 +1,8 @@
 /*
   js/main.js — Application « MonAppart »
-  Version : V045
-  Horodatage : 2026-12-23 18:00 (heure de Paris)
-  Résumé : V045 : circuits en objets avec identifiant (schemaVersion 6), tableau électrique en plein écran (lecture seule), « Ok » de la fenêtre d’infos lisible. V034 : version ; aucun module ajouté. V033 : version ; aucun module ajouté. V032 : version ; aucun module ajouté. V031 : modules network.js (features et vue) contrôlés au démarrage ; V029 : overview.js.
+  Version : V046
+  Horodatage : 2026-12-24 17:34 (heure de Paris)
+  Résumé : V046 : tableau modifiable (circuit, intensité, section, disjoncteur général), rappel de défilement, bouton « Tableau ». V045 : circuits en objets avec identifiant (schemaVersion 6), tableau électrique en plein écran (lecture seule), « Ok » de la fenêtre d’infos lisible. V034 : version ; aucun module ajouté. V033 : version ; aucun module ajouté. V032 : version ; aucun module ajouté. V031 : modules network.js (features et vue) contrôlés au démarrage ; V029 : overview.js.
 */
 (function () {
   'use strict';
@@ -25,6 +25,7 @@
     ['features.furniture', 'js/features/furniture.js'],
     ['features.openings', 'js/features/openings.js'],
     ['features.network', 'js/features/network.js'],
+    ['features.board', 'js/features/board.js'],
     ['ui.dom', 'js/ui/dom.js'],
     ['ui.icons', 'js/ui/icons.js'],
     ['ui.router', 'js/ui/router.js'],
