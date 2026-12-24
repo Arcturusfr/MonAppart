@@ -1,8 +1,8 @@
 /*
   js/ui/views/board.js — Application « MonAppart »
-  Version : V045
-  Horodatage : 2026-12-23 18:00 (heure de Paris)
-  Résumé : V045 : création — tableau électrique en plein écran, lecture seule.
+  Version : V045a
+  Horodatage : 2026-12-24 02:38 (heure de Paris)
+  Résumé : V045a : tableau par défaut dans l’ordre réel (disjoncteur général en haut, une rangée alignée dessous, 10 fusibles). V045 : création — tableau électrique en plein écran, lecture seule.
 */
 (function () {
   'use strict';
@@ -18,7 +18,7 @@
     return el('li', attrs, [
       el('span', { class: 'board-type' }, [R.models.boardTypes[m.type]]),
       m.label ? el('span', {}, [m.label]) : null,
-      parent ? el('span', {}, ['\u21b3 command\u00e9 par l\u2019interrupteur']) : null,
+      parent ? el('span', {}, ['\u21b3 pilot\u00e9']) : null,
       (m.type === 'fuse' || m.type === 'contactor') ? el('span', { class: 'board-circuit' }, [name || 'Aucun circuit']) : null
     ].filter(Boolean));
   }
