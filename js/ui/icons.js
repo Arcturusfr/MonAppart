@@ -1,8 +1,8 @@
 /*
   js/ui/icons.js — Application « Rangement »
-  Version : V047
-  Horodatage : 2026-12-26 12:00 (heure de Paris)
-  Résumé : V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). V024 : pictogramme « door » (ouvertures).
+  Version : V047a
+  Horodatage : 2026-12-26 14:00 (heure de Paris)
+  Résumé : V047a : icônes de pièce couloir, débarras, placard et colonne montante. V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). V024 : pictogramme « door » (ouvertures).
 */
 (function () {
   'use strict';
@@ -123,7 +123,11 @@
     'meuble': [['path', { d: 'M5 3h14v16H5zM12 3v16M9.5 10v2M14.5 10v2M7 19v2M17 19v2' }]],
     'tiroir': [['path', { d: 'M3 5h18v14H3zM3 12h18M10 8.5h4M10 15.5h4' }]],
     'etagere': [['path', { d: 'M4 3v18M20 3v18M4 9h16M4 17h16M7 9V5h3v4M13 17v-5h4v5' }]],
-    'boite': [['path', { d: 'M3 8h18v4H3zM5 12v9h14v-9M9 16h6M6 8l2-4h8l2 4' }]]
+    'boite': [['path', { d: 'M3 8h18v4H3zM5 12v9h14v-9M9 16h6M6 8l2-4h8l2 4' }]],
+    'couloir': [['path', { d: 'M3 3l6 5v8l-6 5M21 3l-6 5v8l6 5M9 8h6M9 16h6' }]],
+    'debarras': [['path', { d: 'M8 3v11M5 14h6l2 7H3zM15 12h7l-1 9h-5zM15.5 12a3 3 0 0 1 6 0' }]],
+    'placard': [['path', { d: 'M12 9V8a2 2 0 1 0-2-2M12 9l9 7a1 1 0 0 1-.6 2H3.6a1 1 0 0 1-.6-2z' }]],
+    'colonne': [['path', { d: 'M7 2v20M12 2v20M17 2v20M5 7h4M10 12h4M15 17h4' }]]
   };
 
   // Renvoie un élément <svg> (décoratif : aria-hidden). `size` en pixels (22 par défaut).
@@ -159,7 +163,11 @@
     { value: 'escalier', label: 'Escalier' },
     { value: 'voiture', label: 'Garage' },
     { value: 'plante', label: 'Extérieur' },
-    { value: 'cartons', label: 'Cave' }
+    { value: 'cartons', label: 'Cave' },
+    { value: 'couloir', label: 'Couloir' },
+    { value: 'debarras', label: 'Débarras' },
+    { value: 'placard', label: 'Placard' },
+    { value: 'colonne', label: 'Colonne' }
   ];
   var KINDS = { meuble: 'meuble', tiroir: 'tiroir', etagere: 'etagere', boite: 'boite' };
 
