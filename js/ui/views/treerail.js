@@ -1,8 +1,8 @@
 /*
   js/ui/views/treerail.js — Application « Rangement »
-  Version : V009
-  Horodatage : 2026-10-25 16:10 (heure de Paris)
-  Résumé : création — arborescence minimale (rail sans libellés) et infobulle Ok / Annuler d'un élément.
+  Version : V047
+  Horodatage : 2026-12-26 12:00 (heure de Paris)
+  Résumé : V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). création — arborescence minimale (rail sans libellés) et infobulle Ok / Annuler d'un élément.
 */
 (function () {
   'use strict';
@@ -51,14 +51,18 @@
     okButton.focus();
   }
 
-  function dot() { return el('span', { class: 'mini-dot', 'aria-hidden': 'true' }); }
+  // V047 : le carré reste l'icône par défaut.
+  function markFor(icon) {
+    if (icon === 'carre') { return el('span', { class: 'mini-dot', 'aria-hidden': 'true' }); }
+    return el('span', { class: 'mini-icon', 'aria-hidden': 'true' }, [R.ui.icons.create(icon, 24)]);
+  }
 
   function squareFor(info, current) {
     var btn = el('button', {
       class: 'tree-mini-item', type: 'button', 'data-level': info.level,
       'aria-label': info.name, title: info.name, 'aria-haspopup': 'true',
       'aria-current': current ? 'page' : null
-    }, [dot()]);
+    }, [markFor(info.icon)]);
     btn.addEventListener('click', function () { openFlyout(info, btn); });
     return btn;
   }
@@ -70,7 +74,7 @@
   // api : { isOpen(id), toggle(id), currentId, rootCurrent }
   // Renvoie { head, body } : la racine (figée) et la liste des emplacements visibles.
   function create(api) {
-    var rootInfo = { id: null, name: R.models.rootLabel(), path: '', level: 'racine', href: R.ui.router.href(null) };
+    var rootInfo = { id: null, icon: 'maison', name: R.models.rootLabel(), path: '', level: 'racine', href: R.ui.router.href(null) };
     var head = squareFor(rootInfo, api.rootCurrent);
 
     var list = el('ul', { class: 'tree-mini' });
@@ -78,7 +82,7 @@
       R.store.childLocations(parentId).forEach(function (loc) {
         var kids = R.store.childLocations(loc.id);
         var expanded = api.isOpen(loc.id);
-        var info = { id: loc.id, name: loc.name, path: pathOf(loc.id), level: R.models.levelOf(depth), href: R.ui.router.href(loc.id) };
+        var info = { id: loc.id, icon: R.ui.icons.forLocation(loc), name: loc.name, path: pathOf(loc.id), level: R.models.levelOf(depth), href: R.ui.router.href(loc.id) };
         var toggle = kids.length
           ? el('button', {
               class: 'tree-toggle', type: 'button', 'aria-expanded': expanded ? 'true' : 'false',

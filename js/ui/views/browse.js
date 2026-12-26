@@ -1,8 +1,8 @@
 /*
   js/ui/views/browse.js — Application « Rangement »
-  Version : V020
-  Horodatage : 2026-11-20 22:57 (heure de Paris)
-  Résumé : V020 : arborescence = afficher / masquer (bouton de l'en-tête du détail) + largeur rail / large (bouton du volet) ; sur écran replié, volet recouvrant toujours large ; flèche de dépliement dans le rail.
+  Version : V047
+  Horodatage : 2026-12-26 12:00 (heure de Paris)
+  Résumé : V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). V020 : arborescence = afficher / masquer (bouton de l'en-tête du détail) + largeur rail / large (bouton du volet) ; sur écran replié, volet recouvrant toujours large ; flèche de dépliement dans le rail.
 */
 (function () {
   'use strict';
@@ -120,6 +120,11 @@
     return n ? el('span', { class: 'tree-count', title: R.ui.dom.plural(n, 'objet', 'objets') }, [String(n)]) : null;
   }
 
+  // V047 : icône devant le libellé.
+  function labelled(icon, name) {
+    return [el('span', { class: 'tree-icon', 'aria-hidden': 'true' }, [R.ui.icons.create(icon, 20)]), el('span', { class: 'tree-label' }, [name])];
+  }
+
   function renderNode(loc, depth, currentId) {
     var kids = R.store.childLocations(loc.id);
     var isOpen = !!expanded[loc.id];
@@ -137,7 +142,7 @@
         href: R.ui.router.href(loc.id),
         'data-level': R.models.levelOf(depth),
         'aria-current': loc.id === currentId ? 'page' : null
-      }, [loc.name]),
+      }, labelled(R.ui.icons.forLocation(loc), loc.name)),
       countBadge(loc.id)
     ])];
     if (kids.length) {
@@ -158,7 +163,7 @@
     }, [R.ui.icons.create('collapse-h', 20)]);
     container.appendChild(el('div', { class: 'tree-head' }, [
       rootToggle,
-      el('a', { class: 'tree-root', href: R.ui.router.href(null), 'aria-current': rootCurrent ? 'page' : null }, [R.models.rootLabel()]),
+      el('a', { class: 'tree-root', href: R.ui.router.href(null), 'aria-current': rootCurrent ? 'page' : null }, labelled('maison', R.models.rootLabel())),
       shrink
     ]));
     var kids = R.store.childLocations(null);

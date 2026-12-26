@@ -1,8 +1,8 @@
 /*
   js/features/locations.js — Application « Rangement »
-  Version : V019
-  Horodatage : 2026-11-17 07:12 (heure de Paris)
-  Résumé : V019 : create() accepte une place (geometry) pour un emplacement créé sur une case libre du plan.
+  Version : V047
+  Horodatage : 2026-12-26 12:00 (heure de Paris)
+  Résumé : V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). V019 : create() accepte une place (geometry) pour un emplacement créé sur une case libre du plan.
 */
 (function () {
   'use strict';
@@ -40,7 +40,7 @@
     if (parentId && !R.store.getLocation(parentId)) { return fail('L\u2019emplacement parent est introuvable.'); }
     if (siblingClash(parentId, name, null)) { return fail('Un emplacement portant ce nom existe déjà à cet endroit.'); }
 
-    var loc = R.models.newLocation({ name: name, kind: f.kind, note: f.note, parentId: parentId });
+    var loc = R.models.newLocation({ name: name, icon: f.icon, kind: f.kind, note: f.note, parentId: parentId });
     if (f.geometry && typeof f.geometry === 'object') { loc.geometry = JSON.parse(JSON.stringify(f.geometry)); }
     var res = R.store.update(function (d) { d.locations.push(loc); });
     return res.ok ? { ok: true, location: loc } : storeFailure(res);
@@ -60,6 +60,7 @@
       target.name = name;
       target.kind = cleanText(f.kind) || 'autre';
       target.note = cleanText(f.note);
+      target.icon = target.kind === 'piece' ? cleanText(f.icon) : '';
       target.updatedAt = now();
     });
     return res.ok ? { ok: true } : storeFailure(res);
@@ -120,7 +121,7 @@
     var newLocs = [];
     var newItems = [];
     function copy(from, toParentId, toName) {
-      var c = R.models.newLocation({ name: toName, kind: from.kind, note: from.note, parentId: toParentId });
+      var c = R.models.newLocation({ name: toName, kind: from.kind, icon: from.icon, note: from.note, parentId: toParentId });
       newLocs.push(c);
       if (content === 'all') {
         R.store.itemsIn(from.id).forEach(function (it) {

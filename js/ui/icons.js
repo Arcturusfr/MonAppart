@@ -1,8 +1,8 @@
 /*
   js/ui/icons.js — Application « Rangement »
-  Version : V024
-  Horodatage : 2026-11-28 10:30 (heure de Paris)
-  Résumé : V024 : pictogramme « door » (ouvertures).
+  Version : V047
+  Horodatage : 2026-12-26 12:00 (heure de Paris)
+  Résumé : V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). V024 : pictogramme « door » (ouvertures).
 */
 (function () {
   'use strict';
@@ -101,7 +101,29 @@
     ],
     // Agrandir le plan (coins vers l'extérieur) / l'ajuster à l'écran (coins vers l'intérieur)
     'zoom-in': [['path', { d: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5' }]],
-    'zoom-out': [['path', { d: 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' }]]
+    'zoom-out': [['path', { d: 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' }]],
+    // V047 : icônes des emplacements (arborescence)
+    'carre': [['rect', { x: 3, y: 3, width: 18, height: 18, rx: 4, 'stroke-width': 3 }]],
+    'maison': [['path', { d: 'M3 11l9-8 9 8M5 10v11h14V10M10 21v-6h4v6' }]],
+    'canape': [['path', { d: 'M5 11V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4M3 11a2 2 0 0 1 2 2v2h14v-2a2 2 0 1 1 3 0v5H2v-5a2 2 0 0 1 1-2zM5 18v2M19 18v2' }]],
+    'lit': [['path', { d: 'M2 5v15M2 16h20M22 20v-7a3 3 0 0 0-3-3h-8v6' }], ['circle', { cx: 6.5, cy: 11, r: 2 }]],
+    'marmite': [['path', { d: 'M4 10h16v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3zM2 10h20M9 6V3M15 6V3' }]],
+    'table': [['path', { d: 'M3 9h18M5 9v12M19 9v12M12 9V5M9 5h6' }]],
+    'douche': [['path', { d: 'M4 21V6a3 3 0 0 1 6 0v1M6 11a4 4 0 0 1 8 0zM7 15v1M11 15v2M14 14v1' }]],
+    'baignoire': [['path', { d: 'M2 12h20v2a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5zM5 12V5a2 2 0 0 1 4 0M6 19l-1 2M18 19l1 2' }]],
+    'wc': [['path', { d: 'M5 3h4v9M4 12h16a7 7 0 0 1-6 6l1 3H8l1-3a7 7 0 0 1-5-6z' }]],
+    'lavabo': [['path', { d: 'M3 12h18a7 7 0 0 1-7 6h-4a7 7 0 0 1-7-6zM12 18v4M12 12V6a2 2 0 0 1 4 0v1' }]],
+    'lavelinge': [['path', { d: 'M4 3h16v18H4zM7 6h2' }], ['circle', { cx: 12, cy: 14, r: 4.5 }]],
+    'bureau': [['path', { d: 'M4 4h16v11H4zM9 20h6M12 15v5' }]],
+    'porte': [['path', { d: 'M6 21V3h12v18M3 21h18M14 12h1' }]],
+    'escalier': [['path', { d: 'M3 21h5v-5h5v-5h5V6h3' }]],
+    'voiture': [['path', { d: 'M3 17v-5l2-5h14l2 5v5zM3 12h18M6 17v3M18 17v3M7 14.5h1M16 14.5h1' }]],
+    'plante': [['path', { d: 'M7 15h10l-2 6H9zM12 15V8M12 11C7 11 6 7 6 5c4 0 6 2 6 6zM12 9c0-4 3-6 6-6 0 4-2 6-6 6' }]],
+    'cartons': [['path', { d: 'M3 13h8v8H3zM13 13h8v8h-8zM8 4h8v9H8zM11 4v3h2V4' }]],
+    'meuble': [['path', { d: 'M5 3h14v16H5zM12 3v16M9.5 10v2M14.5 10v2M7 19v2M17 19v2' }]],
+    'tiroir': [['path', { d: 'M3 5h18v14H3zM3 12h18M10 8.5h4M10 15.5h4' }]],
+    'etagere': [['path', { d: 'M4 3v18M20 3v18M4 9h16M4 17h16M7 9V5h3v4M13 17v-5h4v5' }]],
+    'boite': [['path', { d: 'M3 8h18v4H3zM5 12v9h14v-9M9 16h6M6 8l2-4h8l2 4' }]]
   };
 
   // Renvoie un élément <svg> (décoratif : aria-hidden). `size` en pixels (22 par défaut).
@@ -120,5 +142,31 @@
     return svg;
   }
 
-  R.ns('ui').icons = { create: create, has: function (name) { return !!SHAPES[name]; } };
+  // V047 : icônes proposées pour une pièce ; les autres types d'emplacement ont une icône automatique.
+  var ROOMS = [
+    { value: 'carre', label: 'Par défaut' },
+    { value: 'canape', label: 'Salon' },
+    { value: 'lit', label: 'Chambre' },
+    { value: 'marmite', label: 'Cuisine' },
+    { value: 'table', label: 'Repas' },
+    { value: 'douche', label: 'Douche' },
+    { value: 'baignoire', label: 'Bain' },
+    { value: 'wc', label: 'WC' },
+    { value: 'lavabo', label: 'Lavabo' },
+    { value: 'lavelinge', label: 'Buanderie' },
+    { value: 'bureau', label: 'Bureau' },
+    { value: 'porte', label: 'Entrée' },
+    { value: 'escalier', label: 'Escalier' },
+    { value: 'voiture', label: 'Garage' },
+    { value: 'plante', label: 'Extérieur' },
+    { value: 'cartons', label: 'Cave' }
+  ];
+  var KINDS = { meuble: 'meuble', tiroir: 'tiroir', etagere: 'etagere', boite: 'boite' };
+
+  function forLocation(loc) {
+    if (loc.kind === 'piece') { return ROOMS.some(function (r) { return r.value === loc.icon; }) ? loc.icon : 'carre'; }
+    return KINDS[loc.kind] || 'carre';
+  }
+
+  R.ns('ui').icons = { create: create, forLocation: forLocation, rooms: ROOMS, has: function (name) { return !!SHAPES[name]; } };
 })();

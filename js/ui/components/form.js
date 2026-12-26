@@ -1,8 +1,8 @@
 /*
   js/ui/components/form.js — Application « Rangement »
-  Version : V009
-  Horodatage : 2026-10-25 16:10 (heure de Paris)
-  Résumé : validation champ par champ (validate, error, check) avec message sous le champ.
+  Version : V047
+  Horodatage : 2026-12-26 12:00 (heure de Paris)
+  Résumé : V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). validation champ par champ (validate, error, check) avec message sous le champ.
 */
 (function () {
   'use strict';
@@ -14,7 +14,17 @@
   // Renvoie { name, input, node, validate, error, setError(msg), check() }.
   function field(def, id) {
     var input;
-    if (def.type === 'select') {
+    if (def.type === 'icons') {
+      // Grille de boutons radio ; le conteneur expose `value` comme un champ ordinaire.
+      input = el('div', { id: id, class: 'icon-pick', role: 'radiogroup', 'aria-label': def.label });
+      input.value = def.value;
+      def.options.forEach(function (o) {
+        var radio = el('input', { type: 'radio', name: id + '-icon', value: o.value });
+        radio.checked = o.value === def.value;
+        radio.addEventListener('change', function () { input.value = o.value; });
+        input.appendChild(el('label', null, [radio, R.ui.icons.create(o.value, 26), el('span', null, [o.label])]));
+      });
+    } else if (def.type === 'select') {
       input = el('select', { id: id, name: def.name }, (def.options || []).map(function (o) {
         return el('option', { value: o.value }, [o.label]);
       }));
