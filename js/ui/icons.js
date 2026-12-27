@@ -1,8 +1,8 @@
 /*
   js/ui/icons.js — Application « Rangement »
-  Version : V047a
-  Horodatage : 2026-12-26 14:00 (heure de Paris)
-  Résumé : V047a : icônes de pièce couloir, débarras, placard et colonne montante. V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). V024 : pictogramme « door » (ouvertures).
+  Version : V049
+  Horodatage : 2026-12-27 16:00 (heure de Paris)
+  Résumé : V049 : triangles de l’arborescence réduits, type d’emplacement « Zone » (contour en pointillés), position du nom dans les plans (5 choix). V047a : icônes de pièce couloir, débarras, placard et colonne montante. V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). V024 : pictogramme « door » (ouvertures).
 */
 (function () {
   'use strict';
@@ -127,7 +127,8 @@
     'couloir': [['path', { d: 'M3 3l6 5v8l-6 5M21 3l-6 5v8l6 5M9 8h6M9 16h6' }]],
     'debarras': [['path', { d: 'M8 3v11M5 14h6l2 7H3zM15 12h7l-1 9h-5zM15.5 12a3 3 0 0 1 6 0' }]],
     'placard': [['path', { d: 'M12 9V8a2 2 0 1 0-2-2M12 9l9 7a1 1 0 0 1-.6 2H3.6a1 1 0 0 1-.6-2z' }]],
-    'colonne': [['path', { d: 'M7 2v20M12 2v20M17 2v20M5 7h4M10 12h4M15 17h4' }]]
+    'colonne': [['path', { d: 'M7 2v20M12 2v20M17 2v20M5 7h4M10 12h4M15 17h4' }]],
+    'zone': [['rect', { x: 3, y: 4, width: 18, height: 16, rx: 3, 'stroke-dasharray': '4 3' }]]
   };
 
   // Renvoie un élément <svg> (décoratif : aria-hidden). `size` en pixels (22 par défaut).
@@ -169,7 +170,7 @@
     { value: 'placard', label: 'Placard' },
     { value: 'colonne', label: 'Colonne' }
   ];
-  var KINDS = { meuble: 'meuble', tiroir: 'tiroir', etagere: 'etagere', boite: 'boite' };
+  var KINDS = { meuble: 'meuble', tiroir: 'tiroir', etagere: 'etagere', boite: 'boite', zone: 'zone' };
 
   function forLocation(loc) {
     if (loc.kind === 'piece') { return ROOMS.some(function (r) { return r.value === loc.icon; }) ? loc.icon : 'carre'; }

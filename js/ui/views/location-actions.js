@@ -1,8 +1,8 @@
 /*
   js/ui/views/location-actions.js — Application « Rangement »
-  Version : V047
-  Horodatage : 2026-12-26 12:00 (heure de Paris)
-  Résumé : V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). V019 : openCreate(parentId, spot) — création sur une case libre du plan.
+  Version : V049
+  Horodatage : 2026-12-27 16:00 (heure de Paris)
+  Résumé : V049 : triangles de l’arborescence réduits, type d’emplacement « Zone » (contour en pointillés), position du nom dans les plans (5 choix). V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). V019 : openCreate(parentId, spot) — création sur une case libre du plan.
 */
 (function () {
   'use strict';
@@ -16,6 +16,12 @@
 
   function iconField(value) {
     return { name: 'icon', label: 'Icône', type: 'icons', options: R.ui.icons.rooms, value: value || 'carre' };
+  }
+
+  // V049 : position du nom dans le rectangle de l'emplacement (plans) ; '' = à gauche.
+  function labelPosField(value) {
+    return { name: 'labelPos', label: 'Position du nom dans le plan', type: 'select', value: value || '',
+      options: [{ value: '', label: 'À gauche' }, { value: 'right', label: 'À droite' }, { value: 'top', label: 'En haut' }, { value: 'bottom', label: 'En bas' }, { value: 'center', label: 'Au centre' }] };
   }
 
   // Le choix de l'icône n'est proposé que pour le type « Pièce ».
@@ -39,6 +45,7 @@
         { name: 'name', label: 'Nom', maxlength: 80 },
         { name: 'kind', label: 'Type', type: 'select', options: kindOptions(), value: parent ? 'autre' : 'piece' },
         iconField(),
+        labelPosField(),
         { name: 'note', label: 'Note (facultatif)', type: 'textarea' }
       ],
       submitLabel: 'Ajouter',
@@ -49,7 +56,7 @@
           R.features.furniture.pin(parentId || R.features.furniture.ROOT);
           geometry = { zone: spot.zone, col: spot.col, row: spot.row, w: 1, h: 1 };
         }
-        return R.features.locations.create({ name: v.name, icon: v.kind === 'piece' ? v.icon : '', kind: v.kind, note: v.note, parentId: parentId, geometry: geometry });
+        return R.features.locations.create({ name: v.name, icon: v.kind === 'piece' ? v.icon : '', kind: v.kind, labelPos: v.labelPos, note: v.note, parentId: parentId, geometry: geometry });
       }
     });
     bindIconField();
@@ -64,11 +71,12 @@
         { name: 'name', label: 'Nom', value: loc.name, maxlength: 80 },
         { name: 'kind', label: 'Type', type: 'select', options: kindOptions(), value: loc.kind },
         iconField(loc.icon),
+        labelPosField(loc.labelPos),
         { name: 'note', label: 'Note (facultatif)', type: 'textarea', value: loc.note }
       ],
       submitLabel: 'Enregistrer',
       onSubmit: function (v) {
-        return R.features.locations.update(id, { name: v.name, icon: v.icon, kind: v.kind, note: v.note });
+        return R.features.locations.update(id, { name: v.name, labelPos: v.labelPos, icon: v.icon, kind: v.kind, note: v.note });
       }
     });
     bindIconField();

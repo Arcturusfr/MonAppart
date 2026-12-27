@@ -1,8 +1,8 @@
 /*
   css/furniture.css — Application « Rangement »
-  Version : V023b
-  Horodatage : 2026-11-27 01:20 (heure de Paris)
-  Résumé : V023b : corps de meuble aplati (.furn-flat) pour tenir à l'écran.
+  Version : V049
+  Horodatage : 2026-12-27 16:00 (heure de Paris)
+  Résumé : V049 : triangles de l’arborescence réduits, type d’emplacement « Zone » (contour en pointillés), position du nom dans les plans (5 choix). V023b : corps de meuble aplati (.furn-flat) pour tenir à l'écran.
 */
 
 /* Nombre d'objets (total, sous-emplacements compris) à droite de chaque libellé de l'arborescence */
@@ -86,6 +86,22 @@
 .furn-flat .furn-name { flex: 1 1 auto; }
 .furn-flat .furn-count { flex: none; }
 .furn-flat .furn-kind { display: none; }
+
+/* V049 : une « Zone » (objets hors des meubles) a un contour en trait interrompu */
+.furn-cell--zone { border-style: dashed; }
+
+/* V049 : position du nom (et des lignes qui l'accompagnent) ; sans classe : à gauche, centré en hauteur */
+.furn-open > * { max-width: 100%; }
+.furn-pos-right { align-items: flex-end; text-align: right; }
+.furn-pos-top, .furn-pos-bottom, .furn-pos-center { align-items: center; text-align: center; }
+.furn-pos-top { justify-content: flex-start; }
+.furn-pos-bottom { justify-content: flex-end; }
+/* Cases aplaties : nom et compteur sur une ligne, les axes sont inversés */
+.furn-flat .furn-open[class*="furn-pos-"] .furn-name { flex: 0 1 auto; }
+.furn-flat .furn-open.furn-pos-right { justify-content: flex-end; align-items: center; }
+.furn-flat .furn-open.furn-pos-top { justify-content: center; align-items: flex-start; }
+.furn-flat .furn-open.furn-pos-bottom { justify-content: center; align-items: flex-end; }
+.furn-flat .furn-open.furn-pos-center { justify-content: center; align-items: center; }
 
 /* Case étroite (< 85 px) : le bandeau de niveau disparaît, toute la case ouvre le menu (« Ouvrir » en tête) */
 @container (max-width: 84px) { .furn-more { display: none; } }

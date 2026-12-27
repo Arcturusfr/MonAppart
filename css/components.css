@@ -1,8 +1,8 @@
 /*
   css/components.css — Application « Rangement »
-  Version : V048
-  Horodatage : 2026-12-27 12:00 (heure de Paris)
-  Résumé : V048 : logement en accès direct dans le rail, triangles de l’arborescence agrandis, bandeau du détail corrigé en écran déplié. V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). V022a : le pictogramme du bouton réduire / élargir le volet est bleu #043BB2 et occupe toute la surface du bouton (le bouton n'est plus coloré).
+  Version : V049
+  Horodatage : 2026-12-27 16:00 (heure de Paris)
+  Résumé : V049 : triangles de l’arborescence réduits, type d’emplacement « Zone » (contour en pointillés), position du nom dans les plans (5 choix). V048 : logement en accès direct dans le rail, triangles de l’arborescence agrandis, bandeau du détail corrigé en écran déplié. V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). V022a : le pictogramme du bouton réduire / élargir le volet est bleu #043BB2 et occupe toute la surface du bouton (le bouton n'est plus coloré).
 */
 
 /* Barre de recherche (sous l'en-tête, masquée par défaut) : champ avec loupe */
@@ -184,7 +184,7 @@
   cursor: pointer;
 }
 .tree-toggle:hover { background: var(--chip-bg); }
-.tree-toggle::before { content: ""; display: inline-block; vertical-align: middle; width: 14px; height: 18px; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); transition: transform 0.16s ease; }
+.tree-toggle::before { content: ""; display: inline-block; vertical-align: middle; width: 10px; height: 11px; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); transition: transform 0.16s ease; }
 .tree-toggle[aria-expanded="true"]::before { transform: rotate(90deg); }
 .tree-toggle--none { display: block; cursor: default; }
 .tree-toggle--none::before { content: none; }
