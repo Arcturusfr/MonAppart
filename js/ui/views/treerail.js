@@ -1,8 +1,8 @@
 /*
   js/ui/views/treerail.js — Application « Rangement »
-  Version : V047
-  Horodatage : 2026-12-26 12:00 (heure de Paris)
-  Résumé : V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). création — arborescence minimale (rail sans libellés) et infobulle Ok / Annuler d'un élément.
+  Version : V048
+  Horodatage : 2026-12-27 12:00 (heure de Paris)
+  Résumé : V048 : logement en accès direct dans le rail, triangles de l’arborescence agrandis, bandeau du détail corrigé en écran déplié. V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). création — arborescence minimale (rail sans libellés) et infobulle Ok / Annuler d'un élément.
 */
 (function () {
   'use strict';
@@ -60,10 +60,14 @@
   function squareFor(info, current) {
     var btn = el('button', {
       class: 'tree-mini-item', type: 'button', 'data-level': info.level,
-      'aria-label': info.name, title: info.name, 'aria-haspopup': 'true',
+      'aria-label': info.name, title: info.name, 'aria-haspopup': info.id === null ? null : 'true',
       'aria-current': current ? 'page' : null
     }, [markFor(info.icon)]);
-    btn.addEventListener('click', function () { openFlyout(info, btn); });
+    // V048 : l'icône du logement est unique, elle y mène directement (sans bulle de confirmation).
+    btn.addEventListener('click', function () {
+      if (info.id === null) { close(false); window.location.hash = info.href; return; }
+      openFlyout(info, btn);
+    });
     return btn;
   }
 
