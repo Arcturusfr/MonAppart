@@ -1,8 +1,8 @@
 /*
   js/features/locations.js — Application « Rangement »
-  Version : V049
-  Horodatage : 2026-12-27 16:00 (heure de Paris)
-  Résumé : V049 : triangles de l’arborescence réduits, type d’emplacement « Zone » (contour en pointillés), position du nom dans les plans (5 choix). V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). V019 : create() accepte une place (geometry) pour un emplacement créé sur une case libre du plan.
+  Version : V050
+  Horodatage : 2026-12-30 01:45 (heure de Paris)
+  Résumé : V050 : arborescence — icônes de pièce agrandies (rail et volet déployé), libellé court de 6 caractères sous l’icône dans le rail, alerte non bloquante si même icône et même libellé. V049 : triangles de l’arborescence réduits, type d’emplacement « Zone » (contour en pointillés), position du nom dans les plans (5 choix). V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). V019 : create() accepte une place (geometry) pour un emplacement créé sur une case libre du plan.
 */
 (function () {
   'use strict';
@@ -40,7 +40,7 @@
     if (parentId && !R.store.getLocation(parentId)) { return fail('L\u2019emplacement parent est introuvable.'); }
     if (siblingClash(parentId, name, null)) { return fail('Un emplacement portant ce nom existe déjà à cet endroit.'); }
 
-    var loc = R.models.newLocation({ name: name, icon: f.icon, labelPos: f.labelPos, kind: f.kind, note: f.note, parentId: parentId });
+    var loc = R.models.newLocation({ name: name, icon: f.icon, short: f.short, labelPos: f.labelPos, kind: f.kind, note: f.note, parentId: parentId });
     if (f.geometry && typeof f.geometry === 'object') { loc.geometry = JSON.parse(JSON.stringify(f.geometry)); }
     var res = R.store.update(function (d) { d.locations.push(loc); });
     return res.ok ? { ok: true, location: loc } : storeFailure(res);
@@ -62,6 +62,7 @@
       target.note = cleanText(f.note);
       target.labelPos = cleanText(f.labelPos);
       target.icon = target.kind === 'piece' ? cleanText(f.icon) : '';
+      target.short = target.kind === 'piece' ? cleanText(f.short).slice(0, 6) : '';
       target.updatedAt = now();
     });
     return res.ok ? { ok: true } : storeFailure(res);
@@ -122,7 +123,7 @@
     var newLocs = [];
     var newItems = [];
     function copy(from, toParentId, toName) {
-      var c = R.models.newLocation({ name: toName, kind: from.kind, icon: from.icon, labelPos: from.labelPos, note: from.note, parentId: toParentId });
+      var c = R.models.newLocation({ name: toName, kind: from.kind, icon: from.icon, short: from.short, labelPos: from.labelPos, note: from.note, parentId: toParentId });
       newLocs.push(c);
       if (content === 'all') {
         R.store.itemsIn(from.id).forEach(function (it) {

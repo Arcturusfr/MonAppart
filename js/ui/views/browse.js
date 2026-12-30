@@ -1,8 +1,8 @@
 /*
   js/ui/views/browse.js — Application « Rangement »
-  Version : V047
-  Horodatage : 2026-12-26 12:00 (heure de Paris)
-  Résumé : V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). V020 : arborescence = afficher / masquer (bouton de l'en-tête du détail) + largeur rail / large (bouton du volet) ; sur écran replié, volet recouvrant toujours large ; flèche de dépliement dans le rail.
+  Version : V050
+  Horodatage : 2026-12-30 01:45 (heure de Paris)
+  Résumé : V050 : arborescence — icônes de pièce agrandies (rail et volet déployé), libellé court de 6 caractères sous l’icône dans le rail, alerte non bloquante si même icône et même libellé. V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). V020 : arborescence = afficher / masquer (bouton de l'en-tête du détail) + largeur rail / large (bouton du volet) ; sur écran replié, volet recouvrant toujours large ; flèche de dépliement dans le rail.
 */
 (function () {
   'use strict';
@@ -121,8 +121,9 @@
   }
 
   // V047 : icône devant le libellé.
-  function labelled(icon, name) {
-    return [el('span', { class: 'tree-icon', 'aria-hidden': 'true' }, [R.ui.icons.create(icon, 20)]), el('span', { class: 'tree-label' }, [name])];
+  // V050 : icône agrandie (26 px) pour les pièces et le logement ; pas de libellé court ici.
+  function labelled(icon, name, big) {
+    return [el('span', { class: 'tree-icon', 'aria-hidden': 'true' }, [R.ui.icons.create(icon, big ? 26 : 20)]), el('span', { class: 'tree-label' }, [name])];
   }
 
   function renderNode(loc, depth, currentId) {
@@ -142,7 +143,7 @@
         href: R.ui.router.href(loc.id),
         'data-level': R.models.levelOf(depth),
         'aria-current': loc.id === currentId ? 'page' : null
-      }, labelled(R.ui.icons.forLocation(loc), loc.name)),
+      }, labelled(R.ui.icons.forLocation(loc), loc.name, loc.kind === 'piece')),
       countBadge(loc.id)
     ])];
     if (kids.length) {
@@ -163,7 +164,7 @@
     }, [R.ui.icons.create('collapse-h', 20)]);
     container.appendChild(el('div', { class: 'tree-head' }, [
       rootToggle,
-      el('a', { class: 'tree-root', href: R.ui.router.href(null), 'aria-current': rootCurrent ? 'page' : null }, labelled('maison', R.models.rootLabel())),
+      el('a', { class: 'tree-root', href: R.ui.router.href(null), 'aria-current': rootCurrent ? 'page' : null }, labelled('maison', R.models.rootLabel(), true)),
       shrink
     ]));
     var kids = R.store.childLocations(null);

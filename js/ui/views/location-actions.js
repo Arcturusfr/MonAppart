@@ -1,8 +1,8 @@
 /*
   js/ui/views/location-actions.js — Application « Rangement »
-  Version : V049
-  Horodatage : 2026-12-27 16:00 (heure de Paris)
-  Résumé : V049 : triangles de l’arborescence réduits, type d’emplacement « Zone » (contour en pointillés), position du nom dans les plans (5 choix). V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). V019 : openCreate(parentId, spot) — création sur une case libre du plan.
+  Version : V050
+  Horodatage : 2026-12-30 01:45 (heure de Paris)
+  Résumé : V050 : arborescence — icônes de pièce agrandies (rail et volet déployé), libellé court de 6 caractères sous l’icône dans le rail, alerte non bloquante si même icône et même libellé. V049 : triangles de l’arborescence réduits, type d’emplacement « Zone » (contour en pointillés), position du nom dans les plans (5 choix). V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). V019 : openCreate(parentId, spot) — création sur une case libre du plan.
 */
 (function () {
   'use strict';
@@ -24,14 +24,41 @@
       options: [{ value: '', label: 'À gauche' }, { value: 'right', label: 'À droite' }, { value: 'top', label: 'En haut' }, { value: 'bottom', label: 'En bas' }, { value: 'center', label: 'Au centre' }] };
   }
 
-  // Le choix de l'icône n'est proposé que pour le type « Pièce ».
-  function bindIconField() {
+  // V050 : libellé court affiché sous l'icône de la pièce dans le rail.
+  function shortField(value) {
+    return { name: 'short', label: 'Libellé court sous l\u2019icône (facultatif)', value: value || '', maxlength: 6, hint: '6 caractères maximum, affiché dans l\u2019arborescence réduite.' };
+  }
+
+  // Autres pièces ayant la même icône ET le même libellé court (vide compris).
+  function sameMark(id, icon, short) {
+    var wanted = R.models.normalizeText(short.trim());
+    return R.store.locations().filter(function (l) {
+      return l.id !== id && l.kind === 'piece' && (l.icon || 'carre') === (icon || 'carre') &&
+        R.models.normalizeText(l.short || '') === wanted;
+    });
+  }
+
+  // Icône et libellé court ne sont proposés que pour le type « Pièce » ; alerte non bloquante en cas de doublon.
+  function bindIconField(id) {
     var kinds = document.querySelectorAll('select[name="kind"]');
     var select = kinds[kinds.length - 1];
-    var pick = select && select.closest('form, dialog').querySelector('.icon-pick');
-    if (!pick) { return; }
-    var sync = function () { pick.parentNode.hidden = select.value !== 'piece'; };
+    var scope = select && select.closest('form, dialog');
+    var pick = scope && scope.querySelector('.icon-pick');
+    var short = scope && scope.querySelector('input[name="short"]');
+    if (!pick || !short) { return; }
+    var warn = R.ui.dom.el('p', { class: 'field-warn', role: 'status' });
+    short.parentNode.appendChild(warn);
+    var sync = function () {
+      var piece = select.value === 'piece';
+      pick.parentNode.hidden = !piece;
+      short.parentNode.hidden = !piece;
+      var names = piece ? sameMark(id, pick.value, short.value).map(function (l) { return '\u00ab ' + l.name + ' \u00bb'; }) : [];
+      warn.textContent = names.length ? 'Même icône et même libellé que ' + names.join(', ') + '. Vous pouvez tout de même enregistrer.' : '';
+      warn.hidden = !names.length;
+    };
     select.addEventListener('change', sync);
+    pick.addEventListener('change', sync);
+    short.addEventListener('input', sync);
     sync();
   }
 
@@ -45,6 +72,7 @@
         { name: 'name', label: 'Nom', maxlength: 80 },
         { name: 'kind', label: 'Type', type: 'select', options: kindOptions(), value: parent ? 'autre' : 'piece' },
         iconField(),
+        shortField(),
         labelPosField(),
         { name: 'note', label: 'Note (facultatif)', type: 'textarea' }
       ],
@@ -56,10 +84,10 @@
           R.features.furniture.pin(parentId || R.features.furniture.ROOT);
           geometry = { zone: spot.zone, col: spot.col, row: spot.row, w: 1, h: 1 };
         }
-        return R.features.locations.create({ name: v.name, icon: v.kind === 'piece' ? v.icon : '', kind: v.kind, labelPos: v.labelPos, note: v.note, parentId: parentId, geometry: geometry });
+        return R.features.locations.create({ name: v.name, icon: v.kind === 'piece' ? v.icon : '', short: v.kind === 'piece' ? v.short : '', kind: v.kind, labelPos: v.labelPos, note: v.note, parentId: parentId, geometry: geometry });
       }
     });
-    bindIconField();
+    bindIconField(null);
   }
 
   function openEdit(id) {
@@ -71,15 +99,16 @@
         { name: 'name', label: 'Nom', value: loc.name, maxlength: 80 },
         { name: 'kind', label: 'Type', type: 'select', options: kindOptions(), value: loc.kind },
         iconField(loc.icon),
+        shortField(loc.short),
         labelPosField(loc.labelPos),
         { name: 'note', label: 'Note (facultatif)', type: 'textarea', value: loc.note }
       ],
       submitLabel: 'Enregistrer',
       onSubmit: function (v) {
-        return R.features.locations.update(id, { name: v.name, labelPos: v.labelPos, icon: v.icon, kind: v.kind, note: v.note });
+        return R.features.locations.update(id, { name: v.name, labelPos: v.labelPos, icon: v.icon, short: v.short, kind: v.kind, note: v.note });
       }
     });
-    bindIconField();
+    bindIconField(id);
   }
 
   function openMove(id) {

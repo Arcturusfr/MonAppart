@@ -1,8 +1,8 @@
 /*
   js/ui/views/treerail.js — Application « Rangement »
-  Version : V048
-  Horodatage : 2026-12-27 12:00 (heure de Paris)
-  Résumé : V048 : logement en accès direct dans le rail, triangles de l’arborescence agrandis, bandeau du détail corrigé en écran déplié. V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). création — arborescence minimale (rail sans libellés) et infobulle Ok / Annuler d'un élément.
+  Version : V050
+  Horodatage : 2026-12-30 01:45 (heure de Paris)
+  Résumé : V050 : arborescence — icônes de pièce agrandies (rail et volet déployé), libellé court de 6 caractères sous l’icône dans le rail, alerte non bloquante si même icône et même libellé. V048 : logement en accès direct dans le rail, triangles de l’arborescence agrandis, bandeau du détail corrigé en écran déplié. V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). création — arborescence minimale (rail sans libellés) et infobulle Ok / Annuler d'un élément.
 */
 (function () {
   'use strict';
@@ -52,17 +52,19 @@
   }
 
   // V047 : le carré reste l'icône par défaut.
-  function markFor(icon) {
-    if (icon === 'carre') { return el('span', { class: 'mini-dot', 'aria-hidden': 'true' }); }
-    return el('span', { class: 'mini-icon', 'aria-hidden': 'true' }, [R.ui.icons.create(icon, 24)]);
+  // V050 : icônes agrandies (32 px) pour les pièces et le logement.
+  function markFor(icon, big) {
+    var cls = big ? ' mini-big' : '';
+    if (icon === 'carre') { return el('span', { class: 'mini-dot' + cls, 'aria-hidden': 'true' }); }
+    return el('span', { class: 'mini-icon' + cls, 'aria-hidden': 'true' }, [R.ui.icons.create(icon, big ? 32 : 24)]);
   }
 
   function squareFor(info, current) {
     var btn = el('button', {
-      class: 'tree-mini-item', type: 'button', 'data-level': info.level,
+      class: 'tree-mini-item' + (info.big ? ' tree-mini-item--big' : ''), type: 'button', 'data-level': info.level,
       'aria-label': info.name, title: info.name, 'aria-haspopup': info.id === null ? null : 'true',
       'aria-current': current ? 'page' : null
-    }, [markFor(info.icon)]);
+    }, [markFor(info.icon, info.big), info.short ? el('span', { class: 'mini-short', 'aria-hidden': 'true' }, [info.short]) : null]);
     // V048 : l'icône du logement est unique, elle y mène directement (sans bulle de confirmation).
     btn.addEventListener('click', function () {
       if (info.id === null) { close(false); window.location.hash = info.href; return; }
@@ -78,7 +80,7 @@
   // api : { isOpen(id), toggle(id), currentId, rootCurrent }
   // Renvoie { head, body } : la racine (figée) et la liste des emplacements visibles.
   function create(api) {
-    var rootInfo = { id: null, icon: 'maison', name: R.models.rootLabel(), path: '', level: 'racine', href: R.ui.router.href(null) };
+    var rootInfo = { id: null, icon: 'maison', big: true, name: R.models.rootLabel(), path: '', level: 'racine', href: R.ui.router.href(null) };
     var head = squareFor(rootInfo, api.rootCurrent);
 
     var list = el('ul', { class: 'tree-mini' });
@@ -86,7 +88,7 @@
       R.store.childLocations(parentId).forEach(function (loc) {
         var kids = R.store.childLocations(loc.id);
         var expanded = api.isOpen(loc.id);
-        var info = { id: loc.id, icon: R.ui.icons.forLocation(loc), name: loc.name, path: pathOf(loc.id), level: R.models.levelOf(depth), href: R.ui.router.href(loc.id) };
+        var info = { id: loc.id, icon: R.ui.icons.forLocation(loc), big: loc.kind === 'piece', short: loc.kind === 'piece' ? loc.short : '', name: loc.name, path: pathOf(loc.id), level: R.models.levelOf(depth), href: R.ui.router.href(loc.id) };
         var toggle = kids.length
           ? el('button', {
               class: 'tree-toggle', type: 'button', 'aria-expanded': expanded ? 'true' : 'false',
