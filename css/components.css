@@ -1,8 +1,8 @@
 /*
   css/components.css — Application « Rangement »
-  Version : V052
-  Horodatage : 2026-12-30 20:25 (heure de Paris)
-  Résumé : V052 : plan du logement en entier (3 tailles, menu), ouverture sur la couche Plan en entier, libellé « Élec » et bouton de couche à largeur fixe, repère ▾ sur les boutons à menu. V051 : plan du logement — pièces claires, cloisons dans l’espacement, murs extérieurs épais, ombre autour du logement, fond extérieur distinct ; libellé court porté à 7 caractères (rail élargi à 96 px). V050 : arborescence — icônes de pièce agrandies (rail et volet déployé), libellé court de 6 caractères sous l’icône dans le rail, alerte non bloquante si même icône et même libellé. V049 : triangles de l’arborescence réduits, type d’emplacement « Zone » (contour en pointillés), position du nom dans les plans (5 choix). V048 : logement en accès direct dans le rail, triangles de l’arborescence agrandis, bandeau du détail corrigé en écran déplié. V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). V022a : le pictogramme du bouton réduire / élargir le volet est bleu #043BB2 et occupe toute la surface du bouton (le bouton n'est plus coloré).
+  Version : V052a
+  Horodatage : 2026-12-30 23:21 (heure de Paris)
+  Résumé : V052a : repère de menu plus visible, icône de pièce à la position choisie pour le nom, pastilles d’alerte à l’intérieur du bouton Réglages. V052 : plan du logement en entier (3 tailles, menu), ouverture sur la couche Plan en entier, libellé « Élec » et bouton de couche à largeur fixe, repère ▾ sur les boutons à menu. V051 : plan du logement — pièces claires, cloisons dans l’espacement, murs extérieurs épais, ombre autour du logement, fond extérieur distinct ; libellé court porté à 7 caractères (rail élargi à 96 px). V050 : arborescence — icônes de pièce agrandies (rail et volet déployé), libellé court de 6 caractères sous l’icône dans le rail, alerte non bloquante si même icône et même libellé. V049 : triangles de l’arborescence réduits, type d’emplacement « Zone » (contour en pointillés), position du nom dans les plans (5 choix). V048 : logement en accès direct dans le rail, triangles de l’arborescence agrandis, bandeau du détail corrigé en écran déplié. V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). V022a : le pictogramme du bouton réduire / élargir le volet est bleu #043BB2 et occupe toute la surface du bouton (le bouton n'est plus coloré).
 */
 
 /* Barre de recherche (sous l'en-tête, masquée par défaut) : champ avec loupe */
@@ -353,8 +353,9 @@ a.list-row:hover { background: #F3F6F7; }
 }
 
 /* Pastilles sur le pictogramme Réglages : mise à jour disponible (jaune, en haut à droite) ; modifications non sauvegardées (orange, en haut à gauche) */
-.app-link[data-badge="update"]::after { content: "\25CF"; position: absolute; top: -3px; right: -2px; font-size: 15px; line-height: 1; color: #FFD166; text-shadow: 0 0 2px #043BB2; }
-.app-link[data-unsaved="true"]::before { content: "\25CF"; position: absolute; top: -3px; left: -2px; font-size: 15px; line-height: 1; color: #FF8A5B; text-shadow: 0 0 2px #043BB2; }
+.app-link[data-badge="update"]::after, .app-link[data-unsaved="true"]::before { content: ""; position: absolute; top: 15%; width: 11px; height: 11px; border-radius: 50%; box-shadow: 0 0 0 2px var(--brand); pointer-events: none; }
+.app-link[data-badge="update"]::after { right: 15%; background: #FFD166; }
+.app-link[data-unsaved="true"]::before { left: 15%; background: #FF8A5B; z-index: 1; }
 
 @media (prefers-reduced-motion: reduce) {
   .tree-children, .tree-toggle::before, .tree-children > .tree, .kind-chev { transition: none; }
@@ -384,4 +385,5 @@ a.list-row:hover { background: #F3F6F7; }
 
 /* V052 : repère ▾ sur les boutons-pictogrammes qui ouvrent un menu. */
 .view-btn.has-caret { position: relative; }
-.view-btn.has-caret::after { content: '\25BE'; position: absolute; right: 4px; bottom: 1px; font-size: 12px; line-height: 1; pointer-events: none; }
+.view-btn.has-caret .icon { transform: translate(-2px, -2px); }
+.view-btn.has-caret::after { content: ''; position: absolute; right: 5px; bottom: 7px; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 7px solid currentColor; pointer-events: none; }
