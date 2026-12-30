@@ -1,8 +1,8 @@
 /*
   css/furniture.css — Application « Rangement »
-  Version : V051
-  Horodatage : 2026-12-30 02:20 (heure de Paris)
-  Résumé : V051 : plan du logement — pièces claires, cloisons dans l’espacement, murs extérieurs épais, ombre autour du logement, fond extérieur distinct ; libellé court porté à 7 caractères (rail élargi à 96 px). V049 : triangles de l’arborescence réduits, type d’emplacement « Zone » (contour en pointillés), position du nom dans les plans (5 choix). V023b : corps de meuble aplati (.furn-flat) pour tenir à l'écran.
+  Version : V051a
+  Horodatage : 2026-12-30 15:13 (heure de Paris)
+  Résumé : V051a : nom agrandi sur le plan du logement pour les pièces d’au moins 3 × 3 cases. V051 : plan du logement — pièces claires, cloisons dans l’espacement, murs extérieurs épais, ombre autour du logement, fond extérieur distinct ; libellé court porté à 7 caractères (rail élargi à 96 px). V049 : triangles de l’arborescence réduits, type d’emplacement « Zone » (contour en pointillés), position du nom dans les plans (5 choix). V023b : corps de meuble aplati (.furn-flat) pour tenir à l'écran.
 */
 
 /* Nombre d'objets (total, sous-emplacements compris) à droite de chaque libellé de l'arborescence */
@@ -160,3 +160,7 @@
 .furn-body--walls .furn-cell.is-selected { background: #E3F1EF; }
 .furn-body--walls .opn-break { fill: #F8FAFC; }
 .furn-view[data-editing="true"] .furn-body--walls .furn-slot { border-color: #64748B; }
+
+/* V051a : plan du logement — nom agrandi pour les pièces d'au moins 3 x 3 cases. */
+.furn-body--walls .furn-cell--large .furn-name { font-size: 1.3rem; line-height: 1.25; }
+.furn-body--walls.furn-compact .furn-cell--large .furn-name { font-size: 1.05rem; }
