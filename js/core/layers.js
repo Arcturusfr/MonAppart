@@ -1,23 +1,22 @@
 /*
   js/core/layers.js — Application « MonAppart »
-  Version : V035
-  Horodatage : 2026-12-19 02:26 (heure de Paris)
-  Résumé : V035 : la couche Eau devient sélectionnable (available: true). V031 : la couche Électricité devient sélectionnable (available: true) ; sinon inchangé (V027 : registre des couches, couche active mémorisée, couleur d'en-tête).
+  Version : V052
+  Horodatage : 2026-12-30 20:25 (heure de Paris)
+  Résumé : V052 : plan du logement en entier (3 tailles, menu), ouverture sur la couche Plan en entier, libellé « Élec » et bouton de couche à largeur fixe, repère ▾ sur les boutons à menu. V035 : la couche Eau devient sélectionnable (available: true). V031 : la couche Électricité devient sélectionnable (available: true) ; sinon inchangé (V027 : registre des couches, couche active mémorisée, couleur d'en-tête).
 */
 (function () {
   'use strict';
 
   var R = window.Rangement;
   var AUX = 'layer';                 // clé annexe : « rangement.data.layer »
-  var DEFAULT = 'objets';            // comportement historique de l'application
-  var active = DEFAULT;
+  var active = 'plan';
 
   // `base` : socle toujours présent. `available: false` : affichée grisée, pas encore sélectionnable.
   // `color` : couleur d'en-tête (texte blanc, contraste ≥ 4,5:1) ; Objets garde le bleu historique.
   var LAYERS = Object.freeze([
     Object.freeze({ id: 'plan', label: 'Plan', hint: 'Pièces, meubles et ouvertures', color: '#0369A1', base: true, available: true }),
     Object.freeze({ id: 'objets', label: 'Objets', hint: 'Objets rangés', color: '#043BB2', base: false, available: true }),
-    Object.freeze({ id: 'electricite', label: 'Électricité', hint: 'Tableau, prises, circuits', color: '#B45309', base: false, available: true }),
+    Object.freeze({ id: 'electricite', label: 'Électricité', short: 'Élec', hint: 'Tableau, prises, circuits', color: '#B45309', base: false, available: true }),
     Object.freeze({ id: 'eau', label: 'Eau', hint: 'Arrivées, évacuations, appareils', color: '#0F766E', base: false, available: true })
   ]);
 
@@ -42,9 +41,9 @@
     if (meta) { meta.setAttribute('content', layer.color); }
   }
 
+  // V052 : l'application s'ouvre toujours sur la couche « Plan ».
   function init() {
-    var saved = R.storage.getAux(AUX);
-    active = isAvailable(saved) ? saved : DEFAULT;
+    active = 'plan';
     apply();
   }
 

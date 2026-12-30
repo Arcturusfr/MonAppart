@@ -1,8 +1,8 @@
 /*
   js/ui/components/detailbar.js — Application « Rangement »
-  Version : V021
-  Horodatage : 2026-11-24 01:46 (heure de Paris)
-  Résumé : V021 : « Actions » devient un bouton-pictogramme (nom accessible conservé).
+  Version : V052
+  Horodatage : 2026-12-30 20:25 (heure de Paris)
+  Résumé : V052 : plan du logement en entier (3 tailles, menu), ouverture sur la couche Plan en entier, libellé « Élec » et bouton de couche à largeur fixe, repère ▾ sur les boutons à menu. V021 : « Actions » devient un bouton-pictogramme (nom accessible conservé).
 */
 (function () {
   'use strict';
@@ -108,7 +108,7 @@
     var commands = [];
     if (opts.actions && opts.actions.length) {
       var toggle = el('button', {
-        class: 'view-btn', type: 'button', id: 'manage-toggle', 'aria-haspopup': 'true', 'aria-label': 'Actions', title: 'Actions'
+        class: 'view-btn has-caret', type: 'button', id: 'manage-toggle', 'aria-haspopup': 'true', 'aria-label': 'Actions', title: 'Actions'
       }, [R.ui.icons.create('actions', 22), el('span', { class: 'visually-hidden' }, ['Actions'])]);
       toggle.addEventListener('click', function () {
         R.ui.components.contextmenu.open({

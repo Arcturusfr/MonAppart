@@ -1,8 +1,8 @@
 /*
   js/ui/icons.js — Application « Rangement »
-  Version : V049
-  Horodatage : 2026-12-27 16:00 (heure de Paris)
-  Résumé : V049 : triangles de l’arborescence réduits, type d’emplacement « Zone » (contour en pointillés), position du nom dans les plans (5 choix). V047a : icônes de pièce couloir, débarras, placard et colonne montante. V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). V024 : pictogramme « door » (ouvertures).
+  Version : V052
+  Horodatage : 2026-12-30 20:25 (heure de Paris)
+  Résumé : V052 : plan du logement en entier (3 tailles, menu), ouverture sur la couche Plan en entier, libellé « Élec » et bouton de couche à largeur fixe, repère ▾ sur les boutons à menu. V049 : triangles de l’arborescence réduits, type d’emplacement « Zone » (contour en pointillés), position du nom dans les plans (5 choix). V047a : icônes de pièce couloir, débarras, placard et colonne montante. V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). V024 : pictogramme « door » (ouvertures).
 */
 (function () {
   'use strict';
@@ -100,6 +100,7 @@
       ['rect', { x: 4.5, y: 7, width: 2, height: 1.5, 'stroke-width': 1, 'stroke-linecap': 'butt', 'stroke-linejoin': 'miter' }], ['rect', { x: 4.5, y: 11, width: 2, height: 1.5, 'stroke-width': 1, 'stroke-linecap': 'butt', 'stroke-linejoin': 'miter' }], ['rect', { x: 4.5, y: 15, width: 2, height: 1.5, 'stroke-width': 1, 'stroke-linecap': 'butt', 'stroke-linejoin': 'miter' }]
     ],
     // Agrandir le plan (coins vers l'extérieur) / l'ajuster à l'écran (coins vers l'intérieur)
+    'plan-full': [['rect', { x: 3, y: 3, width: 18, height: 18, rx: 2 }], ['path', { d: 'M7 10V7h3M17 14v3h-3' }]],
     'zoom-in': [['path', { d: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5' }]],
     'zoom-out': [['path', { d: 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' }]],
     // V047 : icônes des emplacements (arborescence)

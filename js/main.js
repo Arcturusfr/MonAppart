@@ -1,8 +1,8 @@
 /*
   js/main.js — Application « MonAppart »
-  Version : V051
-  Horodatage : 2026-12-30 02:20 (heure de Paris)
-  Résumé : V051 : plan du logement — pièces claires, cloisons dans l’espacement, murs extérieurs épais, ombre autour du logement, fond extérieur distinct ; libellé court porté à 7 caractères (rail élargi à 96 px). V046 : tableau modifiable (circuit, intensité, section, disjoncteur général), rappel de défilement, bouton « Tableau ». V045 : circuits en objets avec identifiant (schemaVersion 6), tableau électrique en plein écran (lecture seule), « Ok » de la fenêtre d’infos lisible. V034 : version ; aucun module ajouté. V033 : version ; aucun module ajouté. V032 : version ; aucun module ajouté. V031 : modules network.js (features et vue) contrôlés au démarrage ; V029 : overview.js.
+  Version : V052
+  Horodatage : 2026-12-30 20:25 (heure de Paris)
+  Résumé : V052 : plan du logement en entier (3 tailles, menu), ouverture sur la couche Plan en entier, libellé « Élec » et bouton de couche à largeur fixe, repère ▾ sur les boutons à menu. V051 : plan du logement — pièces claires, cloisons dans l’espacement, murs extérieurs épais, ombre autour du logement, fond extérieur distinct ; libellé court porté à 7 caractères (rail élargi à 96 px). V046 : tableau modifiable (circuit, intensité, section, disjoncteur général), rappel de défilement, bouton « Tableau ». V045 : circuits en objets avec identifiant (schemaVersion 6), tableau électrique en plein écran (lecture seule), « Ok » de la fenêtre d’infos lisible. V034 : version ; aucun module ajouté. V033 : version ; aucun module ajouté. V032 : version ; aucun module ajouté. V031 : modules network.js (features et vue) contrôlés au démarrage ; V029 : overview.js.
 */
 (function () {
   'use strict';
@@ -93,6 +93,12 @@
 
     R.store.init();
     R.features.backup.init();
+    // V052 : à chaque ouverture, plan du logement, couche « Plan », en entier.
+    R.storage.setAux('planview', 'graphic');
+    R.storage.setAux('planzoom', 'full');
+    if (window.location.hash && window.location.hash !== '#/') {
+      try { window.history.replaceState(null, '', '#/'); } catch (err) { window.location.hash = '#/'; }
+    }
     R.layers.init();
     R.ui.router.init();
     R.ui.layout.init();

@@ -1,8 +1,8 @@
 /*
   css/furniture.css — Application « Rangement »
-  Version : V051a
-  Horodatage : 2026-12-30 15:13 (heure de Paris)
-  Résumé : V051a : nom agrandi sur le plan du logement pour les pièces d’au moins 3 × 3 cases. V051 : plan du logement — pièces claires, cloisons dans l’espacement, murs extérieurs épais, ombre autour du logement, fond extérieur distinct ; libellé court porté à 7 caractères (rail élargi à 96 px). V049 : triangles de l’arborescence réduits, type d’emplacement « Zone » (contour en pointillés), position du nom dans les plans (5 choix). V023b : corps de meuble aplati (.furn-flat) pour tenir à l'écran.
+  Version : V052
+  Horodatage : 2026-12-30 20:25 (heure de Paris)
+  Résumé : V052 : plan du logement en entier (3 tailles, menu), ouverture sur la couche Plan en entier, libellé « Élec » et bouton de couche à largeur fixe, repère ▾ sur les boutons à menu. V051a : nom agrandi sur le plan du logement pour les pièces d’au moins 3 × 3 cases. V051 : plan du logement — pièces claires, cloisons dans l’espacement, murs extérieurs épais, ombre autour du logement, fond extérieur distinct ; libellé court porté à 7 caractères (rail élargi à 96 px). V049 : triangles de l’arborescence réduits, type d’emplacement « Zone » (contour en pointillés), position du nom dans les plans (5 choix). V023b : corps de meuble aplati (.furn-flat) pour tenir à l'écran.
 */
 
 /* Nombre d'objets (total, sous-emplacements compris) à droite de chaque libellé de l'arborescence */
@@ -164,3 +164,12 @@
 /* V051a : plan du logement — nom agrandi pour les pièces d'au moins 3 x 3 cases. */
 .furn-body--walls .furn-cell--large .furn-name { font-size: 1.3rem; line-height: 1.25; }
 .furn-body--walls.furn-compact .furn-cell--large .furn-name { font-size: 1.05rem; }
+
+/* V052 : plan du logement en entier ; nom ou, s'il ne tient pas, icône. */
+.furn-ico { display: none; line-height: 0; align-self: center; color: var(--level-color, var(--ink)); }
+.furn-full .furn-open { padding: 0 2px; min-height: 0; }
+.furn-full .furn-name { white-space: normal; overflow: visible; overflow-wrap: normal; word-break: normal; }
+.furn-full .furn-count, .furn-full .furn-kind, .furn-full .furn-more { display: none; }
+.furn-full .furn-cell--noname .furn-name { display: none; }
+.furn-full .furn-cell--noname .furn-ico { display: block; }
+.furn-full .furn-cell--noname .furn-open { align-items: center; justify-content: center; padding: 0; }

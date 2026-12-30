@@ -1,8 +1,8 @@
 /*
   js/ui/views/location.js — Application « MonAppart »
-  Version : V027
-  Horodatage : 2026-12-13 18:10 (heure de Paris)
-  Résumé : V027 : couche « Plan » = structure seule (objets masqués) ; couche « Objets » = comportement habituel.
+  Version : V052
+  Horodatage : 2026-12-30 20:25 (heure de Paris)
+  Résumé : V052 : plan du logement en entier (3 tailles, menu), ouverture sur la couche Plan en entier, libellé « Élec » et bouton de couche à largeur fixe, repère ▾ sur les boutons à menu. V027 : couche « Plan » = structure seule (objets masqués) ; couche « Objets » = comportement habituel.
 */
 (function () {
   'use strict';
@@ -184,7 +184,7 @@
     var viewSwitch = planScope ? V.switcher('plan') : (furnScope ? V.switcher() : null);
     var views = [];
     if (viewSwitch) { views.push(viewSwitch); }
-    if (planGraphic) { views.push(V.zoomButton()); }
+    if (planGraphic) { views.push(V.zoomButton(!loc)); }
     if (anyGraphic) { views.push(V.editButton(planScope ? 'plan' : 'furniture')); }
     if (anyGraphic && V.isEditing()) { views.push(V.helpButton(planScope ? 'plan' : 'furniture')); }
     if (planGraphic && V.isEditing()) { views.push(V.openingsButton()); }

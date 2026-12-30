@@ -1,8 +1,8 @@
 /*
   js/ui/components/layerbar.js — Application « MonAppart »
-  Version : V029
-  Horodatage : 2026-12-13 22:56 (heure de Paris)
-  Résumé : V029 : bouton « Vue d'ensemble » (ouvre la vue 3D des couches) ; V027 : barre de sélection des couches.
+  Version : V052
+  Horodatage : 2026-12-30 20:25 (heure de Paris)
+  Résumé : V052 : plan du logement en entier (3 tailles, menu), ouverture sur la couche Plan en entier, libellé « Élec » et bouton de couche à largeur fixe, repère ▾ sur les boutons à menu. V029 : bouton « Vue d'ensemble » (ouvre la vue 3D des couches) ; V027 : barre de sélection des couches.
 */
 (function () {
   'use strict';
@@ -62,7 +62,7 @@
         'aria-label': label, title: layer.available ? layer.label + ' \u2014 ' + layer.hint : label
       };
       if (!layer.available) { attrs.disabled = true; }
-      var text = el('span', { class: 'layer-btn-text' }, [layer.label]);
+      var text = el('span', { class: 'layer-btn-text' }, [layer.short || layer.label]);
       var btn = el('button', attrs, [icon(layer.id), text]);
       btn.addEventListener('click', function () { R.layers.set(layer.id); });
       parts[layer.id] = { btn: btn, text: text };
