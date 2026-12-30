@@ -1,8 +1,8 @@
 /*
   js/features/locations.js — Application « Rangement »
-  Version : V050
-  Horodatage : 2026-12-30 01:45 (heure de Paris)
-  Résumé : V050 : arborescence — icônes de pièce agrandies (rail et volet déployé), libellé court de 6 caractères sous l’icône dans le rail, alerte non bloquante si même icône et même libellé. V049 : triangles de l’arborescence réduits, type d’emplacement « Zone » (contour en pointillés), position du nom dans les plans (5 choix). V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). V019 : create() accepte une place (geometry) pour un emplacement créé sur une case libre du plan.
+  Version : V051
+  Horodatage : 2026-12-30 02:20 (heure de Paris)
+  Résumé : V051 : plan du logement — pièces claires, cloisons dans l’espacement, murs extérieurs épais, ombre autour du logement, fond extérieur distinct ; libellé court porté à 7 caractères (rail élargi à 96 px). V050 : arborescence — icônes de pièce agrandies (rail et volet déployé), libellé court de 6 caractères sous l’icône dans le rail, alerte non bloquante si même icône et même libellé. V049 : triangles de l’arborescence réduits, type d’emplacement « Zone » (contour en pointillés), position du nom dans les plans (5 choix). V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). V019 : create() accepte une place (geometry) pour un emplacement créé sur une case libre du plan.
 */
 (function () {
   'use strict';
@@ -62,7 +62,7 @@
       target.note = cleanText(f.note);
       target.labelPos = cleanText(f.labelPos);
       target.icon = target.kind === 'piece' ? cleanText(f.icon) : '';
-      target.short = target.kind === 'piece' ? cleanText(f.short).slice(0, 6) : '';
+      target.short = target.kind === 'piece' ? cleanText(f.short).slice(0, 7) : '';
       target.updatedAt = now();
     });
     return res.ok ? { ok: true } : storeFailure(res);

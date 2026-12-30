@@ -1,12 +1,12 @@
 /*
   sw.js — Application « MonAppart »
-  Version : V050
-  Horodatage : 2026-12-30 01:45 (heure de Paris)
-  Résumé : V050 : arborescence — icônes de pièce agrandies (rail et volet déployé), libellé court de 6 caractères sous l’icône dans le rail, alerte non bloquante si même icône et même libellé. V049 : triangles de l’arborescence réduits, type d’emplacement « Zone » (contour en pointillés), position du nom dans les plans (5 choix). V048 : logement en accès direct dans le rail, triangles de l’arborescence agrandis, bandeau du détail corrigé en écran déplié. V047a : icônes de pièce couloir, débarras, placard et colonne montante. V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). V046b : modules du tableau élargis pour les numéros à 2 chiffres. V046a : correction du défilement du tableau (les premiers modules étaient inaccessibles). V046 : tableau modifiable (circuit, intensité, section, disjoncteur général), rappel de défilement, bouton « Tableau ». V045a : tableau par défaut dans l’ordre réel (disjoncteur général en haut, une rangée alignée dessous, 10 fusibles). V045 : circuits en objets avec identifiant (schemaVersion 6), tableau électrique en plein écran (lecture seule), « Ok » de la fenêtre d’infos lisible. V044 : version. V043 : version. V042a : version ; aucun fichier ajouté. V042 : version ; aucun fichier ajouté. V041 : version ; aucun fichier ajouté. V040a : version ; aucun fichier ajouté. V040 : version ; aucun fichier ajouté. V039 : version ; aucun fichier ajouté. V038 : version ; aucun fichier ajouté. V037a : version ; aucun fichier ajouté. V037 : version ; aucun fichier ajouté. V036 : version ; aucun fichier ajouté. V035 : version ; aucun fichier ajouté. V034 : version ; aucun fichier ajouté. V033 : version ; aucun fichier ajouté. V032 : version ; aucun fichier ajouté. V031 : version ; network.css, features/network.js et ui/views/network.js pré-cachés.
+  Version : V051
+  Horodatage : 2026-12-30 02:20 (heure de Paris)
+  Résumé : V051 : plan du logement — pièces claires, cloisons dans l’espacement, murs extérieurs épais, ombre autour du logement, fond extérieur distinct ; libellé court porté à 7 caractères (rail élargi à 96 px). V050 : arborescence — icônes de pièce agrandies (rail et volet déployé), libellé court de 6 caractères sous l’icône dans le rail, alerte non bloquante si même icône et même libellé. V049 : triangles de l’arborescence réduits, type d’emplacement « Zone » (contour en pointillés), position du nom dans les plans (5 choix). V048 : logement en accès direct dans le rail, triangles de l’arborescence agrandis, bandeau du détail corrigé en écran déplié. V047a : icônes de pièce couloir, débarras, placard et colonne montante. V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). V046b : modules du tableau élargis pour les numéros à 2 chiffres. V046a : correction du défilement du tableau (les premiers modules étaient inaccessibles). V046 : tableau modifiable (circuit, intensité, section, disjoncteur général), rappel de défilement, bouton « Tableau ». V045a : tableau par défaut dans l’ordre réel (disjoncteur général en haut, une rangée alignée dessous, 10 fusibles). V045 : circuits en objets avec identifiant (schemaVersion 6), tableau électrique en plein écran (lecture seule), « Ok » de la fenêtre d’infos lisible. V044 : version. V043 : version. V042a : version ; aucun fichier ajouté. V042 : version ; aucun fichier ajouté. V041 : version ; aucun fichier ajouté. V040a : version ; aucun fichier ajouté. V040 : version ; aucun fichier ajouté. V039 : version ; aucun fichier ajouté. V038 : version ; aucun fichier ajouté. V037a : version ; aucun fichier ajouté. V037 : version ; aucun fichier ajouté. V036 : version ; aucun fichier ajouté. V035 : version ; aucun fichier ajouté. V034 : version ; aucun fichier ajouté. V033 : version ; aucun fichier ajouté. V032 : version ; aucun fichier ajouté. V031 : version ; network.css, features/network.js et ui/views/network.js pré-cachés.
 */
 'use strict';
 
-var VERSION = 'V050';                       // doit être identique à js/config.js (vérifié par les tests)
+var VERSION = 'V051';                       // doit être identique à js/config.js (vérifié par les tests)
 var CACHE_PREFIX = 'rangement-';
 var CACHE = CACHE_PREFIX + VERSION;
 
@@ -63,6 +63,7 @@ var FILES = [
   'js/ui/views/openings.js',
   'js/ui/views/board.js',
   'js/ui/views/network.js',
+  'js/ui/views/walls.js',
   'js/ui/views/furniture.js',
   'js/ui/views/overview.js',
   'js/ui/views/location.js',

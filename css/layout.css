@@ -1,8 +1,8 @@
 /*
   css/layout.css — Application « MonAppart »
-  Version : V048
-  Horodatage : 2026-12-27 12:00 (heure de Paris)
-  Résumé : V048 : logement en accès direct dans le rail, triangles de l’arborescence agrandis, bandeau du détail corrigé en écran déplié. V032 : écran déplié — bandeau du volet détail (titre, navigation, commandes) sur une seule ligne et moins haut ; V022 : survol des boutons de l'en-tête seulement à la souris, pas de focus au toucher ; marge sous le plan (barre des tâches).
+  Version : V051
+  Horodatage : 2026-12-30 02:20 (heure de Paris)
+  Résumé : V051 : plan du logement — pièces claires, cloisons dans l’espacement, murs extérieurs épais, ombre autour du logement, fond extérieur distinct ; libellé court porté à 7 caractères (rail élargi à 96 px). V048 : logement en accès direct dans le rail, triangles de l’arborescence agrandis, bandeau du détail corrigé en écran déplié. V032 : écran déplié — bandeau du volet détail (titre, navigation, commandes) sur une seule ligne et moins haut ; V022 : survol des boutons de l'en-tête seulement à la souris, pas de focus au toucher ; marge sous le plan (barre des tâches).
 */
 html, body { height: 100%; }
 
@@ -86,7 +86,7 @@ body {
 /* Écran déplié / grand écran : arborescence (volet réduit de 10 % en V021) + détail côte à côte */
 [data-panes="2"] .app-main { grid-template-columns: minmax(216px, 288px) 1fr; transition: grid-template-columns 0.18s ease; }
 /* Arborescence réduite à un rail (écran déplié) */
-[data-panes="2"][data-tree="mini"] .app-main { grid-template-columns: 88px 1fr; }
+[data-panes="2"][data-tree="mini"] .app-main { grid-template-columns: 96px 1fr; }
 
 [data-panes="2"] .pane-tree {
   border-right: 1px solid var(--line);

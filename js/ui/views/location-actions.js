@@ -1,8 +1,8 @@
 /*
   js/ui/views/location-actions.js — Application « Rangement »
-  Version : V050
-  Horodatage : 2026-12-30 01:45 (heure de Paris)
-  Résumé : V050 : arborescence — icônes de pièce agrandies (rail et volet déployé), libellé court de 6 caractères sous l’icône dans le rail, alerte non bloquante si même icône et même libellé. V049 : triangles de l’arborescence réduits, type d’emplacement « Zone » (contour en pointillés), position du nom dans les plans (5 choix). V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). V019 : openCreate(parentId, spot) — création sur une case libre du plan.
+  Version : V051
+  Horodatage : 2026-12-30 02:20 (heure de Paris)
+  Résumé : V051 : plan du logement — pièces claires, cloisons dans l’espacement, murs extérieurs épais, ombre autour du logement, fond extérieur distinct ; libellé court porté à 7 caractères (rail élargi à 96 px). V050 : arborescence — icônes de pièce agrandies (rail et volet déployé), libellé court de 6 caractères sous l’icône dans le rail, alerte non bloquante si même icône et même libellé. V049 : triangles de l’arborescence réduits, type d’emplacement « Zone » (contour en pointillés), position du nom dans les plans (5 choix). V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). V019 : openCreate(parentId, spot) — création sur une case libre du plan.
 */
 (function () {
   'use strict';
@@ -26,7 +26,7 @@
 
   // V050 : libellé court affiché sous l'icône de la pièce dans le rail.
   function shortField(value) {
-    return { name: 'short', label: 'Libellé court sous l\u2019icône (facultatif)', value: value || '', maxlength: 6, hint: '6 caractères maximum, affiché dans l\u2019arborescence réduite.' };
+    return { name: 'short', label: 'Libellé court sous l\u2019icône (facultatif)', value: value || '', maxlength: 7, hint: '7 caractères maximum, affiché dans l\u2019arborescence réduite.' };
   }
 
   // Autres pièces ayant la même icône ET le même libellé court (vide compris).

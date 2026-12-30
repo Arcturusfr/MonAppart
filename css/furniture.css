@@ -1,8 +1,8 @@
 /*
   css/furniture.css — Application « Rangement »
-  Version : V049
-  Horodatage : 2026-12-27 16:00 (heure de Paris)
-  Résumé : V049 : triangles de l’arborescence réduits, type d’emplacement « Zone » (contour en pointillés), position du nom dans les plans (5 choix). V023b : corps de meuble aplati (.furn-flat) pour tenir à l'écran.
+  Version : V051
+  Horodatage : 2026-12-30 02:20 (heure de Paris)
+  Résumé : V051 : plan du logement — pièces claires, cloisons dans l’espacement, murs extérieurs épais, ombre autour du logement, fond extérieur distinct ; libellé court porté à 7 caractères (rail élargi à 96 px). V049 : triangles de l’arborescence réduits, type d’emplacement « Zone » (contour en pointillés), position du nom dans les plans (5 choix). V023b : corps de meuble aplati (.furn-flat) pour tenir à l'écran.
 */
 
 /* Nombre d'objets (total, sous-emplacements compris) à droite de chaque libellé de l'arborescence */
@@ -146,3 +146,17 @@
 .ctx-item svg { flex: none; }
 .ctx-item:hover { background: var(--chip-bg); }
 .ctx-item--danger { color: #B3261E; }
+
+/* V051 : plan du logement — fond extérieur, pièces claires, murs dessinés sous la grille (ui/views/walls.js).
+   Bordure 1 px + marge 11 px = même encombrement qu'avant (4 + 8), pris en compte par fit(). */
+.furn-body.furn-body--walls { padding: 11px; border: 1px solid #CBD5E1; background: #E2E8F0; }
+.wall-layer { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 0; filter: drop-shadow(0 1px 5px rgba(15, 23, 42, 0.35)); }
+.wall-ext { fill: #334155; }
+.wall-floor { fill: #F8FAFC; stroke: #F8FAFC; stroke-width: 1; }
+.wall-part { fill: #94A3B8; }
+.furn-body--walls .furn-grid { position: relative; z-index: 1; }
+.furn-body--walls .furn-cell { border-color: transparent; border-radius: 0; background: #F8FAFC; }
+.furn-body--walls .furn-cell--zone { border-color: #94A3B8; }
+.furn-body--walls .furn-cell.is-selected { background: #E3F1EF; }
+.furn-body--walls .opn-break { fill: #F8FAFC; }
+.furn-view[data-editing="true"] .furn-body--walls .furn-slot { border-color: #64748B; }

@@ -1,8 +1,8 @@
 /*
   js/ui/views/openings.js — Application « Rangement »
-  Version : V025c
-  Horodatage : 2026-12-01 10:00 (heure de Paris)
-  Résumé : V025c : plan du logement — aucune ouverture n'interrompt le cadre (simple encadrement) ; plan d'une pièce — toutes les ouvertures interrompent le cadre (murs de la pièce), fenêtres centrées sur l'épaisseur du mur.
+  Version : V051
+  Horodatage : 2026-12-30 02:20 (heure de Paris)
+  Résumé : V051 : plan du logement — pièces claires, cloisons dans l’espacement, murs extérieurs épais, ombre autour du logement, fond extérieur distinct ; libellé court porté à 7 caractères (rail élargi à 96 px). V025c : plan du logement — aucune ouverture n'interrompt le cadre (simple encadrement) ; plan d'une pièce — toutes les ouvertures interrompent le cadre (murs de la pièce), fenêtres centrées sur l'épaisseur du mur.
 */
 (function () {
   'use strict';
@@ -80,6 +80,18 @@
     return { c: c, gl: gl, lo: Math.min(inner, outer), hi: Math.max(inner, outer), jlo: c - gl - 0.5, jhi: c + gl + 0.5 };
   }
 
+  // V051 : plan du logement — bande exacte du mur dessiné par walls.js : hors de la case au bord de l'enveloppe, sinon dans l'espacement.
+  function wallBand(op, m, concerned) {
+    var h = op.o === 'h';
+    var e = h ? op.row : op.col;
+    var n = h ? m.L : m.C, size = h ? m.H : m.W, gap = h ? m.gy : m.gx, starts = h ? m.y : m.x;
+    var pos = e <= 0 ? 0 : (e >= n ? size : starts[e] - gap / 2);
+    var lo = concerned === 'a' ? (e >= n ? size : pos - gap / 2)
+      : (concerned === 'b' ? (e <= 0 ? 0 : pos + gap / 2) - gap : pos - gap / 2);
+    var hi = lo + gap;
+    return { c: (lo + hi) / 2, gl: 2.5, lo: lo - 0.5, hi: hi + 0.5, jlo: lo, jhi: hi };
+  }
+
   function drawOpening(g, op, m, ext, selected, info) {
     var h = op.o === 'h';
     var e = h ? op.row : op.col, i0 = h ? op.col : op.row;
@@ -90,7 +102,7 @@
     var a0 = full0 + inset, a1 = full1 - inset;
     var windowLike = op.kind === 'fenetre' || op.kind === 'coulissante';
     var ed = edge(m, op.o, e, ext);
-    var cg = windowLike ? crossGeom(op, m, info) : { c: ed.pos, lo: ed.lo, hi: ed.hi, jlo: ed.lo, jhi: ed.hi };
+    var cg = info.cut ? wallBand(op, m, info.concerned) : windowLike ? crossGeom(op, m, info) : { c: ed.pos, lo: ed.lo, hi: ed.hi, jlo: ed.lo, jhi: ed.hi };
     var yc = cg.c;
     function P(a, c) { return h ? [a, c] : [c, a]; }
     function line(cls, p, q) { return s('line', { x1: p[0], y1: p[1], x2: q[0], y2: q[1], 'class': cls }); }
