@@ -1,8 +1,8 @@
 /*
   js/features/backup.js — Application « MonAppart »
-  Version : V030
-  Horodatage : 2026-12-14 01:30 (heure de Paris)
-  Résumé : V030 : import des sauvegardes v1 (migrées) et v2 (couches), annulation d'import compatible v1, couches comptées dans needsBackup ; messages « MonAppart ».
+  Version : V052b
+  Horodatage : 2026-12-31 12:14 (heure de Paris)
+  Résumé : V052b : correctif — l’importation conserve l’icône, le libellé court et la position du nom des pièces. V030 : import des sauvegardes v1 (migrées) et v2 (couches), annulation d'import compatible v1, couches comptées dans needsBackup ; messages « MonAppart ».
 */
 (function () {
   'use strict';
@@ -109,6 +109,10 @@
       name: l.name,
       kind: str(l.kind).trim() || 'autre',
       note: str(l.note),
+      // V052b : champs ajoutés depuis V047, auparavant perdus à l'importation.
+      icon: str(l.icon),
+      short: str(l.short).slice(0, 7),
+      labelPos: str(l.labelPos),
       geometry: (l.geometry && typeof l.geometry === 'object') ? l.geometry : null,
       createdAt: str(l.createdAt) || new Date().toISOString(),
       updatedAt: str(l.updatedAt) || str(l.createdAt) || new Date().toISOString()
