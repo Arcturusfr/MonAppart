@@ -1,8 +1,8 @@
 /*
   js/main.js — Application « MonAppart »
-  Version : V052
-  Horodatage : 2026-12-30 20:25 (heure de Paris)
-  Résumé : V052 : plan du logement en entier (3 tailles, menu), ouverture sur la couche Plan en entier, libellé « Élec » et bouton de couche à largeur fixe, repère ▾ sur les boutons à menu. V051 : plan du logement — pièces claires, cloisons dans l’espacement, murs extérieurs épais, ombre autour du logement, fond extérieur distinct ; libellé court porté à 7 caractères (rail élargi à 96 px). V046 : tableau modifiable (circuit, intensité, section, disjoncteur général), rappel de défilement, bouton « Tableau ». V045 : circuits en objets avec identifiant (schemaVersion 6), tableau électrique en plein écran (lecture seule), « Ok » de la fenêtre d’infos lisible. V034 : version ; aucun module ajouté. V033 : version ; aucun module ajouté. V032 : version ; aucun module ajouté. V031 : modules network.js (features et vue) contrôlés au démarrage ; V029 : overview.js.
+  Version : V053
+  Horodatage : 2027-01-01 01:15 (heure de Paris)
+  Résumé : V053 : en-tête sur une seule ligne ; écran replié : menu de couche unique et bouton d’arborescence à la place de « Retour » ; nom et version retirés de l’en-tête ; icônes des couches dans icons.js ; couche active non enregistrée. V052 : plan du logement en entier (3 tailles, menu), ouverture sur la couche Plan en entier, libellé « Élec » et bouton de couche à largeur fixe, repère ▾ sur les boutons à menu. V051 : plan du logement — pièces claires, cloisons dans l’espacement, murs extérieurs épais, ombre autour du logement, fond extérieur distinct ; libellé court porté à 7 caractères (rail élargi à 96 px). V046 : tableau modifiable (circuit, intensité, section, disjoncteur général), rappel de défilement, bouton « Tableau ». V045 : circuits en objets avec identifiant (schemaVersion 6), tableau électrique en plein écran (lecture seule), « Ok » de la fenêtre d’infos lisible. V034 : version ; aucun module ajouté. V033 : version ; aucun module ajouté. V032 : version ; aucun module ajouté. V031 : modules network.js (features et vue) contrôlés au démarrage ; V029 : overview.js.
 */
 (function () {
   'use strict';
@@ -107,6 +107,16 @@
     R.ui.views.searchbar.mount(document.getElementById('searchbar'));
     R.ui.views.browse.mount(document.getElementById('pane-tree'));
     R.ui.views.location.mount(document.getElementById('pane-detail'));
+
+    // V053 : écran replié, le bouton d'arborescence est dans l'en-tête.
+    var treeButton = document.getElementById('app-tree');
+    treeButton.appendChild(R.ui.icons.create('tree', 20));
+    treeButton.addEventListener('click', function () { R.ui.views.browse.toggleVisible(); });
+    function markTreeButton() { treeButton.setAttribute('aria-pressed', R.ui.views.browse.isVisible() ? 'true' : 'false'); }
+    R.events.on('view:changed', markTreeButton);
+    R.events.on('route:changed', markTreeButton);
+    R.events.on('layout:changed', markTreeButton);
+    markTreeButton();
 
     var settingsLink = document.getElementById('app-settings');
     settingsLink.insertBefore(R.ui.icons.create('settings', 20), settingsLink.firstChild);

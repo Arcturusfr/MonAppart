@@ -1,8 +1,8 @@
 /*
   js/ui/icons.js — Application « Rangement »
-  Version : V052
-  Horodatage : 2026-12-30 20:25 (heure de Paris)
-  Résumé : V052 : plan du logement en entier (3 tailles, menu), ouverture sur la couche Plan en entier, libellé « Élec » et bouton de couche à largeur fixe, repère ▾ sur les boutons à menu. V049 : triangles de l’arborescence réduits, type d’emplacement « Zone » (contour en pointillés), position du nom dans les plans (5 choix). V047a : icônes de pièce couloir, débarras, placard et colonne montante. V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). V024 : pictogramme « door » (ouvertures).
+  Version : V053
+  Horodatage : 2027-01-01 01:15 (heure de Paris)
+  Résumé : V053 : en-tête sur une seule ligne ; écran replié : menu de couche unique et bouton d’arborescence à la place de « Retour » ; nom et version retirés de l’en-tête ; icônes des couches dans icons.js ; couche active non enregistrée. V052 : plan du logement en entier (3 tailles, menu), ouverture sur la couche Plan en entier, libellé « Élec » et bouton de couche à largeur fixe, repère ▾ sur les boutons à menu. V049 : triangles de l’arborescence réduits, type d’emplacement « Zone » (contour en pointillés), position du nom dans les plans (5 choix). V047a : icônes de pièce couloir, débarras, placard et colonne montante. V047 : icônes dans l’arborescence (au choix pour les pièces, automatiques pour le logement et les emplacements). V024 : pictogramme « door » (ouvertures).
 */
 (function () {
   'use strict';
@@ -12,6 +12,10 @@
 
   // Chaque pictogramme : liste de formes [balise, attributs] dans un carré de 24 × 24 (trait de 2, extrémités rondes, couleur du texte).
   var SHAPES = {
+    'layer-objets': [['path', { d: 'M3 7.5 12 3l9 4.5v9L12 21l-9-4.5zM3 7.5l9 4.5 9-4.5M12 12v9' }]],
+    'layer-electricite': [['path', { d: 'M13 2 4 14h7l-1 8 9-12h-7z' }]],
+    'layer-eau': [['path', { d: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z' }]],
+    'layer-view': [['path', { d: 'M12 2 3 6.5 12 11l9-4.5zM3 11l9 4.5 9-4.5M3 15.5l9 4.5 9-4.5' }]],
     'list': [
       ['line', { x1: 8, y1: 6, x2: 21, y2: 6 }], ['line', { x1: 8, y1: 12, x2: 21, y2: 12 }], ['line', { x1: 8, y1: 18, x2: 21, y2: 18 }],
       ['line', { x1: 3, y1: 6, x2: 3.01, y2: 6 }], ['line', { x1: 3, y1: 12, x2: 3.01, y2: 12 }], ['line', { x1: 3, y1: 18, x2: 3.01, y2: 18 }]

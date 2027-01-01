@@ -1,14 +1,13 @@
 /*
   js/core/layers.js — Application « MonAppart »
-  Version : V052
-  Horodatage : 2026-12-30 20:25 (heure de Paris)
-  Résumé : V052 : plan du logement en entier (3 tailles, menu), ouverture sur la couche Plan en entier, libellé « Élec » et bouton de couche à largeur fixe, repère ▾ sur les boutons à menu. V035 : la couche Eau devient sélectionnable (available: true). V031 : la couche Électricité devient sélectionnable (available: true) ; sinon inchangé (V027 : registre des couches, couche active mémorisée, couleur d'en-tête).
+  Version : V053
+  Horodatage : 2027-01-01 01:15 (heure de Paris)
+  Résumé : V053 : en-tête sur une seule ligne ; écran replié : menu de couche unique et bouton d’arborescence à la place de « Retour » ; nom et version retirés de l’en-tête ; icônes des couches dans icons.js ; couche active non enregistrée. V052 : plan du logement en entier (3 tailles, menu), ouverture sur la couche Plan en entier, libellé « Élec » et bouton de couche à largeur fixe, repère ▾ sur les boutons à menu. V035 : la couche Eau devient sélectionnable (available: true). V031 : la couche Électricité devient sélectionnable (available: true) ; sinon inchangé (V027 : registre des couches, couche active, couleur d'en-tête).
 */
 (function () {
   'use strict';
 
   var R = window.Rangement;
-  var AUX = 'layer';                 // clé annexe : « rangement.data.layer »
   var active = 'plan';
 
   // `base` : socle toujours présent. `available: false` : affichée grisée, pas encore sélectionnable.
@@ -51,7 +50,6 @@
   function set(id) {
     if (!isAvailable(id) || id === active) { return false; }
     active = id;
-    R.storage.setAux(AUX, id);
     apply();
     R.events.emit('layer:changed', { layer: id });
     return true;

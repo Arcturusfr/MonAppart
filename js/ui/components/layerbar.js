@@ -1,49 +1,46 @@
 /*
   js/ui/components/layerbar.js — Application « MonAppart »
-  Version : V052
-  Horodatage : 2026-12-30 20:25 (heure de Paris)
-  Résumé : V052 : plan du logement en entier (3 tailles, menu), ouverture sur la couche Plan en entier, libellé « Élec » et bouton de couche à largeur fixe, repère ▾ sur les boutons à menu. V029 : bouton « Vue d'ensemble » (ouvre la vue 3D des couches) ; V027 : barre de sélection des couches.
+  Version : V053
+  Horodatage : 2027-01-01 01:15 (heure de Paris)
+  Résumé : V053 : en-tête sur une seule ligne ; écran replié : menu de couche unique et bouton d’arborescence à la place de « Retour » ; nom et version retirés de l’en-tête ; icônes des couches dans icons.js ; couche active non enregistrée. V052 : plan du logement en entier (3 tailles, menu), ouverture sur la couche Plan en entier, libellé « Élec » et bouton de couche à largeur fixe, repère ▾ sur les boutons à menu. V029 : bouton « Vue d'ensemble » (ouvre la vue 3D des couches) ; V027 : barre de sélection des couches.
 */
 (function () {
   'use strict';
 
   var R = window.Rangement;
   var el = R.ui.dom.el;
-  var SVG_NS = 'http://www.w3.org/2000/svg';
-
-  // Pictogrammes filaires 24 × 24 (trait 2, arrondi), dans le style des icônes de l'application.
-  var ICONS = {
-    plan: ['M4 4h16v16H4z', 'M10 4v7H4', 'M14 20v-6h6'],
-    objets: ['M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z', 'M3 7.5l9 4.5 9-4.5', 'M12 12v9'],
-    electricite: ['M13 2 4 14h7l-1 8 9-12h-7z'],
-    eau: ['M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z'],
-    vue: ['M12 2 3 6.5 12 11l9-4.5z', 'M3 11l9 4.5 9-4.5', 'M3 15.5l9 4.5 9-4.5']
-  };
-
-  function icon(id) {
-    var svg = document.createElementNS(SVG_NS, 'svg');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('width', '22');
-    svg.setAttribute('height', '22');
-    svg.setAttribute('fill', 'none');
-    svg.setAttribute('stroke', 'currentColor');
-    svg.setAttribute('stroke-width', '2');
-    svg.setAttribute('stroke-linecap', 'round');
-    svg.setAttribute('stroke-linejoin', 'round');
-    svg.setAttribute('aria-hidden', 'true');
-    svg.setAttribute('focusable', 'false');
-    (ICONS[id] || []).forEach(function (d) {
-      var p = document.createElementNS(SVG_NS, 'path');
-      p.setAttribute('d', d);
-      svg.appendChild(p);
-    });
-    return svg;
-  }
+  // V053 : les dessins sont dans icons.js.
+  function icon(id) { return R.ui.icons.create(id === 'plan' ? 'plan' : 'layer-' + id, 22); }
 
   var parts = {};                    // id de couche → { btn, text }
 
+  var pick = null;                   // V053 : bouton unique de l'écran replié
+
+  function syncPick() {
+    var layer = R.layers.get(R.layers.active());
+    var label = 'Couche : ' + layer.label;
+    R.ui.dom.clear(pick);
+    pick.appendChild(icon(layer.id));
+    pick.appendChild(el('span', { class: 'layer-btn-text' }, [layer.short || layer.label]));
+    pick.setAttribute('aria-label', label);
+    pick.setAttribute('title', label);
+  }
+
+  function openMenu() {
+    var active = R.layers.active();
+    var items = R.layers.list().filter(function (l) { return l.available; }).map(function (l) {
+      return {
+        label: (l.id === active ? '\u2713 ' : '') + l.label, icon: l.id === 'plan' ? 'plan' : 'layer-' + l.id,
+        run: function () { R.layers.set(l.id); }
+      };
+    });
+    items.push({ label: 'Vue d\u2019ensemble (3D)', icon: 'layer-view', run: function () { R.ui.views.overview.open(pick); } });
+    R.ui.components.contextmenu.open({ anchor: pick, title: 'Couches', subtitle: 'Affichage', label: 'Couches', items: items });
+  }
+
   function sync() {
     var active = R.layers.active();
+    syncPick();
     Object.keys(parts).forEach(function (id) {
       var on = id === active;
       parts[id].btn.classList.toggle('layer-btn--on', on);
@@ -75,6 +72,9 @@
     more.addEventListener('click', function () { R.ui.views.overview.open(more); });
     group.appendChild(more);
     node.appendChild(group);
+    pick = el('button', { class: 'layer-btn layer-btn--on layer-pick', type: 'button', 'aria-haspopup': 'true' }, []);
+    pick.addEventListener('click', openMenu);
+    node.appendChild(pick);
     sync();
     R.events.on('layer:changed', sync);
   }

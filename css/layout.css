@@ -1,8 +1,8 @@
 /*
   css/layout.css — Application « MonAppart »
-  Version : V051
-  Horodatage : 2026-12-30 02:20 (heure de Paris)
-  Résumé : V051 : plan du logement — pièces claires, cloisons dans l’espacement, murs extérieurs épais, ombre autour du logement, fond extérieur distinct ; libellé court porté à 7 caractères (rail élargi à 96 px). V048 : logement en accès direct dans le rail, triangles de l’arborescence agrandis, bandeau du détail corrigé en écran déplié. V032 : écran déplié — bandeau du volet détail (titre, navigation, commandes) sur une seule ligne et moins haut ; V022 : survol des boutons de l'en-tête seulement à la souris, pas de focus au toucher ; marge sous le plan (barre des tâches).
+  Version : V053
+  Horodatage : 2027-01-01 01:15 (heure de Paris)
+  Résumé : V053 : en-tête sur une seule ligne ; écran replié : menu de couche unique et bouton d’arborescence à la place de « Retour » ; nom et version retirés de l’en-tête ; icônes des couches dans icons.js ; couche active non enregistrée. V051 : plan du logement — pièces claires, cloisons dans l’espacement, murs extérieurs épais, ombre autour du logement, fond extérieur distinct ; libellé court porté à 7 caractères (rail élargi à 96 px). V048 : logement en accès direct dans le rail, triangles de l’arborescence agrandis, bandeau du détail corrigé en écran déplié. V032 : écran déplié — bandeau du volet détail (titre, navigation, commandes) sur une seule ligne et moins haut ; V022 : survol des boutons de l'en-tête seulement à la souris, pas de focus au toucher ; marge sous le plan (barre des tâches).
 */
 html, body { height: 100%; }
 
@@ -117,21 +117,22 @@ body {
 [data-panes="1"][data-tree-open="true"] .tree-scrim { display: block; position: absolute; inset: 0; z-index: 29; background: rgba(22, 34, 42, 0.35); }
 [data-panes="1"] .tree-shrink { display: none; }
 
-/* V019 : en-tête et recherche regroupés. Écran replié : deux bandeaux superposés comme avant ;
-   écran déplié : une seule ligne (nom, Retour + recherche, Arborescence, Réglages, version) pour rendre de la hauteur au plan. */
-.app-top { flex: none; display: flex; flex-direction: column; }
-[data-panes="2"] .app-top {
-  flex-direction: row;
-  align-items: center;
-  gap: var(--space-4);
+/* V053 : en-tête sur une seule ligne dans les deux formats (arborescence ou Retour, couches, recherche, Réglages) */
+.app-top {
+  flex: none; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center;
+  gap: var(--space-2);
   padding: calc(var(--space-2) + env(safe-area-inset-top, 0px)) var(--space-4) var(--space-2);
   background: var(--brand);
   color: #FFFFFF;
 }
-[data-panes="2"] .app-header { display: contents; }
-[data-panes="2"] .searchbar { order: 1; flex: 1; min-width: 0; padding: 0; background: none; border: 0; }
-[data-panes="2"] .app-header-start { order: 0; }
-[data-panes="2"] .app-header-end { order: 2; margin-left: auto; }
+[data-panes="2"] .app-top { column-gap: var(--space-4); }
+.app-header { display: contents; }
+.app-header-start { order: 0; }
+.app-header-end { order: 2; margin-left: auto; }
+.app-top .searchbar { order: 3; flex: 1 1 100%; min-width: 0; padding: 0; background: none; border: 0; }
+.app-top .app-version { display: none; }
+[data-panes="2"] #app-tree { display: none; }
+[data-panes="1"] #app-back, [data-panes="1"] #tree-toggle { display: none; }
 
 /* V032 : écran déplié — le bandeau du volet détail tient sur une seule ligne : titre à gauche, puis les 3 boutons de navigation
    (arborescence, niveau supérieur / inférieur), puis — séparés — les autres commandes (Actions, Liste / Plan, Agrandir, Modifier). */

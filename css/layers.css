@@ -1,17 +1,11 @@
 /*
   css/layers.css — Application « MonAppart »
-  Version : V052
-  Horodatage : 2026-12-30 20:25 (heure de Paris)
-  Résumé : V052 : plan du logement en entier (3 tailles, menu), ouverture sur la couche Plan en entier, libellé « Élec » et bouton de couche à largeur fixe, repère ▾ sur les boutons à menu. V029 : bouton « Vue d'ensemble » aligné à droite (retour à la ligne si l'espace manque) ; V027a : recherche sur sa propre ligne.
+  Version : V053
+  Horodatage : 2027-01-01 01:15 (heure de Paris)
+  Résumé : V053 : en-tête sur une seule ligne ; écran replié : menu de couche unique et bouton d’arborescence à la place de « Retour » ; nom et version retirés de l’en-tête ; icônes des couches dans icons.js ; couche active non enregistrée. V052 : plan du logement en entier (3 tailles, menu), ouverture sur la couche Plan en entier, libellé « Élec » et bouton de couche à largeur fixe, repère ▾ sur les boutons à menu. V029 : bouton « Vue d'ensemble » aligné à droite (retour à la ligne si l'espace manque) ; V027a : recherche sur sa propre ligne.
 */
 
-/* Écran replié : bandeau sous l'en-tête, même fond que lui (donc de la couleur de la couche) */
-.layer-bar {
-  flex: none;
-  padding: 0 var(--space-4) var(--space-3);
-  background: var(--brand);
-  color: #FFFFFF;
-}
+.layer-bar { order: 1; flex: none; }
 
 .layer-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .layer-btn--overview { margin-left: auto; }
@@ -43,12 +37,9 @@
 .layer-btn--on { background: #FFFFFF; color: var(--brand); font-weight: 650; padding-right: 14px; }
 .layer-btn-text { white-space: nowrap; }
 
-/* Écran déplié : la barre prend place sur la ligne unique de l'en-tête, juste après le nom (avant la recherche) */
-[data-panes="2"] .layer-bar { order: 1; padding: 0; background: none; }
-
-/* V027a : écran déplié, recherche ouverte → elle quitte la ligne d'en-tête et prend toute la largeur sur une ligne en dessous */
-[data-panes="2"] .app-top { flex-wrap: wrap; row-gap: var(--space-2); }
-[data-panes="2"] .app-top .searchbar:not([hidden]) { order: 3; flex: 1 1 100%; }
+/* V053 : écran replié = bouton unique à menu ; écran déplié = barre complète */
+[data-panes="1"] .layer-group, [data-panes="2"] .layer-pick { display: none; }
+.layer-pick::after { content: ''; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid currentColor; }
 
 /* V052 : bouton de la couche active à largeur fixe : les boutons suivants ne se décalent plus. */
 .layer-btn.layer-btn--on { width: 6.4rem; padding: 0 8px; }
