@@ -1,8 +1,8 @@
 /*
   js/ui/components/layerbar.js — Application « MonAppart »
-  Version : V053
-  Horodatage : 2027-01-01 01:15 (heure de Paris)
-  Résumé : V053 : en-tête sur une seule ligne ; écran replié : menu de couche unique et bouton d’arborescence à la place de « Retour » ; nom et version retirés de l’en-tête ; icônes des couches dans icons.js ; couche active non enregistrée. V052 : plan du logement en entier (3 tailles, menu), ouverture sur la couche Plan en entier, libellé « Élec » et bouton de couche à largeur fixe, repère ▾ sur les boutons à menu. V029 : bouton « Vue d'ensemble » (ouvre la vue 3D des couches) ; V027 : barre de sélection des couches.
+  Version : V053a
+  Horodatage : 2027-01-01 01:44 (heure de Paris)
+  Résumé : V053a : correctif — l’icône du bouton « Vue d’ensemble » s’affiche de nouveau en écran déplié. V053 : en-tête sur une seule ligne ; écran replié : menu de couche unique et bouton d’arborescence à la place de « Retour » ; nom et version retirés de l’en-tête ; icônes des couches dans icons.js ; couche active non enregistrée. V052 : plan du logement en entier (3 tailles, menu), ouverture sur la couche Plan en entier, libellé « Élec » et bouton de couche à largeur fixe, repère ▾ sur les boutons à menu. V029 : bouton « Vue d'ensemble » (ouvre la vue 3D des couches) ; V027 : barre de sélection des couches.
 */
 (function () {
   'use strict';
@@ -68,7 +68,7 @@
     var more = el('button', {
       class: 'layer-btn layer-btn--overview', type: 'button', 'aria-haspopup': 'dialog',
       'aria-label': 'Vue d\u2019ensemble des couches', title: 'Vue d\u2019ensemble des couches (3D)'
-    }, [icon('vue')]);
+    }, [icon('view')]);
     more.addEventListener('click', function () { R.ui.views.overview.open(more); });
     group.appendChild(more);
     node.appendChild(group);
