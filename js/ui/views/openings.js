@@ -1,8 +1,8 @@
 /*
   js/ui/views/openings.js — Application « Rangement »
-  Version : V051
-  Horodatage : 2026-12-30 02:20 (heure de Paris)
-  Résumé : V051 : plan du logement — pièces claires, cloisons dans l’espacement, murs extérieurs épais, ombre autour du logement, fond extérieur distinct ; libellé court porté à 7 caractères (rail élargi à 96 px). V025c : plan du logement — aucune ouverture n'interrompt le cadre (simple encadrement) ; plan d'une pièce — toutes les ouvertures interrompent le cadre (murs de la pièce), fenêtres centrées sur l'épaisseur du mur.
+  Version : V055
+  Horodatage : 2027-01-02 13:25 (heure de Paris)
+  Résumé : V055 : nouveau type d’ouverture « Jonction » (cloison supprimée sur tout le côté des cases, sans montants). V051 : plan du logement — pièces claires, cloisons dans l’espacement, murs extérieurs épais, ombre autour du logement, fond extérieur distinct ; libellé court porté à 7 caractères (rail élargi à 96 px). V025c : plan du logement — aucune ouverture n'interrompt le cadre (simple encadrement) ; plan d'une pièce — toutes les ouvertures interrompent le cadre (murs de la pièce), fenêtres centrées sur l'épaisseur du mur.
 */
 (function () {
   'use strict';
@@ -98,19 +98,23 @@
     var X = h ? m.x : m.y, W = h ? m.w : m.h;
     if (i0 + op.len > X.length) { return; }
     var full0 = X[i0], full1 = X[i0 + op.len - 1] + W[i0 + op.len - 1];
-    var inset = Math.min(INSET, (full1 - full0) / 4);
+    var joined = op.kind === 'jonction';                             // V055 : jusqu'au bord des cases, sans montants
+    var inset = joined ? 0 : Math.min(INSET, (full1 - full0) / 4);
     var a0 = full0 + inset, a1 = full1 - inset;
     var windowLike = op.kind === 'fenetre' || op.kind === 'coulissante';
     var ed = edge(m, op.o, e, ext);
     var cg = info.cut ? wallBand(op, m, info.concerned) : windowLike ? crossGeom(op, m, info) : { c: ed.pos, lo: ed.lo, hi: ed.hi, jlo: ed.lo, jhi: ed.hi };
     var yc = cg.c;
+    var over = joined && info.cut ? CELL_BORDER : 0;                   // couvre aussi le contour en pointillés d'une zone
     function P(a, c) { return h ? [a, c] : [c, a]; }
     function line(cls, p, q) { return s('line', { x1: p[0], y1: p[1], x2: q[0], y2: q[1], 'class': cls }); }
     var node = s('g', { 'class': 'opn-open', 'data-op': op.id, 'data-kind': op.kind, 'data-swing': op.swing || '', 'data-len': op.len });
-    var rect = h ? { x: a0, y: cg.lo, width: a1 - a0, height: cg.hi - cg.lo } : { x: cg.lo, y: a0, width: cg.hi - cg.lo, height: a1 - a0 };
+    var rect = h ? { x: a0, y: cg.lo - over, width: a1 - a0, height: cg.hi - cg.lo + 2 * over } : { x: cg.lo - over, y: a0, width: cg.hi - cg.lo + 2 * over, height: a1 - a0 };
     node.appendChild(s('rect', Object.assign({ 'class': 'opn-break' }, rect)));
-    node.appendChild(line('opn-jamb', P(a0, cg.jlo), P(a0, cg.jhi)));
-    node.appendChild(line('opn-jamb', P(a1, cg.jlo), P(a1, cg.jhi)));
+    if (!joined) {
+      node.appendChild(line('opn-jamb', P(a0, cg.jlo), P(a0, cg.jhi)));
+      node.appendChild(line('opn-jamb', P(a1, cg.jlo), P(a1, cg.jhi)));
+    }
     if (op.kind === 'fenetre') {
       node.appendChild(line('opn-glass', P(a0, yc - cg.gl), P(a1, yc - cg.gl)));
       node.appendChild(line('opn-glass', P(a0, yc + cg.gl), P(a1, yc + cg.gl)));
@@ -301,6 +305,7 @@
 
   var TYPES = [
     { value: 'passage', label: 'Passage' },
+    { value: 'jonction', label: 'Jonction' },
     { value: 'porte', label: 'Porte' },
     { value: 'fenetre', label: 'Fenêtre' },
     { value: 'coulissante', label: 'Coulissante' }
