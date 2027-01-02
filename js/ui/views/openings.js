@@ -1,8 +1,8 @@
 /*
   js/ui/views/openings.js — Application « Rangement »
-  Version : V055
-  Horodatage : 2027-01-02 13:25 (heure de Paris)
-  Résumé : V055 : nouveau type d’ouverture « Jonction » (cloison supprimée sur tout le côté des cases, sans montants). V051 : plan du logement — pièces claires, cloisons dans l’espacement, murs extérieurs épais, ombre autour du logement, fond extérieur distinct ; libellé court porté à 7 caractères (rail élargi à 96 px). V025c : plan du logement — aucune ouverture n'interrompt le cadre (simple encadrement) ; plan d'une pièce — toutes les ouvertures interrompent le cadre (murs de la pièce), fenêtres centrées sur l'épaisseur du mur.
+  Version : V055a
+  Horodatage : 2027-01-02 13:44 (heure de Paris)
+  Résumé : V055a : correctif — la « Jonction » ne laisse plus de bout de cloison contre les murs perpendiculaires. V055 : nouveau type d’ouverture « Jonction » (cloison supprimée sur tout le côté des cases, sans montants). V051 : plan du logement — pièces claires, cloisons dans l’espacement, murs extérieurs épais, ombre autour du logement, fond extérieur distinct ; libellé court porté à 7 caractères (rail élargi à 96 px). V025c : plan du logement — aucune ouverture n'interrompt le cadre (simple encadrement) ; plan d'une pièce — toutes les ouvertures interrompent le cadre (murs de la pièce), fenêtres centrées sur l'épaisseur du mur.
 */
 (function () {
   'use strict';
@@ -101,6 +101,16 @@
     var joined = op.kind === 'jonction';                             // V055 : jusqu'au bord des cases, sans montants
     var inset = joined ? 0 : Math.min(INSET, (full1 - full0) / 4);
     var a0 = full0 + inset, a1 = full1 - inset;
+    // V055a : la cloison en croix dépasse de part et d'autre du mur perpendiculaire (4 px dans un espacement plus large) :
+    // si les 4 cases autour du bout sont occupées, la jonction va jusqu'à la face de ce mur.
+    if (joined && info.cut) {
+      var reach = Math.max(0, ((h ? m.gx : m.gy) - 4) / 2);
+      var crossed = function (k) {
+        return [[e - 1, k - 1], [e - 1, k], [e, k - 1], [e, k]].every(function (c) { return info.taken[h ? c[0] + ':' + c[1] : c[1] + ':' + c[0]]; });
+      };
+      if (crossed(i0)) { a0 -= reach; }
+      if (crossed(i0 + op.len)) { a1 += reach; }
+    }
     var windowLike = op.kind === 'fenetre' || op.kind === 'coulissante';
     var ed = edge(m, op.o, e, ext);
     var cg = info.cut ? wallBand(op, m, info.concerned) : windowLike ? crossGeom(op, m, info) : { c: ed.pos, lo: ed.lo, hi: ed.hi, jlo: ed.lo, jhi: ed.hi };
@@ -222,7 +232,12 @@
         }
         return (a && !b) ? 'a' : ((b && !a) ? 'b' : null);
       }
-      ops.forEach(function (op) { drawOpening(g, op, m, ext, cfg.active && cfg.selected === op.id, { cut: cut, concerned: concerned(op), pad: pad, wall: wall }); });
+      var taken = {};                                                 // unités de grille occupées « ligne:colonne »
+      R.features.furniture.layout(cfg.id).cells.forEach(function (c) {
+        if (c.zone !== 'body') { return; }
+        for (var r = c.row; r < c.row + c.h; r++) { for (var k = c.col; k < c.col + c.w; k++) { taken[r + ':' + k] = true; } }
+      });
+      ops.forEach(function (op) { drawOpening(g, op, m, ext, cfg.active && cfg.selected === op.id, { cut: cut, taken: taken, concerned: concerned(op), pad: pad, wall: wall }); });
       svg.appendChild(g);
       if (cfg.active) {
         var hits = s('g', { 'class': 'opn-hits' });
