@@ -1,8 +1,8 @@
 /*
   css/layout.css — Application « MonAppart »
-  Version : V053
-  Horodatage : 2027-01-01 01:15 (heure de Paris)
-  Résumé : V053 : en-tête sur une seule ligne ; écran replié : menu de couche unique et bouton d’arborescence à la place de « Retour » ; nom et version retirés de l’en-tête ; icônes des couches dans icons.js ; couche active non enregistrée. V051 : plan du logement — pièces claires, cloisons dans l’espacement, murs extérieurs épais, ombre autour du logement, fond extérieur distinct ; libellé court porté à 7 caractères (rail élargi à 96 px). V048 : logement en accès direct dans le rail, triangles de l’arborescence agrandis, bandeau du détail corrigé en écran déplié. V032 : écran déplié — bandeau du volet détail (titre, navigation, commandes) sur une seule ligne et moins haut ; V022 : survol des boutons de l'en-tête seulement à la souris, pas de focus au toucher ; marge sous le plan (barre des tâches).
+  Version : V054
+  Horodatage : 2027-01-02 12:33 (heure de Paris)
+  Résumé : V054 : bandeau du détail sur une ligne (▲ ou arborescence + fil d’Ariane, titre tactile, boutons ; Plan/Liste tout à droite) ; ▼, « i » et chevron du type supprimés. V053 : en-tête sur une seule ligne ; écran replié : menu de couche unique et bouton d’arborescence à la place de « Retour » ; nom et version retirés de l’en-tête ; icônes des couches dans icons.js ; couche active non enregistrée. V051 : plan du logement — pièces claires, cloisons dans l’espacement, murs extérieurs épais, ombre autour du logement, fond extérieur distinct ; libellé court porté à 7 caractères (rail élargi à 96 px). V048 : logement en accès direct dans le rail, triangles de l’arborescence agrandis, bandeau du détail corrigé en écran déplié. V032 : écran déplié — bandeau du volet détail (titre, navigation, commandes) sur une seule ligne et moins haut ; V022 : survol des boutons de l'en-tête seulement à la souris, pas de focus au toucher ; marge sous le plan (barre des tâches).
 */
 html, body { height: 100%; }
 
@@ -137,10 +137,3 @@ body {
 /* V032 : écran déplié — le bandeau du volet détail tient sur une seule ligne : titre à gauche, puis les 3 boutons de navigation
    (arborescence, niveau supérieur / inférieur), puis — séparés — les autres commandes (Actions, Liste / Plan, Agrandir, Modifier). */
 /* V048 : les groupes de boutons passent à la ligne avant d’écraser le titre. */
-html[data-panes="2"] .detail-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 2px var(--space-4); padding-top: var(--space-1); padding-bottom: var(--space-1); }
-html[data-panes="2"] .detail-bar > .detail-bar-left { flex: 1 1 14rem; min-width: 0; }
-html[data-panes="2"] .detail-bar > .detail-bar-tools,
-html[data-panes="2"] .detail-bar > .detail-bar-views { flex: none; width: auto; margin: 0; }
-html[data-panes="2"] .detail-bar > .detail-bar-views { margin-left: var(--space-3); }
-html[data-panes="2"] .detail-bar .detail-bar-tools-row,
-html[data-panes="2"] .detail-bar .detail-group { flex-wrap: nowrap; }

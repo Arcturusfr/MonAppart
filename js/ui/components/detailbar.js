@@ -1,8 +1,8 @@
 /*
   js/ui/components/detailbar.js — Application « Rangement »
-  Version : V052
-  Horodatage : 2026-12-30 20:25 (heure de Paris)
-  Résumé : V052 : plan du logement en entier (3 tailles, menu), ouverture sur la couche Plan en entier, libellé « Élec » et bouton de couche à largeur fixe, repère ▾ sur les boutons à menu. V021 : « Actions » devient un bouton-pictogramme (nom accessible conservé).
+  Version : V054
+  Horodatage : 2027-01-02 12:33 (heure de Paris)
+  Résumé : V054 : bandeau du détail sur une ligne (▲ ou arborescence + fil d’Ariane, titre tactile, boutons ; Plan/Liste tout à droite) ; ▼, « i » et chevron du type supprimés. V052 : plan du logement en entier (3 tailles, menu), ouverture sur la couche Plan en entier, libellé « Élec » et bouton de couche à largeur fixe, repère ▾ sur les boutons à menu. V021 : « Actions » devient un bouton-pictogramme (nom accessible conservé).
 */
 (function () {
   'use strict';
@@ -10,147 +10,98 @@
   var R = window.Rangement;
   var el = R.ui.dom.el;
 
-  var lastDown = {};       // identifiant du parent ('' = racine) → dernier enfant affiché { type, id }
-
   // ref : { type: 'root' } | { type: 'location', id } | { type: 'item', id }
-  function parentKey(ref) {
-    if (ref.type === 'location') { var l = R.store.getLocation(ref.id); return l ? (l.parentId || '') : null; }
-    if (ref.type === 'item') { var it = R.store.getItem(ref.id); return it ? it.locationId : null; }
-    return null;
-  }
-
-  function remember(ref) {
-    var key = parentKey(ref);
-    if (key !== null) { lastDown[key] = { type: ref.type, id: ref.id }; }
-  }
-
   function upTarget(ref) {
     if (ref.type === 'location') { var l = R.store.getLocation(ref.id); return R.ui.router.href(l ? l.parentId : null); }
     if (ref.type === 'item') { var it = R.store.getItem(ref.id); return it ? R.ui.router.href(it.locationId) : null; }
     return null;
   }
 
-  // Niveau inférieur : le dernier enfant visité s'il existe encore, sinon le premier (emplacements, puis objets).
-  function downTarget(ref) {
-    if (ref.type === 'item') { return null; }
-    var key = ref.type === 'root' ? '' : ref.id;
-    var mem = lastDown[key];
-    if (mem && mem.type === 'location') {
-      var ml = R.store.getLocation(mem.id);
-      if (ml && (ml.parentId || '') === key) { return R.ui.router.href(ml.id); }
-    }
-    if (mem && mem.type === 'item') {
-      var mi = R.store.getItem(mem.id);
-      if (mi && mi.locationId === key) { return R.ui.router.itemHref(mi.id); }
-    }
-    var kids = R.store.childLocations(key || null);
-    if (kids.length) { return R.ui.router.href(kids[0].id); }
-    if (ref.type === 'root') { return null; }
-    var its = R.store.itemsIn(key);
-    return its.length ? R.ui.router.itemHref(its[0].id) : null;
-  }
-
-  function arrow(glyph, label, target) {
-    return target
-      ? el('a', { class: 'button button--secondary button--icon', href: target, 'aria-label': label, title: label }, [glyph])
-      : el('button', { class: 'button button--secondary button--icon', type: 'button', disabled: true, 'aria-label': label, title: label }, [glyph]);
-  }
-
-  // Libellé de catégorie à la suite du nom : tronqué si la place manque, avec un chevron qui ouvre une bulle avec le libellé complet.
-  function kindNode(kind, level) {
-    var text = el('span', { class: 'detail-kind-text' }, [kind]);
-    var more = el('button', {
-      class: 'kind-more', type: 'button', hidden: true, 'aria-haspopup': 'dialog', 'aria-expanded': 'false',
-      'aria-label': 'Afficher le libellé complet : ' + kind, title: kind
-    }, [el('span', { class: 'kind-chev', 'aria-hidden': 'true' }, ['\u25BE'])]);
-    more.addEventListener('click', function () {
-      R.ui.components.bubble.toggle({ anchor: more, lines: [kind], level: level, label: 'Libellé complet' });
+  function showPath(anchor, opts) {
+    R.ui.components.bubble.toggle({
+      anchor: anchor, label: 'Chemin complet', level: opts.level,
+      nodes: [R.ui.components.breadcrumb.create(opts.path, opts.currentLabel, opts.currentLevel)]
     });
-    var node = el('span', { class: 'detail-kind' }, [text, more]);
+  }
 
-    function refresh() {
-      if (!text.isConnected) { return; }
-      more.hidden = true;                                   // on mesure sans le chevron : s'il n'y a pas de troncature, il reste caché
-      more.hidden = !(text.scrollWidth > text.clientWidth + 1);
-    }
-    function schedule() {
-      refresh();
-      if (window.requestAnimationFrame) { window.requestAnimationFrame(function () { refresh(); window.requestAnimationFrame(refresh); }); }
-    }
-    function onResize() {
-      if (!text.isConnected) { window.removeEventListener('resize', onResize); return; }
-      refresh();
-    }
-    window.addEventListener('resize', onResize);
-    node._refresh = schedule;
-    return node;
+  // Écran replié : appui = niveau supérieur, appui long = chemin complet.
+  function upButton(opts) {
+    var target = upTarget(opts.ref);
+    var btn = el('button', { class: 'view-btn', type: 'button', id: 'level-up', disabled: !target,
+      'aria-label': 'Niveau supérieur (appui long : chemin complet)', title: 'Niveau supérieur' }, ['\u25B2']);
+    R.ui.components.longpress.attach(btn, {
+      onShort: function () { window.location.hash = target; },
+      onLong: function () { showPath(btn, opts); }
+    });
+    return btn;
+  }
+
+  // Écran déplié : fil d'Ariane arrêté au niveau N-1 ; « … » au milieu s'il est trop long.
+  function trail(opts) {
+    if (!opts.path.length) { return null; }                       // logement : rien au-dessus
+    var nav = R.ui.components.breadcrumb.create(opts.path, opts.currentLabel, opts.currentLevel);
+    var ol = nav.firstChild;
+    ol.removeChild(ol.lastChild);                                 // le niveau courant est le titre
+    var all = Array.prototype.slice.call(ol.children);
+    var more = el('button', { class: 'crumb-more', type: 'button', 'aria-label': 'Afficher le chemin complet', 'aria-haspopup': 'dialog' }, ['\u2026']);
+    more.addEventListener('click', function () { showPath(more, opts); });
+    var dots = el('li', null, [more]);
+    function over() { return ol.scrollWidth > ol.clientWidth + 1; }
+    nav._fit = function () {
+      ol.textContent = '';
+      all.forEach(function (li) { ol.appendChild(li); });
+      if (!over()) { return; }
+      ol.insertBefore(dots, all.length > 1 ? all[all.length - 1] : all[0]);
+      all.slice(1, -1).forEach(function (li) { ol.removeChild(li); });
+      if (over() && all.length > 1) { ol.removeChild(all[0]); }
+      if (over() && all.length > 1) { ol.removeChild(all[all.length - 1]); }
+    };
+    return nav;
   }
 
   // opts : { ref, path, currentLabel?, currentLevel?, title, level, depleted?, kind?, info?: string[], actions?: [{ label, run, danger? }], views?: Node[] }
-  // views : boutons-pictogrammes alignés à droite sous les flèches et « Actions » (Liste / Plan, Agrandir, Modifier le plan).
-  // Renvoie { head } : l'en-tête, figé en haut du volet.
+  // Une seule ligne ; ordre des boutons : taille, aide, ouvertures, crayon, ⋮, Plan / Liste (toujours tout à droite).
   function create(opts) {
-    remember(opts.ref);
+    var wide = document.documentElement.getAttribute('data-panes') === '2';
+    var parts = [], nav = null;
+    if (wide) {
+      var B = R.ui.views.browse;
+      var shown = !!(B && B.isVisible());
+      var treeLabel = shown ? 'Masquer l\u2019arborescence' : 'Afficher l\u2019arborescence';
+      parts.push(el('button', {
+        class: 'view-btn', type: 'button', id: 'tree-toggle', 'aria-pressed': shown ? 'true' : 'false', 'aria-label': treeLabel, title: treeLabel,
+        onclick: function () { B.toggleVisible(); }
+      }, [R.ui.icons.create('tree', 22)]));
+      nav = trail(opts);
+      if (nav) { parts.push(nav); }
+    } else {
+      parts.push(upButton(opts));
+    }
 
-    // Groupe « arborescence » : afficher / masquer le volet, puis les flèches de niveau.
-    var B = R.ui.views.browse;
-    var shown = !!(B && B.isVisible());
-    var treeLabel = shown ? 'Masquer l\u2019arborescence' : 'Afficher l\u2019arborescence';
-    var treeBtn = el('button', {
-      class: 'view-btn', type: 'button', id: 'tree-toggle', 'aria-pressed': shown ? 'true' : 'false', 'aria-label': treeLabel, title: treeLabel,
-      onclick: function () { B.toggleVisible(); }
-    }, [R.ui.icons.create('tree', 22), el('span', { class: 'visually-hidden' }, [treeLabel])]);
-    var tools = [
-      treeBtn,
-      arrow('\u25B2', 'Niveau supérieur', upTarget(opts.ref)),
-      arrow('\u25BC', 'Niveau inférieur', downTarget(opts.ref))
-    ];
-    var commands = [];
+    // Le titre ouvre le type et les informations.
+    var titleBtn = el('button', { class: 'detail-title-btn', type: 'button', id: 'info-toggle', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', title: 'Informations' }, [opts.title]);
+    titleBtn.addEventListener('click', function () {
+      var lines = (opts.kind ? ['Type : ' + opts.kind] : []).concat(opts.info || []);
+      R.ui.components.bubble.toggle({ anchor: titleBtn, title: opts.title, lines: lines, level: opts.level, label: 'Informations' });
+    });
+    parts.push(el('h2', { class: 'detail-title' + (opts.depleted ? ' detail-head--depleted' : '') }, [titleBtn]));
+
+    var byId = {};
+    (opts.views || []).forEach(function (v) { byId[v.id] = v; });
     if (opts.actions && opts.actions.length) {
-      var toggle = el('button', {
-        class: 'view-btn has-caret', type: 'button', id: 'manage-toggle', 'aria-haspopup': 'true', 'aria-label': 'Actions', title: 'Actions'
-      }, [R.ui.icons.create('actions', 22), el('span', { class: 'visually-hidden' }, ['Actions'])]);
+      var toggle = el('button', { class: 'view-btn', type: 'button', id: 'manage-toggle', 'aria-haspopup': 'true', 'aria-label': 'Actions', title: 'Actions' }, ['\u22EE']);
       toggle.addEventListener('click', function () {
-        R.ui.components.contextmenu.open({
-          anchor: toggle, title: opts.title, subtitle: 'Actions', label: 'Actions', level: opts.level, items: opts.actions
-        });
+        R.ui.components.contextmenu.open({ anchor: toggle, title: opts.title, subtitle: 'Actions', label: 'Actions', level: opts.level, items: opts.actions });
       });
-      commands.push(toggle);
+      byId[toggle.id] = toggle;
     }
-    (opts.views || []).forEach(function (v) { commands.push(v); });
+    var buttons = ['plan-zoom', 'plan-help', 'plan-openings', 'plan-edit', 'manage-toggle', 'view-toggle']
+      .map(function (id) { return byId[id]; }).filter(Boolean);
+    parts.push(el('div', { class: 'detail-buttons', role: 'group', 'aria-label': 'Commandes et affichage' }, buttons));
 
-    var row = [el('h2', { class: 'detail-title' }, [opts.title])];
-    if (opts.info && opts.info.length) {
-      var infoBtn = el('button', {
-        class: 'info-btn', type: 'button', id: 'info-toggle', 'aria-haspopup': 'dialog', 'aria-expanded': 'false',
-        'aria-label': 'Informations sur \u00ab ' + opts.title + ' \u00bb', title: 'Informations'
-      }, [el('span', { class: 'info-glyph', 'aria-hidden': 'true' }, ['i'])]);
-      infoBtn.addEventListener('click', function () {
-        R.ui.components.bubble.toggle({ anchor: infoBtn, title: opts.title, lines: opts.info, level: opts.level, label: 'Informations' });
-      });
-      row.push(infoBtn);
-    }
-    var kind = opts.kind ? kindNode(opts.kind, opts.level) : null;
-    if (kind) { row.push(kind); }
-
-    var left = [];
-    if (opts.path.length || opts.currentLabel) {
-      left.push(R.ui.components.breadcrumb.create(opts.path, opts.currentLabel, opts.currentLevel));
-    }
-    left.push(el('div', { class: 'detail-titlerow' + (opts.depleted ? ' detail-head--depleted' : '') }, row));
-
-    var right = [el('div', { class: 'detail-bar-tools-row' }, [el('div', { class: 'detail-group', role: 'group', 'aria-label': 'Arborescence' }, tools)])];
-
-    var hasViews = commands.length > 0;
-    var parts = [
-      el('div', { class: 'detail-bar-left' }, left),
-      el('div', { class: 'detail-bar-tools' }, right)
-    ];
-    if (hasViews) { parts.push(el('div', { class: 'detail-bar-views' }, [el('div', { class: 'detail-group', role: 'group', 'aria-label': 'Commandes et affichage' }, commands)])); }
-    var header = el('header', { class: 'detail-bar' + (hasViews ? '' : ' detail-bar--noviews'), 'data-level': opts.level }, parts);
-    var head = el('div', { class: 'detail-sticky' }, [header]);
-    if (kind) { kind._refresh(); }
-    return { head: head };
+    var header = el('header', { class: 'detail-bar', 'data-level': opts.level }, parts);
+    if (nav && window.ResizeObserver) { new ResizeObserver(nav._fit).observe(header); }
+    return { head: el('div', { class: 'detail-sticky' }, [header]) };
   }
 
   R.ns('ui.components').detailbar = { create: create };

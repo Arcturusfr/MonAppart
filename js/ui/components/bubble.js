@@ -1,8 +1,8 @@
 /*
   js/ui/components/bubble.js — Application « Rangement »
-  Version : V016
-  Horodatage : 2026-11-06 12:00 (heure de Paris)
-  Résumé : création — info-bulle ouverte près d'un bouton (ℹ️, chevron du libellé) ; fermée par Échap, un appui ailleurs ou un changement d'écran.
+  Version : V054
+  Horodatage : 2027-01-02 12:33 (heure de Paris)
+  Résumé : V054 : bandeau du détail sur une ligne (▲ ou arborescence + fil d’Ariane, titre tactile, boutons ; Plan/Liste tout à droite) ; ▼, « i » et chevron du type supprimés. création — info-bulle ouverte près d'un bouton (ℹ️, chevron du libellé) ; fermée par Échap, un appui ailleurs ou un changement d'écran.
 */
 (function () {
   'use strict';
@@ -41,6 +41,7 @@
     var nodes = [];
     if (cfg.title) { nodes.push(el('p', { class: 'bubble-title' }, [cfg.title])); }
     (cfg.lines || []).forEach(function (line) { nodes.push(el('p', { class: 'bubble-line' }, [line])); });
+    nodes = nodes.concat(cfg.nodes || []);
     var box = el('div', {
       class: 'bubble', role: 'dialog', tabindex: '-1',
       'aria-label': cfg.label || cfg.title || 'Information', 'data-level': cfg.level || null
